@@ -6,6 +6,8 @@ This service takes the gadget's own Muse idle clip and makes a looping 192 × 19
 
 Keep **Settings → Avatar → Source → My Muse** selected with animation enabled. Leave the gadget online, awake and idle. After a successful refresh the SDK normally waits 15 minutes to check again. Sleeping, calls, poor connectivity and a pending upstream render can delay it. The matching still can appear first. An installed pack plays offline. Normal outfit changes need no USB connection, Windows process or firmware update.
 
+Muse can publish the new still before it renders the video. The gadget then shows the still and waits for a usable clip. If the clip arrives with a second revision, it can take another SDK refresh to appear. A manual sync after the clip becomes available also picks up that revision.
+
 With the board connected from the repository root, use PowerShell 7.
 
 ```powershell
@@ -29,6 +31,7 @@ Use Node 24, PowerShell 7.4+, Docker Desktop in Linux mode and Wrangler access t
 ```powershell
 npm ci
 npm test
+.\tests\Test-AvatarEdges.ps1
 .\node_modules\.bin\wrangler.cmd whoami
 $email = Read-Host 'Cloudflare login email'
 .\Deploy.ps1 -AccountEmail $email
@@ -48,5 +51,7 @@ For the board, follow the [experimental build and flashing steps](../../docs/win
 The hostname and independent device key are in `$HOME\AppData\Local\MuseGadget\AnimationSync\host.txt` and `worker.json`. Wrangler uploads the key as a secret. The board stores it in unencrypted NVS with a hash of the paired Muse VM identifier. Protect USB access and flash dumps. Keep credentials out of logs, Git and command arguments. To rotate, generate a new 32-byte random hex DEVICE_KEY in that protected JSON file, redeploy and run setup again. Never use a Muse token as the service key.
 
 ## Troubleshooting
+
+The matte checks for white pixels along at least half of the perimeter and at least two corners. This accommodates close-ups with a sleeve or torso along the lower edge. The colour threshold and feathering are the same for close-ups and centred poses. The offline PowerShell test uses synthetic frames.
 
 A 404 during `clip` is expected. HTTP 401 suggests a service credential mismatch. HTTP 422 means the converter rejected the clip, for example because the white surround needed by the shared soft-edge filter was missing. HTTP 503 can indicate a busy or starting container. A zero HTTP code can indicate Wi-Fi, TLS, time or memory trouble. The device retries failures with increasing delays while awake and idle. The 2 MiB input limit also depends on free PSRAM. The converter processes up to 10 seconds and the firmware caps a pack at 1 MiB. If the source cannot be converted, retain the personal still and use USB conversion for unusual backgrounds.

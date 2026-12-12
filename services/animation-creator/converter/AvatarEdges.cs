@@ -55,8 +55,11 @@ public static class AvatarEdges {
             Visit(x,ref end); Visit(N-W+x,ref end);
             Visit(x*W,ref end); Visit(x*W+W-1,ref end);
         }
-        // Stop the conversion instead of mixing unprocessed and processed shots.
-        if(end<3*(W-1) || background[0]*background[W-1]*background[N-W]*background[N-1]==0)
+        // Close-ups can put a sleeve across a corner and the torso along
+        // the bottom. Keep the same white threshold and feathering, but
+        // allow the subject to cover up to half the frame perimeter.
+        int whiteCorners=background[0]+background[W-1]+background[N-W]+background[N-1];
+        if(end<2*(W-1) || whiteCorners<2)
             throw new InvalidDataException("Clip lacks a consistent white surround");
         Expand(ref end);
         int outside=end;
