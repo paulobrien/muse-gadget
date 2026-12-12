@@ -33,6 +33,14 @@ Each column is independent once the build exists. To use the shorthand above fir
 
 ### Combined experimental image
 
+**Home screen and calls.** On the S3 1.8 the battery percentage appears in a 64 px circle opposite the speaker button. A small bolt indicates charging. With no percentage available the badge shows USB when powered over USB, or two dashes otherwise. A normal local hang-up shows “Call ended” for 10 seconds. A new message replaces it immediately and cancels the old timer. Call errors keep their previous behaviour.
+
+To check the layout, compare the top and side margins of the two circles at rest. To check the timeout, tap BOOT to start a call, tap again to hang up and wait 10 seconds. The SDK regression test is `python3 tests/test_muse_caption_hint.py` from `sdk/esp32` with a host C compiler.
+
+The battery build was compiled from a working tree before commit `4e18c7e9cd`, so the version on the device includes a dirty suffix. The application SHA-256 is `FF5B88404ED4D220541F42DECA473147E399C46BB1458FB222BA7215FD4DEFC0`. All four regions verified. USB reported 79% battery, the device reconnected and the animation advanced without decoder errors. All 11 host caption tests passed with GCC. The host checks cover timing and replacement, while visual confirmation requires the physical screen.
+
+#### Earlier ring build
+
 Installed on 12 December 2026. All four regions verified. Wi-Fi and pairing survived. The 2,625,536-byte app leaves 37% free. Its SHA-256 is `D456CC7227325B1DCCE23FE8F705E8D5AB7F3FAABD262A5E38668A9CB7ACEEB1`. The device restored a transparent 224 × 224 personal still and played the 118,069-byte idle pack with zero decoder errors. The previous build also verified the 96 × 96 pixel pack. Original style is selected for animation.
 
 The SDK submodule includes the S3 1.8 memory, animation and progress ring changes. The combined build uses `$HOME\esp\b18exp` and `build-experimental.log`. The avatar overlay moves buffers and stacks to PSRAM. With both live voice and motion enabled, a local decode limit of 224 px leaves room for the animation decoder. Your account image remains unchanged. The `firmware/` archives and saved baseline are local. Never write the application image alone at address zero.
