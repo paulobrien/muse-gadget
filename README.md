@@ -6,7 +6,7 @@ Windows tooling and firmware settings for the Waveshare ESP32-S3-Touch-AMOLED-1.
 
 | Path | Purpose |
 | --- | --- |
-| [sdk/](sdk) | Pinned [private SDK branch](https://github.com/paulobrien/muse-gadget-sdk/tree/waveshare-s3-18) with the [official SDK](https://github.com/facebookincubator/muse-gadget-sdk) history |
+| [sdk/](sdk) | Pinned [Waveshare SDK branch](https://github.com/paulobrien/muse-gadget-sdk/tree/waveshare-s3-18) with the [official SDK](https://github.com/facebookincubator/muse-gadget-sdk) history |
 | [config/](config) | Device configuration example and the tested ESP-IDF dependency lock |
 | [docs/windows.md](docs/windows.md) | Setup, build profiles, deployment, pairing, avatar conversion and validation notes |
 | [Build-Muse.ps1](Build-Muse.ps1) and `sdkconfig.*` | ESP-IDF builds and settings |
@@ -55,9 +55,9 @@ To convert locally instead, disable cloud updates with `animation_sync.py off` a
 
 This updates only the animation. Use `-SoftBlack` with white-background source clips. Keep personal media, logs, recovery notes, SDK credentials and compiled firmware out of Git.
 
-## Working with the private SDK
+## Working with the SDK
 
-Both repositories are private. Grant collaborators read access to both before cloning. The relative URL in [.gitmodules](.gitmodules) resolves to `paulobrien/muse-gadget-sdk`. The parent pins an exact SDK commit.
+Clone both repositories together to get the exact SDK revision used by these tools. The relative URL in [.gitmodules](.gitmodules) resolves to `paulobrien/muse-gadget-sdk`.
 
 ```powershell
 git clone --recurse-submodules https://github.com/paulobrien/muse-gadget.git
@@ -65,7 +65,7 @@ Set-Location muse-gadget
 git -C sdk remote add upstream https://github.com/facebookincubator/muse-gadget-sdk.git
 ```
 
-The last command is only needed once per new clone. For builds, keep the SDK at the pinned commit. Before editing firmware, use `git -C sdk switch waveshare-s3-18`. Push SDK commits to its private `origin` first, then run `git add sdk` and commit the new pin in the parent. Keep Windows scripts and settings in the parent.
+The last command is only needed once per new clone. For builds, keep the SDK at the pinned commit. Before editing firmware, use `git -C sdk switch waveshare-s3-18`. Maintainers should push SDK changes to its `origin` first, then run `git add sdk` and commit the new pin in the parent. Keep Windows scripts and settings in the parent.
 
 To contribute upstream, create a separate public GitHub fork, branch from the official main branch and cherry-pick only the reviewed changes. Check commit metadata before publishing. Follow the [SDK contribution guide](sdk/CONTRIBUTING.md).
 

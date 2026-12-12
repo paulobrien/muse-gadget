@@ -2,6 +2,9 @@
 /.local/
 /.venv/
 .env*
+worker.json
+host.txt
+device.json
 *.local.json
 *.pem
 *.key
