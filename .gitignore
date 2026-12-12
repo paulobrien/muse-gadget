@@ -1,0 +1,27 @@
+# Machine-specific setup, personal data and private backups
+/.local/
+/.venv/
+.env*
+*.local.json
+*.pem
+*.key
+/backups/
+/avatars/
+*.mav
+*.mspix
+*.mp4
+*.mkv
+
+# Local builds and release archives
+/baseline-*/
+/firmware/
+/build*/
+*.log
+*.bin
+*.elf
+*.sha256
+*.zip
+*.bundle
+*.map
+__pycache__/
+*.py[cod]
