@@ -6,7 +6,7 @@ Windows tooling and firmware settings for the Waveshare ESP32-S3-Touch-AMOLED-1.
 
 | Path | Purpose |
 | --- | --- |
-| [sdk/](sdk) | Pinned fork of the [Muse Gadget SDK](https://github.com/facebookincubator/muse-gadget-sdk) |
+| [sdk/](sdk) | Pinned [private SDK branch](https://github.com/paulobrien/muse-gadget-sdk/tree/waveshare-s3-18) with the [official SDK](https://github.com/facebookincubator/muse-gadget-sdk) history |
 | [config/](config) | Device configuration example and the tested ESP-IDF dependency lock |
 | [docs/windows.md](docs/windows.md) | Setup, build profiles, deployment, pairing, avatar conversion and validation notes |
 | [Build-Muse.ps1](Build-Muse.ps1) and `sdkconfig.*` | ESP-IDF builds and settings |
@@ -52,13 +52,18 @@ The still refreshes over Wi-Fi. When a new animation is available, connect the p
 
 This updates only the animation. Use `-SoftBlack` with white-background source clips. Keep personal media, logs, recovery notes, SDK credentials and compiled firmware out of Git.
 
-## Working with the SDK fork
+## Working with the private SDK
 
-The parent repo tracks the exact SDK commit. The relative URL in [.gitmodules](.gitmodules) expects a sibling fork named `muse-gadget-sdk` under the same GitHub owner. If using another location, change the submodule URL and commit the updated `.gitmodules` before sharing.
+Both repositories are private. Grant collaborators read access to both before cloning. The relative URL in [.gitmodules](.gitmodules) resolves to `paulobrien/muse-gadget-sdk`. The parent pins an exact SDK commit.
 
-1. Publish the SDK branch `waveshare-s3-18` to the fork before publishing a parent commit pointing to it. The original checkout uses `upstream` for the official project. The parent and fork have separate remotes.
-2. After configuring the remotes, run `git submodule sync -- sdk`. New clones can use `git clone --recurse-submodules` with the parent repository URL.
-3. In a new clone, switch to a branch inside `sdk/` before editing. Commit firmware changes there first, then stage `sdk` in the parent to record the new version. Keep board settings and Windows helpers in the parent.
-4. For upstream contributions, branch from the official main branch and cherry-pick the relevant firmware changes. Follow the [SDK contribution guide](sdk/CONTRIBUTING.md).
+```powershell
+git clone --recurse-submodules https://github.com/paulobrien/muse-gadget.git
+Set-Location muse-gadget
+git -C sdk remote add upstream https://github.com/facebookincubator/muse-gadget-sdk.git
+```
+
+The last command is only needed once per new clone. For builds, keep the SDK at the pinned commit. Before editing firmware, use `git -C sdk switch waveshare-s3-18`. Push SDK commits to its private `origin` first, then run `git add sdk` and commit the new pin in the parent. Keep Windows scripts and settings in the parent.
+
+To contribute upstream, create a separate public GitHub fork, branch from the official main branch and cherry-pick only the reviewed changes. Check commit metadata before publishing. Follow the [SDK contribution guide](sdk/CONTRIBUTING.md).
 
 Local archives under `firmware/`, the saved `baseline-*/` rollback image, `.local/` and `.venv/` are ignored. Back up any private files you need separately.
