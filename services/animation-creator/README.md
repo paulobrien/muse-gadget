@@ -1,0 +1,52 @@
+# Private idle animation updates
+
+This service takes the gadget's own Muse idle clip and makes a looping 192 × 192, 16 fps pack for the Waveshare S3 1.8. The firmware detects a new avatar using the SDK's canonical still path and revision. If Muse publishes a costume without changing either value, the gadget cannot detect it. The service does not generate missing poses, pixel art or speech.
+
+## Everyday use
+
+Keep **Settings → Avatar → Source → My Muse** selected with animation enabled. Leave the gadget online, awake and idle. After a successful refresh the SDK normally waits 15 minutes to check again. Sleeping, calls, poor connectivity and a pending upstream render can delay it. The matching still can appear first. An installed pack plays offline. Normal outfit changes need no USB connection, Windows process or firmware update.
+
+With the board connected from the repository root, use PowerShell 7.
+
+```powershell
+$py = '.\.venv\Scripts\python.exe'
+& $py animation_sync.py status
+& $py animation_sync.py sync
+& $py avatar_status.py
+```
+
+- `status` reads counters without waking the screen. `watch` observes an update in progress.
+- `sync` wakes the gadget, requests an SDK refresh and checks the Worker even with a matching pack on flash. A cache hit reinstalls that pack. An unchanged source normally costs no cloud requests.
+- `setup` provisions the service from the Windows profile and starts a sync. Run it once after installing the experimental firmware and pairing. Re-run after clearing pairing, changing accounts or rotating the key.
+- `off` erases the service setting on the board. It leaves the existing animation, Windows credentials and cloud deployment intact. Use the [USB workflow](../../README.md#updating-an-outfit) if desired.
+
+`current` means the local pack passed validation. `installed` means the SDK committed a downloaded pack. Compare two awake samples of `avatar_status.py`. Decoded frames should increase with zero errors. A sleeping screen can report zero loaded bytes. The received counter measures MP4 bytes from Muse. The installed counter measures pack bytes staged, so check the final state too.
+
+## Deployment
+
+Use Node 24, PowerShell 7.4+, Docker Desktop in Linux mode and Wrangler access to a Workers Paid account with Containers, workers.dev and R2 enabled. The deployment script expects one matching account. Review the current login before deploying. Run these commands in this folder.
+
+```powershell
+npm ci
+npm test
+.\node_modules\.bin\wrangler.cmd whoami
+$email = Read-Host 'Cloudflare login email'
+.\Deploy.ps1 -AccountEmail $email
+```
+
+For a **new** installation only, add `-FirstDeployment` to the last line. This creates a private `muse-avatar-packs` bucket, adds the 30-day expiration rule for `v1/idle/`, and generates a random 256-bit service key in a Windows user-restricted directory. The deployment uses Worker `muse-avatar-sync` and one basic Container. The existing installation only needs the ordinary redeploy command. After a Worker change, rerun the tests and deploy. A converter change requires a new container image, built by the same command. Existing valid packs are reused. For a deliberate format or filter revision, change the R2 object prefix and its lifecycle rule and request a manual sync.
+
+For the board, follow the [experimental build and flashing steps](../../docs/windows.md#live-voice-and-avatar-profiles), select My Muse, then run `.\.venv\Scripts\python.exe animation_sync.py setup` from the repo root. Check the first sync while the display is awake.
+
+## Data flow and cost controls
+
+1. The device validates the installed pack using the current source hash and pairing binding. On a mismatch it requests `GET /v1/idle/<source>` over HTTPS. The Worker verifies a separate Bearer credential before reading R2.
+2. A 404 triggers a bounded download from the Muse gadget API in 4 KiB ranges. The board rechecks the avatar and sends the MP4 using PUT to the same Worker path. It never sends the Muse token, signed source URL or pairing binding to the Worker. The source hash is present in request paths.
+3. Only a miss invokes FFmpeg. The Container has outbound networking disabled, clears temporary files after conversion and sleeps after 90 seconds of inactivity. The maximum is one instance. There is no scheduled polling job. Normal Workers, Containers and R2 usage counts against the account plan.
+4. The Worker validates the source, frame layout and checksums before storing only the finished pack in private R2. Objects expire after 30 days. Expiration leaves the local installation untouched. The SDK checks the pack again before replacing the file atomically. A different source never plays an old outfit.
+
+The hostname and independent device key are in `$HOME\AppData\Local\MuseGadget\AnimationSync\host.txt` and `worker.json`. Wrangler uploads the key as a secret. The board stores it in unencrypted NVS with a hash of the paired Muse VM identifier. Protect USB access and flash dumps. Keep credentials out of logs, Git and command arguments. To rotate, generate a new 32-byte random hex DEVICE_KEY in that protected JSON file, redeploy and run setup again. Never use a Muse token as the service key.
+
+## Troubleshooting
+
+A 404 during `clip` is expected. HTTP 401 suggests a service credential mismatch. HTTP 422 means the converter rejected the clip, for example because the white surround needed by the shared soft-edge filter was missing. HTTP 503 can indicate a busy or starting container. A zero HTTP code can indicate Wi-Fi, TLS, time or memory trouble. The device retries failures with increasing delays while awake and idle. The 2 MiB input limit also depends on free PSRAM. The converter processes up to 10 seconds and the firmware caps a pack at 1 MiB. If the source cannot be converted, retain the personal still and use USB conversion for unusual backgrounds.

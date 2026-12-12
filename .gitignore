@@ -23,5 +23,10 @@
 *.zip
 *.bundle
 *.map
+node_modules/
+.wrangler/
+.dev.vars*
+**/converter/bin/
+**/converter/obj/
 __pycache__/
 *.py[cod]

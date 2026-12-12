@@ -1,0 +1,19 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "muse-avatar-sync",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-06-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": {"enabled": false},
+  "containers": [{
+    "class_name": "Converter",
+    "image": "./converter/Dockerfile",
+    "image_build_context": "./converter",
+    "instance_type": "basic",
+    "max_instances": 1
+  }],
+  "durable_objects": {"bindings": [{"name":"ENCODER","class_name":"Converter"}]},
+  "migrations": [{"tag":"v1","new_sqlite_classes":["Converter"]}],
+  "r2_buckets": [{"binding":"PACKS","bucket_name":"muse-avatar-packs"}]
+}

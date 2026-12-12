@@ -12,6 +12,7 @@ Windows tooling and firmware settings for the Waveshare ESP32-S3-Touch-AMOLED-1.
 | [Build-Muse.ps1](Build-Muse.ps1) and `sdkconfig.*` | ESP-IDF builds and settings |
 | [flash_muse.py](flash_muse.py) and [muse_usb.py](muse_usb.py) | Backup checks, targeted flashing, token prompt and filtered monitoring |
 | [Install-AvatarPack.ps1](Install-AvatarPack.ps1) | USB avatar export, local conversion and installation |
+| [Animation service](services/animation-creator/README.md) and [animation_sync.py](animation_sync.py) | Automatic Wi-Fi outfit updates, private Cloudflare deployment and USB controls |
 | [tests/](tests) | Offline checks for board selection and invalid settings |
 
 ## Getting started
@@ -44,7 +45,9 @@ The check validates local files without writing to the device. See [deployment o
 
 ### Updating an outfit
 
-The still refreshes over Wi-Fi. When a new animation is available, connect the paired gadget over USB and run the following command while it is idle.
+With [automatic updates](services/animation-creator/README.md) provisioned, leave the gadget online, awake and idle with **My Muse** selected. When the SDK sees a new avatar revision, the gadget fetches or creates a matching idle animation over Wi-Fi. The PC can be off. Check the updater over USB with `.\.venv\Scripts\python.exe animation_sync.py status`.
+
+To convert locally instead, disable cloud updates with `animation_sync.py off` and use the USB installer while the gadget is idle.
 
 ```powershell
 .\Install-AvatarPack.ps1 -Kind Clips -Clips idle -Edge 192 -Quality 18 -SoftBlack
