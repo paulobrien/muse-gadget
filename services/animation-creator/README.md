@@ -39,6 +39,14 @@ The experimental firmware requests every clip that Muse currently offers for the
 
 Check `avatar_status.py` while awake. Coverage is a bit mask with one bit per ID. A value of 1 means idle alone and 63 means all six. While idle, send `>avatar.motion.preview=3` in the USB console to preview the making clip for up to eight seconds. Substitute any available ID from the table. One-shot clips return to idle when finished.
 
+## Wake and tap behaviour
+
+Sleep releases the video decoder and its copy of the pack in RAM. The gadget can keep one frame on screen while it reloads the local file. The waking clip is for boot. On a touch wake, the first tap wakes the screen and a second tap on the avatar gives a short bounce. Tapping does not select a different video.
+
+For a frozen avatar, compare two awake samples of `avatar_status.py` a few seconds apart. The `decoded_frames` and `ui_frames` counters should advance. Coverage describes which clips are present, even if the decoder has stopped. Use `animation_sync.py status` to check the separate cloud transfer. The last transfer's byte counts can remain visible after installation.
+
+On the S3-18, the animation task checks for 48 KiB of free DMA-capable internal RAM before starting. It rechecks for 40 KiB once the stack and task have been allocated. If memory is tight it waits a second before retrying. The PSRAM budget for the pack, decoder and other firmware stays unchanged.
+
 ## Deployment
 
 Use Node 24, PowerShell 7.4+, Docker Desktop in Linux mode and Wrangler access to a Workers Paid account with Containers, workers.dev and R2 enabled. The deployment script expects one matching account. Review the current login before deploying. Run these commands in this folder.
