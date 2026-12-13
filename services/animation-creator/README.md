@@ -1,6 +1,6 @@
-# Private idle animation updates
+# Private animation updates
 
-This service takes the gadget's own Muse idle clip and makes a looping 192 × 192, 16 fps pack for the Waveshare S3 1.8. The firmware detects a new avatar using the SDK's canonical still path and revision. If Muse publishes a costume without changing either value, the gadget cannot detect it. The service does not generate missing poses, pixel art or speech.
+This service takes up to six clips supplied by Muse and makes one 192 × 192, 16 fps pack for the Waveshare S3 1.8. The firmware detects a new avatar using the SDK's canonical still path and revision. If Muse publishes a costume without changing either value, the gadget cannot detect it. The service does not generate missing poses, pixel art or speech.
 
 ## Everyday use
 
@@ -24,6 +24,21 @@ $py = '.\.venv\Scripts\python.exe'
 
 `current` means the local pack passed validation. `installed` means the SDK committed a downloaded pack. Compare two awake samples of `avatar_status.py`. Decoded frames should increase with zero errors. A sleeping screen can report zero loaded bytes. The received counter measures MP4 bytes from Muse. The installed counter measures pack bytes staged, so check the final state too.
 
+## Clip coverage
+
+The experimental firmware requests every clip that Muse currently offers for the outfit. Idle is required. While the catalogue is incomplete the gadget checks again after about 15 minutes when online, awake and idle. A first conversion can take several minutes. The cloud cache retains completed clips across interruptions.
+
+| ID | Muse clip | Playback | Automatic selection |
+| --- | --- | --- | --- |
+| 0 | idle | Loop | Default, including listening and speaking in live calls at up to 8 fps |
+| 1 | waking | Once | Boot, if ready |
+| 2 | working | Loop | Thinking with working activity |
+| 3 | making_something | Loop | Preview only |
+| 4 | waiting_for_subagents | Loop | Preview only |
+| 5 | milestone_level_up | Once | Preview only |
+
+Check `avatar_status.py` while awake. Coverage is a bit mask with one bit per ID. A value of 1 means idle alone and 63 means all six. While idle, send `>avatar.motion.preview=3` in the USB console to preview the making clip for up to eight seconds. Substitute any available ID from the table. One-shot clips return to idle when finished.
+
 ## Deployment
 
 Use Node 24, PowerShell 7.4+, Docker Desktop in Linux mode and Wrangler access to a Workers Paid account with Containers, workers.dev and R2 enabled. The deployment script expects one matching account. Review the current login before deploying. Run these commands in this folder.
@@ -43,10 +58,11 @@ For the board, follow the [experimental build and flashing steps](../../docs/win
 
 ## Data flow and cost controls
 
-1. The device validates the installed pack using the current source hash and pairing binding. On a mismatch it requests `GET /v1/idle/<source>` over HTTPS. The Worker verifies a separate Bearer credential before reading R2.
-2. A 404 triggers a bounded download from the Muse gadget API in 4 KiB ranges. The board rechecks the avatar and sends the MP4 using PUT to the same Worker path. It never sends the Muse token, signed source URL or pairing binding to the Worker. The source hash is present in request paths.
-3. Only a miss invokes FFmpeg. The Container has outbound networking disabled, clears temporary files after conversion and sleeps after 90 seconds of inactivity. The maximum is one instance. There is no scheduled polling job. Normal Workers, Containers and R2 usage counts against the account plan.
-4. The Worker validates the source, frame layout and checksums before storing only the finished pack in private R2. Objects expire after 30 days. Expiration leaves the local installation untouched. The SDK checks the pack again before replacing the file atomically. A different source never plays an old outfit.
+1. The board checks the pack against the source hash and pairing binding. A complete match avoids the Worker. On a miss, the board requests `GET /v2/pack/<source>/<mask>` over HTTPS with a separate Bearer credential. The mask is the decimal sum of the available clip bits. The Worker checks authentication before reading R2.
+2. A 404 response contains one byte identifying missing clips. The board downloads only those MP4s in 4 KiB ranges and sends them one at a time to `PUT /v2/clip/<source>/<id>`. Each accepted clip returns 204. The source hash is in the path. The Muse token, signed URLs and pairing binding stay off the Worker.
+3. Only a missing clip needs FFmpeg. A new outfit can need up to six conversions. The single Container has outbound networking disabled, clears temporary files after conversion and sleeps after 90 seconds of inactivity. Workers, Containers and R2 usage count against the account plan. There is no scheduled polling job.
+4. The Worker limits converted idle to 192 KiB, working to 160 KiB and the other four clips to 116 KiB each. It stores converted clips and assembled packs in private R2 under `v1/idle/v2/` with the existing 30-day expiration rule. Raw MP4s are temporary. A second GET assembles the requested set, checking source, lengths, checksums and loop flags. The board validates the result before replacing the installed pack. Cache expiration leaves the board’s copy intact.
+5. The original `GET` and `PUT` routes at `/v1/idle/<source>` remain available for older firmware. Deploy the Worker before updating a board to v2.
 
 The hostname and independent device key are in `$HOME\AppData\Local\MuseGadget\AnimationSync\host.txt` and `worker.json`. Wrangler uploads the key as a secret. The board stores it in unencrypted NVS with a hash of the paired Muse VM identifier. Protect USB access and flash dumps. Keep credentials out of logs, Git and command arguments. To rotate, generate a new 32-byte random hex DEVICE_KEY in that protected JSON file, redeploy and run setup again. Never use a Muse token as the service key.
 
@@ -54,4 +70,4 @@ The hostname and independent device key are in `$HOME\AppData\Local\MuseGadget\A
 
 The matte checks for white pixels along at least half of the perimeter and at least two corners. This accommodates close-ups with a sleeve or torso along the lower edge. The colour threshold and feathering are the same for close-ups and centred poses. The offline PowerShell test uses synthetic frames.
 
-A 404 during `clip` is expected. HTTP 401 suggests a service credential mismatch. HTTP 422 means the converter rejected the clip, for example because the white surround needed by the shared soft-edge filter was missing. HTTP 503 can indicate a busy or starting container. A zero HTTP code can indicate Wi-Fi, TLS, time or memory trouble. The device retries failures with increasing delays while awake and idle. The 2 MiB input limit also depends on free PSRAM. The converter processes up to 10 seconds and the firmware caps a pack at 1 MiB. If the source cannot be converted, retain the personal still and use USB conversion for unusual backgrounds.
+A 404 with a missing-clip mask during the initial pack lookup is expected. HTTP 401 suggests a service credential mismatch. HTTP 422 means the converter rejected the clip, for example because the white surround needed by the shared soft-edge filter was missing. HTTP 503 can indicate a busy or starting container. A zero HTTP code can indicate Wi-Fi, TLS, time or memory trouble. The device retries failures with increasing delays while awake and idle. The 2 MiB input limit also depends on free PSRAM. The converter processes up to 10 seconds and the firmware caps a pack at 1 MiB. If the source cannot be converted, retain the personal still and use USB conversion for unusual backgrounds.

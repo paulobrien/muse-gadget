@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { crc32 } from "node:zlib";
-import { handle, validPack } from "../worker/service.js";
+import { handle, validPack, kinds, assemble } from "../worker/service.js";
 
 const key = "bc".repeat(32);
 const token = "67".repeat(32);
@@ -27,15 +27,15 @@ function fixture() {
     put: async (k, bytes) => objects.set(k,bytes)
   }};
   let count = 0;
-  function call(method, options={}, convert=() => new Response(makePack())) {
+  function call(method, options={}, convert=() => new Response(makePack()), path=url) {
     const headers = {Authorization:"Bearer " + token, "Content-Length":String(clip.length),
       "Content-Type":"video/mp4", ...options};
-    const req = new Request(url, {method, headers, body:method === "PUT" ? clip : null});
-    return handle(req,env,(source,bytes) => {
+    const req = new Request(path, {method, headers, body:method === "PUT" ? clip : null});
+    return handle(req,env,(source,bytes,kind) => {
       count++;
       assert.equal(source,key);
       assert.deepEqual(Buffer.from(bytes),clip);
-      return convert();
+      return convert(kind);
     });
   }
   return {call, env, objects, conversions:() => count};
@@ -77,4 +77,81 @@ test("never cache failures, damaged output or a mismatched source", async () => 
   objects.set("v1/idle/"+key+".mav",bad);
   assert.equal((await call("GET")).status,404);
   assert.equal((await call("PUT")).status,200);
+});
+
+const v2=(action, n, hash=key) => "https://example.test/v2/"+action+"/"+hash+"/"+n;
+function multi() {
+  const state=fixture();
+  return {...state,
+    get:(mask,hash)=>state.call("GET",{},undefined,v2("pack",mask,hash)),
+    put:(kind,convert)=>state.call("PUT",{},convert,v2("clip",kind))};
+}
+test("all six roles, resumable uploads, cache hits and isolated legacy requests", async () => {
+  const {get,put,call,conversions}=multi();
+  assert.deepEqual(kinds,["idle","waking","working","making_something","waiting_for_subagents","milestone_level_up"]);
+  let missing=63;
+  for (const kind of [2,3,1,0,5,4]) {
+    const response=await get(63);
+    assert.equal(response.status,404);
+    assert.deepEqual([...new Uint8Array(await response.arrayBuffer())],[missing]);
+    assert.equal((await put(kind, i=>{assert.equal(i,kind);return new Response(makePack());})).status,204);
+    assert.equal((await put(kind)).status,204);
+    missing &= ~(1<<kind);
+  }
+  const complete=await get(63);
+  assert.equal(complete.status,200);
+  const buf=await complete.arrayBuffer();
+  assert.equal(validPack(buf,key,63),true);
+  const bytes=Buffer.from(buf);
+  assert.equal(bytes.readUInt16LE(18),6);
+  for(let i=0;i<6;i++){
+    assert.equal(bytes.readUInt16LE(64+30*i),i);
+    assert.equal(bytes.readUInt16LE(66+30*i),[1,0,1,1,1,0][i]);
+  }
+  assert.equal((await get(63)).headers.get("X-Avatar-Cache"),"hit");
+  assert.equal((await get(63,token)).status,404);
+  assert.equal((await call("GET")).status,404);
+  assert.equal(conversions(),6);
+});
+test("each supported subset must contain idle and match its own revision and mask", async ()=>{
+  const parts=kinds.map(()=>makePack());
+  for(let mask=1;mask<=63;mask+=2) {
+    const data=assemble(key,mask,parts);
+    assert.equal(validPack(data,key,mask),true);
+    assert.equal(validPack(data,key,mask^2),false);
+    assert.equal(validPack(data,token,mask),false);
+    new Uint8Array(data)[data.byteLength-1]^=1;
+    assert.equal(validPack(data,key,mask),false);
+  }
+  assert.equal(assemble(key,63,parts.slice(0,5)),null);
+  assert.equal(assemble(key,62,parts),null);
+  assert.equal(assemble(key,65,parts),null);
+});
+test("a failed conversion leaves already-encoded clips and smaller valid packs intact", async ()=>{
+  const {put,get,objects}=multi();
+  await put(0);
+  assert.equal((await get(1)).status,200);
+  assert.equal((await put(2,()=>new Response(null,{status:422}))).status,422);
+  assert.equal((await get(5)).status,404);
+  assert.equal((await get(1)).status,200);
+  await put(2);
+  const pack=await (await get(5)).arrayBuffer();
+  assert.ok(validPack(pack,key,5));
+  for (const [k,b] of objects) if (k.endsWith("pack-5.mav")||k.endsWith("clip-2.mav")) new Uint8Array(b)[0]^=1;
+  const res=await get(5);
+  assert.equal(res.status,404);
+  assert.deepEqual([...new Uint8Array(await res.arrayBuffer())],[4]);
+});
+test("v2 validates auth, routes, masks, methods and media before processing",async ()=>{
+  const {put,get,call,conversions}=multi();
+  assert.equal((await call("GET",{Authorization:""},undefined,v2("pack",63))).status,401);
+  assert.equal((await get(0)).status,400);
+  assert.equal((await get(64)).status,400);
+  assert.equal((await get(2)).status,400);
+  assert.equal((await put(6)).status,400);
+  assert.equal((await call("GET",{},undefined,v2("clip",2))).status,405);
+  assert.equal((await call("PUT",{},undefined,v2("pack",3))).status,405);
+  assert.equal((await call("PUT",{"Content-Length":"2097153"},undefined,v2("clip",1))).status,413);
+  assert.equal((await call("PUT",{"Content-Type":"text/plain"},undefined,v2("clip",1))).status,415);
+  assert.equal(conversions(),0);
 });

@@ -26,13 +26,17 @@ def query(s, word, prefix, timeout=6):
         else:
             keys = ("source", "status", "width", "height", "alpha", "cache_writes", "cache_loads",
                     "enabled", "matching", "running", "failed", "coverage", "errors", "pack_bytes",
-                    "clip", "decoded_frames", "ui_frames", "installs", "identity_reads", "file_reads",
+                    "clip", "call_fps", "call_frames", "decoded_frames", "ui_frames", "installs", "identity_reads", "file_reads",
                     "downloaded_bytes", "completed_refreshes", "peak_bytes", "refresh_ms")
             result = {k: data[k] for k in keys if isinstance(data.get(k), (bool, int))}
             if word != b"avatar.assets":
                 for k in ("source", "status"):
                     if re.fullmatch(r"[A-Za-z ()-]{1,36}", str(data.get(k, ""))):
                         result[k] = data[k]
+            if word == b"avatar.motion" and type(result.get("coverage")) is int:
+                names = ("idle", "waking", "working", "making_something",
+                         "waiting_for_subagents", "milestone_level_up")
+                result["clips"] = [name for i, name in enumerate(names) if result["coverage"] & (1 << i)]
             print(word.decode(), result, flush=True)
         return data
     raise SystemExit("No response to " + word.decode())

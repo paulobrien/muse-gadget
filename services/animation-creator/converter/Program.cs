@@ -8,6 +8,13 @@ var gate = new SemaphoreSlim(1,1); // One conversion uses the shared matte buffe
 app.MapGet("/health", () => Results.Ok());
 app.MapPost("/encode/{key}", async (HttpRequest request, string key) => {
     if (key.Length != 64 || !key.All(char.IsAsciiHexDigit)) return Results.BadRequest();
+    // Leave room for six 10-second streams, headers and frame checksums.
+    // The original endpoint has no kind and retains its existing quality.
+    int rate=0;
+    if (request.Query.TryGetValue("kind",out var value)) {
+        if (!int.TryParse(value.ToString(),out int kind) || kind is <0 or >5) return Results.BadRequest();
+        rate=kind switch {0=>136,2=>112,_=>80};
+    }
     if (!gate.Wait(0)) return Results.StatusCode(429);
     try {
         var tmp = Directory.CreateTempSubdirectory("clip-");
@@ -16,7 +23,7 @@ app.MapPost("/encode/{key}", async (HttpRequest request, string key) => {
             var h264 = Path.Combine(tmp.FullName,"idle.h264");
             await using (var file = File.Create(video))
                 await request.Body.CopyToAsync(file,request.HttpContext.RequestAborted);
-            AvatarEdges.Convert("/usr/bin/ffmpeg",video,h264,16,true);
+            AvatarEdges.Convert("/usr/bin/ffmpeg",video,h264,16,true,rate);
             byte[] pack=Pack(Convert.FromHexString(key),File.ReadAllBytes(h264));
             return Results.Bytes(pack,"application/octet-stream");
         } finally { tmp.Delete(true); }

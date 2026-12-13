@@ -80,7 +80,7 @@ public static class AvatarEdges {
         foreach(string arg in args) info.ArgumentList.Add(arg);
         return Process.Start(info);
     }
-    public static void Convert(string exe,string source,string dest,int fps,bool encode=false) {
+    public static void Convert(string exe,string source,string dest,int fps,bool encode=false,int maxKbps=0) {
         using var src=Pipe(exe,true,"-nostdin","-v","error","-threads","1","-max_pixels","2073600",
             "-protocol_whitelist","file","-f","mov","-i",source,"-t","10","-map","0:v:0","-filter_threads","1",
             "-vf","fps="+fps+",scale=480:480:force_original_aspect_ratio=decrease,pad=480:480:(ow-iw)/2:(oh-ih)/2:white",
@@ -89,7 +89,7 @@ public static class AvatarEdges {
             "-pix_fmt","rgb24","-s","480x480","-r",fps.ToString(),"-i","pipe:0","-filter_threads","1"};
         string[] outputArgs=encode ? new[] {
             "-vf","scale=192:192,setsar=1","-c:v","libx264","-threads","1","-profile:v","baseline",
-            "-level:v","2.0","-pix_fmt","yuv420p","-crf","18","-maxrate","400k","-bufsize","400k",
+            "-level:v","2.0","-pix_fmt","yuv420p","-crf","18","-maxrate",maxKbps>0?maxKbps+"k":"400k","-bufsize",maxKbps>0?"32k":"400k",
             "-x264-params","aud=1:repeat-headers=1:ref=1:bframes=0:cabac=0:keyint=240:min-keyint=240:scenecut=0:open-gop=0",
             "-f","h264",dest
         } : new[] {"-c:v","ffv1","-pix_fmt","bgr0",dest};

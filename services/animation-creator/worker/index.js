@@ -10,8 +10,8 @@ export class Converter extends Container {
 export default {
   async fetch(request, env) {
     try {
-      return await handle(request, env, (key, bytes) =>
-        getContainer(env.ENCODER, "idle").fetch(new Request("http://converter/encode/" + key, {
+      return await handle(request, env, (key, bytes, kind) =>
+        getContainer(env.ENCODER, "idle").fetch(new Request("http://converter/encode/" + key + (kind === undefined ? "" : "?kind=" + kind), {
           method: "POST", body: bytes, headers: {"Content-Type": "video/mp4"}
         })));
     } catch {

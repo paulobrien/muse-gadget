@@ -62,7 +62,7 @@ def main():
                 raise SystemExit("Pair the board first.")
             port.write(b"w")
             state = command(port, setup_command() if args.action == "setup" else b"avatar.cloud.sync")
-        end = time.monotonic() + 180
+        end = time.monotonic() + 900  # Allow for six sequential transfers and conversions.
         while state not in ("current", "installed"):
             if state in ("off", "retry", "paused") or time.monotonic() >= end:
                 raise SystemExit("No install confirmed. Enabled boards retry automatically when idle.")

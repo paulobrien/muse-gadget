@@ -1,6 +1,6 @@
 # Muse Gadget for Waveshare S3 1.8
 
-Windows tooling and firmware settings for the Waveshare ESP32-S3-Touch-AMOLED-1.8. The experimental build supports live voice, an opening greeting, personal avatars, pixel art and animation. The firmware draws the progress ring behind the avatar.
+Windows tooling and firmware settings for the Waveshare ESP32-S3-Touch-AMOLED-1.8. The experimental build supports live voice, an opening greeting, personal avatars, pixel art and up to six personal animation clips. The firmware draws the progress ring behind the avatar.
 
 ## Project layout
 
@@ -45,7 +45,7 @@ The check validates local files without writing to the device. See [deployment o
 
 ### Updating an outfit
 
-With [automatic updates](services/animation-creator/README.md) provisioned, leave the gadget online, awake and idle with **My Muse** selected. When the SDK sees a new avatar revision, the gadget fetches or creates a matching idle animation over Wi-Fi. The PC can be off. Check the updater over USB with `.\.venv\Scripts\python.exe animation_sync.py status`.
+With [automatic updates](services/animation-creator/README.md) provisioned, leave the gadget online, awake and idle with **My Muse** selected. When the SDK sees a new avatar revision, the gadget fetches all available clips over Wi-Fi. A full pack shows coverage 63 in `avatar_status.py`. Older firmware fetches idle only. The PC can be off. Check the updater over USB with `.\.venv\Scripts\python.exe animation_sync.py status`.
 
 To convert locally instead, disable cloud updates with `animation_sync.py off` and use the USB installer while the gadget is idle.
 

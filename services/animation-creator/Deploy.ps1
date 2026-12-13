@@ -13,8 +13,10 @@ try {
     $wrangler = '.\node_modules\.bin\wrangler.cmd'
     $who = & $wrangler whoami 2>&1 | Out-String
     $ids = [regex]::Matches($who, '\b[0-9a-f]{32}\b')
-    if ($LASTEXITCODE -or $ids.Count -ne 1 -or
-        $who -notmatch ('(?<![\w@.+-])' + [regex]::Escape($AccountEmail) + '(?![\w@.+-])')) {
+    # Wrangler may put a full stop after the login. Match the complete email
+    # on the identity line, never a substring or an account display name.
+    $login = '(?im)\bassociated with the email[ \t]+' + [regex]::Escape($AccountEmail) + '\.?[ \t]*\r?$'
+    if ($LASTEXITCODE -or $ids.Count -ne 1 -or $who -notmatch $login) {
         throw 'Wrangler login mismatch or ambiguous account. Check wrangler whoami.'
     }
     $previous = $env:CLOUDFLARE_ACCOUNT_ID
