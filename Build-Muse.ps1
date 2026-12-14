@@ -21,6 +21,14 @@ if (Test-Path "$build/sdkconfig") {
         throw 'Remove the embedded token from the build configuration before building.'
     }
 }
+# ESP-IDF keeps existing sdkconfig choices even after defaults change.
+if ($Experimental -and (Test-Path "$build/sdkconfig")) {
+    $cfgPath = "$build/sdkconfig"
+    $cfgText = [IO.File]::ReadAllText($cfgPath)
+    if ($cfgText.Contains('# CONFIG_LV_USE_QRCODE is not set')) {
+        [IO.File]::WriteAllText($cfgPath, $cfgText.Replace('# CONFIG_LV_USE_QRCODE is not set', 'CONFIG_LV_USE_QRCODE=y'))
+    }
+}
 Push-Location "$PSScriptRoot\sdk\esp32"
 try {
     . "$idf\export.ps1"

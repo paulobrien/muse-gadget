@@ -76,6 +76,21 @@ Start-Sleep -Seconds 5
 
 Check for increasing `ui_frames` and zero errors. The assets coverage lists available clips, while motion coverage lists installed clips. A disabled pixel style may show “No matching pixel pack” until selected. For voice, use `.\.venv\Scripts\python.exe muse_usb.py monitor --seconds 90` and tap BOOT briefly. The 817-frame call below was on the voice-only image.
 
+### Add Wi-Fi from a phone
+
+The experimental S3-18 profile includes phone setup from SDK commit `2f85bb4a`. Build it with `.\Build-Muse.ps1 -Experimental`. The build script enables the LVGL QR widget in an older experimental build cache too. The standard and voice-only profiles are unchanged.
+
+1. Finish any call. On the gadget, turn on **Settings → Wi-Fi** and tap **Set up with phone**. This pauses the Muse connection.
+2. Scan the code with the phone camera. If needed, join the `Muse-` network using the temporary password printed under the code. Choose to stay connected even though the hotspot has no internet.
+3. If the setup page doesn't open automatically, visit [http://192.168.4.1](http://192.168.4.1/) while connected. Choose a 2.4 GHz network or **Other network** for a hidden name. Enter the network password and tap **Connect gadget**.
+4. Watch the gadget for the result. The setup hotspot closes as the gadget switches back to Wi-Fi. **Connected and saved** means the router accepted the connection and assigned an IP address. Check Muse shows **Online** separately. A bad password leaves the previous details intact. To retry, go back and start a fresh session.
+
+The QR code contains only the temporary hotspot credentials. A single phone can connect. Anyone who can see the current code could join, so keep the screen private. The page uses local HTTP over a WPA2-protected hotspot. The gadget saves successful joins in the existing Wi-Fi store. No Cloudflare service, app or additional Muse token is involved. Back cancels setup. The hotspot expires after three minutes, and the original touchscreen keyboard remains available.
+
+For local checks, run `node --test tests/wifi_portal_page.test.mjs` and, on Linux with GCC, `python3 tests/test_wifi_portal.py` from the repository root. The second test uses loopback and dummy credentials. The wired console command `>wifi.portal.test` briefly disconnects Wi-Fi, checks WPA2 mode, DHCP and socket binding, then closes the hotspot after ten seconds. It accepts no credentials. Poll `>wifi.portal.status` for `ready` and `test-ok`. Verify Muse comes back online when a saved network is nearby. Use the on-screen flow to test with a real phone.
+
+On 14 December 2026 the S3-18 booted version `1.0.0+g2f85bb4a` after all four regions verified. The device self-test reached `ready` in about three seconds and `test-ok` ten seconds later. The saved network name and pairing were unchanged. This checks the hotspot lifecycle without entering a real network password. A local copy of the image is in `firmware/muse-s3-18-2f85bb4a-phone-setup.zip`.
+
 ### Away from Wi-Fi
 
 The [voice code](../sdk/esp32/components/muse/muse_voice.c) in this configuration supports up to four queued notes in volatile PSRAM, subject to memory availability. Hold BOOT to record, release and look for “Saved, sends when online”. Keep the gadget powered until delivery. Live calls, new replies and avatar refresh need internet over Wi-Fi. Bluetooth audio is disabled. A phone's 2.4 GHz hotspot can provide Wi-Fi. The paired still and installed clips are stored on the gadget. These offline behaviors were checked in the code without disconnecting the board.
