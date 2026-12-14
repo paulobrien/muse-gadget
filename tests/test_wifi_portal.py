@@ -21,6 +21,8 @@ class PortalTest(unittest.TestCase):
         temp = tempfile.TemporaryDirectory()
         cls.addClassCleanup(temp.cleanup)
         cls.exe = Path(temp.name) / "portal"
+        (cls.exe.parent / "sdkconfig.h").write_text(
+            "#define CONFIG_MUSE_BOARD_WAVESHARE_S3_18 1\n#define CONFIG_LV_USE_QRCODE 1\n")
         subprocess.run(["gcc", "-std=gnu11", "-Wall", "-Wextra", "-Werror", "-no-pie",
                         "-fsanitize=address,undefined", "-fno-sanitize-recover=all",
                         "-I", SRC, SRC / "portal_wire.c", SRC / "portal_server.c",
@@ -70,13 +72,37 @@ class PortalTest(unittest.TestCase):
         app = (SRC / "app.c").read_text()
         start = app.index("muse_portal_state_t app_portal_try_wifi(")
         (folder / "join_under_test.c").write_text(app[start:app.index("\n}", start)+2])
-        (folder / "sdkconfig.h").write_text(
-            "#define CONFIG_MUSE_BOARD_WAVESHARE_S3_18 1\n#define CONFIG_LV_USE_QRCODE 1\n")
         subprocess.run(["gcc", "-std=gnu11", "-Wall", "-Werror", "-no-pie",
                         "-fsanitize=address,undefined", "-fno-sanitize-recover=all",
                         "-I", folder, "-I", SRC, "-I", SRC.parent / "components/muse",
                         HERE / "portal_join_fixture.c", "-o", folder / "join"], check=True)
         subprocess.run([folder / "join"], check=True, timeout=5)
+
+    def test_phone_timer_outlives_idle_menu(self):
+        folder = self.exe.parent
+        muse = SRC.parent / "components/muse"
+        ui = (muse / "muse_ui.c").read_text()
+        settings = (muse / "muse_settings_ui.c").read_text()
+        radio = (SRC / "wifi_portal.c").read_text()
+
+        def function(source, signature):
+            start = source.index(signature)
+            return source[start:source.index("\n}", start)+2]
+
+        (folder / "timers_under_test.c").write_text("\n".join([
+            next(line for line in ui.splitlines() if line.startswith("#define MENU_IDLE_CLOSE_MS ")),
+            function(radio, "static bool active_locked("),
+            function(radio, "bool muse_portal_active("),
+            function(radio, "void muse_portal_view("),
+            function(settings, "static const char *phone_message("),
+            function(settings, "static void tick_phone("),
+            function(radio, "static muse_portal_state_t serve("),
+        ]))
+        subprocess.run(["gcc", "-std=gnu11", "-Wall", "-Werror", "-no-pie",
+                        "-fsanitize=address,undefined", "-fno-sanitize-recover=all",
+                        "-I", folder, "-I", SRC, "-I", muse,
+                        HERE / "portal_timer_fixture.c", "-o", folder / "timer"], check=True)
+        subprocess.run([folder / "timer"], check=True, timeout=5)
 
     def test_bad_submissions(self):
         self.start()
