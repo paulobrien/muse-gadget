@@ -1,19 +1,44 @@
 # Run from PowerShell 7. Live voice gets its own config and binaries.
 [CmdletBinding()]
-param([switch]$LiveVoice, [switch]$Experimental)
+param(
+    [switch]$LiveVoice,
+    [switch]$Experimental,
+    [switch]$MeasureEcho,
+    [ValidateRange(1,10)][int]$AecDelayChunks
+)
 $ErrorActionPreference = 'Stop'
 $env:PYTHONUTF8 = '1'
+if (($MeasureEcho -and $AecDelayChunks) -or ($LiveVoice -and ($MeasureEcho -or $AecDelayChunks))) {
+    throw 'Choose just one voice test profile.'
+}
+if ($MeasureEcho -or $AecDelayChunks) { $Experimental = $true }
 $idf = "$HOME\esp\idf603"
 $build = "$HOME/esp/b18" -replace '\\','/'
 $defaults = 'sdkconfig.defaults;devices/sdkconfig.muse;devices/sdkconfig.muse-waveshare-s3-18'
 $log = Join-Path $PSScriptRoot 'build.log'
 if ($LiveVoice -or $Experimental) {
-    $build += if ($Experimental) { 'exp' } else { 'live' }
-    $defaults += ';' + (Join-Path $PSScriptRoot 'sdkconfig.live-voice').Replace('\','/')
+    $profile = if ($MeasureEcho) { 'probe' } elseif ($AecDelayChunks) { "aec$AecDelayChunks" } elseif ($Experimental) { 'exp' } else { 'live' }
+    $build += $profile
+    $voiceFile = Join-Path $PSScriptRoot 'sdkconfig.live-voice'
+    $settings = Get-Content $voiceFile
+    if ($MeasureEcho -or $AecDelayChunks) {
+        # Never change the primary overlay or reuse a different calibration.
+        New-Item -ItemType Directory -Path $build -Force | Out-Null
+        $voiceFile = "$build/voice.defaults"
+        if ($MeasureEcho) {
+            $settings += 'CONFIG_MUSE_VOICE_ECHO_PROBE=y'
+        } else {
+            $settings = $settings -replace '^# CONFIG_MUSE_VOICE_SOFTWARE_AEC is not set$', 'CONFIG_MUSE_VOICE_SOFTWARE_AEC=y'
+            $settings += "CONFIG_MUSE_VOICE_AEC_REF_DELAY_CHUNKS=$AecDelayChunks"
+        }
+        Set-Content -LiteralPath $voiceFile -Value $settings -Encoding ascii
+    }
+    $defaults += ';' + $voiceFile.Replace('\','/')
     $log = Join-Path $PSScriptRoot 'build-live.log'
     if ($Experimental) {
         $defaults += ';' + (Join-Path $PSScriptRoot 'sdkconfig.avatars').Replace('\','/')
         $log = Join-Path $PSScriptRoot 'build-experimental.log'
+        if ($MeasureEcho -or $AecDelayChunks) { $log = Join-Path $PSScriptRoot "build-$profile.log" }
     }
 }
 if (Test-Path "$build/sdkconfig") {
@@ -22,12 +47,12 @@ if (Test-Path "$build/sdkconfig") {
     }
 }
 # ESP-IDF keeps existing sdkconfig choices even after defaults change.
-if ($Experimental -and (Test-Path "$build/sdkconfig")) {
+if (($LiveVoice -or $Experimental) -and (Test-Path "$build/sdkconfig")) {
     $cfgPath = "$build/sdkconfig"
     $cfgText = [IO.File]::ReadAllText($cfgPath)
-    if ($cfgText.Contains('# CONFIG_LV_USE_QRCODE is not set')) {
-        [IO.File]::WriteAllText($cfgPath, $cfgText.Replace('# CONFIG_LV_USE_QRCODE is not set', 'CONFIG_LV_USE_QRCODE=y'))
-    }
+    $updated = $cfgText.Replace('# CONFIG_MUSE_TAP_TO_INTERRUPT is not set', 'CONFIG_MUSE_TAP_TO_INTERRUPT=y')
+    if ($Experimental) { $updated = $updated.Replace('# CONFIG_LV_USE_QRCODE is not set', 'CONFIG_LV_USE_QRCODE=y') }
+    if ($updated -ne $cfgText) { [IO.File]::WriteAllText($cfgPath, $updated) }
 }
 Push-Location "$PSScriptRoot\sdk\esp32"
 try {
@@ -39,8 +64,9 @@ try {
     if ($rc) { throw "Build failed ($rc). See $log" }
     if ($LiveVoice -or $Experimental) {
         $cfg = Get-Content "$build/sdkconfig"
-        $settings = Get-Content "$PSScriptRoot/sdkconfig.live-voice"
         if ($Experimental) { $settings += Get-Content "$PSScriptRoot/sdkconfig.avatars" }
+        if (($cfg -contains 'CONFIG_MUSE_VOICE_ECHO_PROBE=y') -ne [bool]$MeasureEcho) { throw 'Unexpected echo probe config' }
+        if ($cfg -match '^CONFIG_GADGET_SDK_TOKEN="[^"]+') { throw 'Unexpected embedded token' }
         foreach ($item in $settings) {
             if ($item -and $cfg -notcontains $item) { throw "Missing setting: $item" }
         }

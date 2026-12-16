@@ -11,9 +11,28 @@ from muse_usb import device_settings, monitor, port_name
 BUILD = Path.home() / "esp/b18"
 LIVE = Path.home() / "esp/b18live"
 EXPERIMENTAL = Path.home() / "esp/b18exp"
+PROBE = Path.home() / "esp/b18probe"
+AEC = {chunks: Path.home() / f"esp/b18aec{chunks}" for chunks in range(1, 11)}
 BASELINE = Path(__file__).resolve().parent / "baseline-6a1630e3"
 # Shared stock partition layout, independent of the device's private flash dump.
 PARTITION_SHA256 = "4294c3a9a4ee2882eeb99ef3a01bed674130eb8fdacac390ef4c5e4576a3afe7"
+
+
+def verify_voice_profile(build, config):
+    """The half-duplex, diagnostic and open-mic profiles must never be interchanged."""
+    delay = next((n for n, path in AEC.items() if path == build), None)
+    if build not in (LIVE, EXPERIMENTAL, PROBE) and delay is None:
+        raise SystemExit("Unknown live voice profile.")
+    settings = Path(__file__).with_name("sdkconfig.live-voice").read_text().splitlines()
+    if build != LIVE:
+        settings += Path(__file__).with_name("sdkconfig.avatars").read_text().splitlines()
+    if delay is not None:
+        settings.remove("# CONFIG_MUSE_VOICE_SOFTWARE_AEC is not set")
+        settings += ["CONFIG_MUSE_VOICE_SOFTWARE_AEC=y", f"CONFIG_MUSE_VOICE_AEC_REF_DELAY_CHUNKS={delay}"]
+    if (("CONFIG_MUSE_VOICE_ECHO_PROBE=y" in config) != (build == PROBE)
+            or ("CONFIG_MUSE_VOICE_SOFTWARE_AEC=y" in config) != (delay is not None)
+            or not all(line in config for line in settings if line)):
+        raise SystemExit("Configuration does not match the requested voice profile.")
 
 
 def preflight(build=BUILD):
@@ -23,12 +42,8 @@ def preflight(build=BUILD):
     if not original.is_file() or original.stat().st_size != 0x1000000 or hashlib.sha256(original.read_bytes()).hexdigest() != digest:
         raise SystemExit("Original backup missing or damaged. No flash.")
     config = (build / "sdkconfig").read_text(encoding="utf-8").splitlines()
-    if build in (LIVE, EXPERIMENTAL):
-        settings = (Path(__file__).with_name("sdkconfig.live-voice")).read_text().splitlines()
-        if build == EXPERIMENTAL:
-            settings += (Path(__file__).with_name("sdkconfig.avatars")).read_text().splitlines()
-        if not all(line in config for line in settings if line):
-            raise SystemExit("Configuration does not match the requested profile.")
+    if build in (LIVE, EXPERIMENTAL, PROBE) or build in AEC.values():
+        verify_voice_profile(build, config)
         table = (build / "partition_table/partition-table.bin").read_bytes()
         saved = BASELINE / "partition_table/partition-table.bin"
         if hashlib.sha256(table).hexdigest() != PARTITION_SHA256 or (saved.exists() and table != saved.read_bytes()):
@@ -97,10 +112,15 @@ if __name__ == "__main__":
     choices = parser.add_mutually_exclusive_group()
     choices.add_argument("--live-voice", action="store_true", help="Install experimental Wi-Fi calls")
     choices.add_argument("--experimental", action="store_true", help="Install live calls and all four avatar options")
+    choices.add_argument("--measure-echo", action="store_true", help="Install half-duplex echo delay measurement build")
+    choices.add_argument("--aec-delay-chunks", type=int, choices=range(1, 11), metavar="N",
+                         help="Install test build with open microphone during replies and N x 20 ms reference delay")
     choices.add_argument("--baseline", action="store_true", help="Restore the saved standard Muse firmware")
     parser.add_argument("--check", action="store_true", help="Verify files only, without touching USB")
     args = parser.parse_args()
-    selected = EXPERIMENTAL if args.experimental else LIVE if args.live_voice else BASELINE if args.baseline else BUILD
+    selected = (PROBE if args.measure_echo else AEC[args.aec_delay_chunks] if args.aec_delay_chunks
+                else EXPERIMENTAL if args.experimental else LIVE if args.live_voice
+                else BASELINE if args.baseline else BUILD)
     if args.check:
         print(f"{preflight(selected)} regions checked in {selected}")
     else:

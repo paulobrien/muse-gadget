@@ -1,6 +1,6 @@
 # Muse Gadget for Waveshare S3 1.8
 
-Windows tooling and firmware settings for the Waveshare ESP32-S3-Touch-AMOLED-1.8. The experimental build supports live voice, an opening greeting, personal avatars, pixel art and up to six personal animation clips. The firmware draws the progress ring behind the avatar.
+Windows tooling and firmware settings for the Waveshare ESP32-S3-Touch-AMOLED-1.8. The experimental build supports live voice, an opening greeting, personal avatars, pixel art and up to six personal animation clips. The firmware draws the progress ring behind the avatar. During a hands-free reply, tap the avatar once to interrupt and wait for listening to resume. BOOT still ends the call. See [call controls and echo testing](docs/windows.md#interrupting-a-live-reply).
 
 ## Project layout
 

@@ -31,6 +31,60 @@ All profiles use ESP-IDF v6.0.3 and share an upstream Muse base. They keep the s
 
 Each column is independent once the build exists. To use the shorthand above first set `$py = ".\.venv\Scripts\python.exe"` at the workspace root. Choose one profile. Close other serial tools before installing. The helper matches the USB serial number and verifies all four regions before restarting. The original factory dump and saved stock Muse image remain separate.
 
+### Interrupting a live reply
+
+The S3-18 call profiles from SDK revision `6823c8d2` include tap to interrupt. The standard firmware has no live calls. The personal SDK adapts [upstream #792](https://github.com/facebookincubator/muse-gadget-sdk/pull/792) and retains the ten-second “Call ended” timeout.
+
+1. Start a hands-free Wi-Fi call with a short BOOT press. Ask for a long reply.
+2. When **Tap to interrupt** appears between the top controls, tap the avatar once. Playback should stop and the call should stay connected. Wait for listening to resume, then speak. Half duplex allows up to 300 ms for the speaker echo to fade after the flush.
+3. Check that the old reply stays silent and its captions clear. A second tap during the same speaking state should have no additional effect. Repeat during a later reply.
+4. A hold or volume swipe should leave the reply playing. BOOT still ends the call. Outside a call an avatar tap still triggers the normal reaction.
+
+The implementation uses the session task to flush playback and cancel an open reply. It leaves the speaker, microphone and Wi-Fi settings alone. The standard live and experimental profiles keep the microphone uplink closed during playback. Automatic wake-word calling and recovery across reboot are not enabled.
+
+### Measuring and testing spoken interruptions
+
+The test profiles include the experimental avatar and Wi-Fi setup options and tap to interrupt. Each has its own build directory. They require the same verified board and original backup as normal installation.
+
+**Measure first.** The probe runs during hands-free calls and keeps the existing half-duplex behaviour. It compares 4 ms speaker and microphone volume measurements locally over 2.2 s windows. Only the timing estimate and correlation are logged. It saves no microphone audio. A call still communicates with Muse as usual. The correlation score measures how closely the sound levels match.
+
+```powershell
+$py = ".\.venv\Scripts\python.exe"
+.\Build-Muse.ps1 -MeasureEcho
+& $py flash_muse.py --measure-echo --check
+& $py flash_muse.py --measure-echo
+& $py muse_usb.py monitor --seconds 120
+```
+
+In a quiet room, ask Muse for a long answer at normal volume and stay quiet during playback. The probe needs variation in the sound. It rejects silence, competing peaks and out-of-range estimates. The monitor suggests a reference only after at least three readings agree within 4 ms of the median and account for at least 75% of the accepted readings. Repeat on a second call. Keep half duplex if readings disagree or you hear dropouts. The probe lives in `$HOME/esp/b18probe`.
+
+**Test full duplex separately.** The example below assumes a measured result near 52 ms. Two 20 ms chunks give a slightly early reference. The board still needs its own measurement. Set the number to the repeated suggestion from your own measurements. The SDK accepts 1–10 chunks. The build and flasher must use the same value.
+
+```powershell
+$chunks = 2
+.\Build-Muse.ps1 -AecDelayChunks $chunks
+& $py flash_muse.py --aec-delay-chunks $chunks --check
+& $py flash_muse.py --aec-delay-chunks $chunks
+& $py muse_usb.py monitor --seconds 120
+```
+
+This profile **can transmit your microphone while Muse speaks**. The hardware echo-cancellation flag stays unset. The call uses software acoustic echo cancellation when it starts successfully and falls back to half duplex on initialisation failure. Verify the mode in the monitor. The echo probe stays off. Output goes to `$HOME/esp/b18aecN` where N is the delay in chunks.
+
+Let several replies finish uninterrupted to check for self-interruptions. Then speak over early and mid-reply audio, with animation on. Watch for repeated old audio, lost first syllables, dropped frames, low memory and false interruptions at different volumes. End the call with BOOT. Restore the regular experimental firmware with `& $py flash_muse.py --experimental` if needed. The probe and full-duplex profiles have separate build logs and do not overwrite the regular experimental binary.
+
+### Local voice build checks
+
+SDK `6823c8d2` passed 255 targeted voice and audio tests and 78 simulator cases. All 15 project tests passed on a Linux host. ESP-IDF 6.0.3 compiled all four profiles in the main Windows checkout with the normal compiler settings. Each passed the four-region preflight check with the original backup and partition layout. The test images share an SDK version, so use the profile-specific flags and directories to distinguish them.
+
+| Build directory under `$HOME/esp` | Tap interruption | Delay probe | Software AEC | Application bytes |
+| --- | --- | --- | --- | ---: |
+| `b18live` | Yes | Off | Off | 2,428,928 |
+| `b18exp` | Yes | Off | Off | 2,691,072 |
+| `b18probe` | Yes | On | Off | 2,691,072 |
+| `b18aec2` | Yes | Off | 40 ms trial | 2,756,608 |
+
+These are build and simulator results. The 40 ms trial is uncalibrated. Physical call quality, microphone behaviour and power use still need validation on this board.
+
 ### Combined experimental image
 
 **Home screen and calls.** On the S3 1.8 the battery percentage appears in a 64 px circle opposite the speaker button. A small bolt indicates charging. With no percentage available the badge shows USB when powered over USB, or two dashes otherwise. A normal local hang-up shows “Call ended” for 10 seconds. A new message replaces it immediately and cancels the old timer. Call errors keep their previous behaviour.

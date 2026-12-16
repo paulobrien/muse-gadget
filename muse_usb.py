@@ -71,7 +71,27 @@ def status_line(line):
 
 def live_event(line):
     """Only retain phase, timings and counts. Discard call IDs and response bodies."""
+    voice = line.partition(b"muse_voice: ")[2]
+    if voice.startswith(b"call: full duplex (software echo cancellation)"):
+        return "Call full duplex with software echo cancellation"
+    if voice.startswith(b"call: half duplex ("):
+        return "Call half duplex"
+    if voice.startswith(b"echo probe: inconclusive"):
+        return "Echo delay inconclusive"
+    if m := re.match(rb"echo probe: delay=(\d{2,3}) ms correlation=(\d{1,3})%", voice):
+        ms, score = map(int, m.groups())
+        if 20 <= ms < 200 and ms % 4 == 0 and 60 <= score <= 100:
+            return f"Echo delay {ms} ms, correlation {score}%"
+    aec = line.partition(b"muse_aec: ")[2]
+    if m := re.match(rb"software AEC ready: reference delay (\d{2,3}) ms", aec):
+        delay = int(m[1])
+        if 20 <= delay <= 200 and delay % 20 == 0:
+            return f"Echo cancellation ready, reference delay {delay} ms"
+    if aec.startswith(b"software AEC unavailable"):
+        return "Echo cancellation unavailable, using half duplex"
     message = line.partition(b"muse_call: ")[2]
+    if message.startswith(b"barge-in from the device: "):
+        return "Reply interrupted on gadget"
     if message.startswith(b"calling:"):
         return "Live call requested"
     if m := re.match(rb"call \S+ (live after \d+ ms)", message):
@@ -83,11 +103,27 @@ def live_event(line):
     return None
 
 
+def echo_summary(delays):
+    """Suggest a starting delay only for a repeatable echo. Never change the device."""
+    if not delays:
+        return None
+    mid = sorted(delays)[len(delays) // 2]
+    cluster = [value for value in delays if abs(value - mid) <= 4]
+    if len(cluster) < 3 or 4 * len(cluster) < 3 * len(delays):
+        return "Echo delay needs more consistent measurements. Keep half duplex."
+    # Use whole chunks at or below the shortest stable estimate. The adaptive
+    # filter can compensate for a slightly early reference, not a late one.
+    chunks = min(cluster) // 20
+    return (f"Echo delay around {mid} ms ({len(cluster)}/{len(delays)} consistent). "
+            f"Trial reference {chunks} x 20 ms. Confirm in another call before enabling.")
+
+
 def monitor(seconds, port=None):
     port = port or port_name()
     stop = time.monotonic() + seconds
     seen = set()
     got_status = False
+    delays = []
     while time.monotonic() < stop:
         try:
             with connect(port) as s:
@@ -100,10 +136,12 @@ def monitor(seconds, port=None):
                     result = status_line(line)
                     if result:
                         got_status = True
+                    elif result := live_event(line):
+                        if match := re.fullmatch(r"Echo delay (\d+) ms, correlation \d+%", result):
+                            delays.append(int(match[1]))
+                        print(result, flush=True)
+                        continue
                     elif b"muse_call: " in line:
-                        result = live_event(line)
-                        if result:
-                            print(result, flush=True)
                         continue
                     elif b"link.heartbeat: hb " in line:
                         result = "Heartbeat " + " ".join(x.decode() for x in re.findall(
@@ -150,6 +188,8 @@ def monitor(seconds, port=None):
             time.sleep(0.25)
     if not got_status:
         raise SystemExit("No valid Muse status received.")
+    if summary := echo_summary(delays):
+        print(summary, flush=True)
 
 
 def provision():
