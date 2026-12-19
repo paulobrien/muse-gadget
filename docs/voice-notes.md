@@ -1,0 +1,37 @@
+# Voice Notes on the AMOLED Wi-Fi firmware
+
+## Record, review and send
+
+1. Pair the device with Muse. Swipe to **Settings → Voice Notes**. This separate recorder works with Conversation either on or off. The physical talk button still starts its normal short note or call outside the recorder.
+2. Tap **Record**. Watch the timer. The microphone records until you tap **Stop**, leave the page, or reach capacity. For the first test, use an ordinary sentence at the beginning, middle and end of a 90-second note. Avoid sensitive material.
+3. Tap **Play** to check the recording. Use **Stop** to end playback. The local copy survives a restart. Reconnecting Wi-Fi never sends it automatically.
+4. With Wi-Fi connected, tap **Send to Muse** and then **Confirm send** within six seconds. Stay on the page. Acknowledged parts are counted on screen. Look in the Muse app for the side conversation containing the note identifier. Muse determines the displayed chat title.
+5. **Delete → Confirm delete** removes the local recording so another can be made. This does not remove anything already sent to Muse.
+
+One recording fits at a time. A new recording never evicts the old one. The timer shows recorded or played time in minutes and seconds. During sending it shows the position reached in the source recording. Audio sent per second varies with connectivity.
+
+## Delivery
+
+A random session UUID is generated for this installation, retained after local deletion and cleared by the normal owner reset. The gadget posts to `/chat/stream` through its existing paired Wi-Fi connection. No additional server or token is needed. The request follows the [Linux SDK voice-note format](../sdk/linux/src/musegadget/link_client.py) with a required session, device identity, text output and a text instruction preceding the WAV. It never falls back to the main chat. The [instruction](../sdk/esp32/components/muse/muse_journal_wire.h) asks for a faithful transcript in the original language, [unclear] for uncertain words, and a summary and any stated actions, owners and dates on the last part.
+
+The SDK Linux client limits each WAV to 2 MiB. The recorder divides longer recordings evenly into numbered parts up to 40 seconds each (1,280,044 bytes of WAV at 16 kHz mono). A 90-second recording gives three 30-second parts. Splits can fall mid-word. Each part is a separate chat turn. A matching thread and message acknowledgement confirms submission. It cannot confirm the quality of transcription, completion of a response, or whether Muse will remember every previous part. Live service limits and behaviour need testing.
+
+If sending stops, **Resume send** continues at the first unacknowledged part. If the last request may have reached Muse, check the chat before choosing **Retry part → Retry anyway**. Retrying can duplicate a part. If that part is already there, keep the local recording until you have verified the result. No automatic retry or deletion occurs. An already accepted part cannot be recalled by using Stop.
+
+## Storage and limitations
+
+The Wi-Fi profile uses the existing 1,856 KiB `mg_queue` partition, only at its known offset and size. Both OTA slots are unchanged. The recorder refuses unknown data and pending BLE clips. **Delete saved notes before changing to a BLE or older build.** The formats are incompatible. A fresh installation, a factory reset or changing the owner can destroy local audio.
+
+Each 20 ms frame is 25 bytes of CELT-only Opus (10 kbps). There are 160 frames per 4 KiB sector, 464 sectors and 74,240 frames total. Capacity is 24 minutes 44.8 seconds at the nominal sample rate. An interrupted recording can lose the last 3.2 seconds. Complete authenticated sectors can be recovered. Severe corruption or an interrupted erase may require recovery. The device never auto-formats an unfamiliar queue.
+
+Each recording gets a fresh AES-GCM key using the SDK's secure random source. Creating one needs an active radio, even when the network is offline. Sector indices are used once under each key. The metadata and key are held in normal NVS on this development board. Flash and NVS encryption are disabled, so a full flash dump can expose the key and audio. Local delete does not guarantee forensic erasure. Protect backups and avoid confidential recordings.
+
+## Verification
+
+On 19 December 2026, the 1.8 V2 booted `1.0.0+gd8a1099c` after a verified four-region flash with a full protected backup. It retained pairing and reached Muse Online. Opening the empty page returned ready with zero recorded frames, zero sends and 5,267 µs per 20 ms frame in the short synthetic probe. The probe encoded 12 frames and verified an in-memory encryption, decryption and decode. No live note was recorded or sent during that check.
+
+Build and package using the [board guide](boards.md). Check `CONFIG_MUSE_LONG_NOTES=y` and that BLE audio is disabled. Run `python3 -B -m unittest discover -s tests -p test_journal.py` with a C compiler. Set `MUSE_TEST_OPUS_SRC` to the SDK build's `_deps/mg_libopus-src` to use the actual Opus codec. Host tests use simulated flash, settings, authentication failures and acknowledgements. They do not exercise the ESP crypto driver, power loss on real flash or the live service.
+
+For a direct offline comparison with the SDK request, set `PYTHONPATH=sdk/linux/src` and `MUSE_COMPARE_SDK=1` on Linux. The test substitutes an in-memory callback for the network. In the 130.02-second test, all four requests matched the SDK with the real 10 kbps codec enabled.
+
+On the gadget, opening an empty Voice Notes page checks the codec and the authenticated storage format using a synthetic signal in memory. It does not open a recording or contact Muse. The `>notes.status` command reports the current view, including frame counts, acknowledged parts, recovery status and the average encoding time per 20 ms frame in microseconds. It contains no audio or chat identifiers. Check offline record and replay, a reboot before sending, manual delivery, interruption between parts, and deletion. Use a second note to check reuse of the same conversation.

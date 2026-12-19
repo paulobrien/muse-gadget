@@ -44,6 +44,8 @@ Over USB, the existing `>motion` command reports acceleration in milli-g, the st
 
 ## Regression record
 
+The 1.8 V2 logged a lift wake after 51 ms and then rotated from 0° to 180° in the physical test. It retained 180° when laid flat and returned to sleep after 60 seconds. The first pickup after the axis correction did not register a lift, so sensitivity still needs testing. See the separate [Voice Notes test record](voice-notes.md#verification) for the later 1.8 build.
+
 The rotation builds passed the package, board and partition checks on 19 December 2026. Both round builds use `f560d4b0` and remain untested on hardware. The 1.8 uses `bf7b84b4`, which adds only the 1.8 sensor correction to that revision. Both USB installs on the 1.8 had a matching full encrypted backup and all four flash regions verified. The final build retained pairing, reached Muse Online, reported 16,139 Hz capture and 16,159 Hz playback, and identified face-up while awake and asleep.
 
 The 1.8 V2 reported about −1,060 mg on sensor Z when lying screen-up and +980 mg on X when held with the buttons on the right. The [1.8 axis mapping](../sdk/esp32/components/muse/boards/s3_18_motion.h) converts these to positive display Z and Y respectively. The [host test](../tests/rotation.c) repeats the two measured poses and simulates an inverted pose. For each new PCB, check that screen-up gives positive Z, the normal viewing position gives edge 0 and inversion gives edge 2. A different Z sign needs a driver change. Set upright only corrects rotation in the plane of the display.

@@ -15,8 +15,9 @@ The daily target is the Waveshare S3-18 using Wi-Fi. The two round targets are d
 - [x] Add [rotation and lift controls](docs/boards.md#rotation-and-lift-to-wake) to the enhanced Wi-Fi build. Map touch and hardware hints to the new orientation.
 - [ ] Check the sensor axes, lift, rotated touch, button alignment and orientation lock on each PCB. Compare battery life with and without lift wake.
 - [ ] Test the existing Wi-Fi voice note queue with Conversation off. A paired device can hold up to four 15-second notes in PSRAM, subject to available memory. Check reconnection, full queue, retries and owner changes.
-- [ ] Prototype an opt-in voice note outbox that survives a restart. Evaluate a separate data partition in the 1.75C's unused upper 16 MiB, leaving the existing slots and data offsets intact. Keep the 16 MiB builds compatible. Test encrypted local storage, queue status, review and deletion, interrupted writes, delivery acknowledgement, ambiguous responses and wiping on unpair. Keep live calls separate.
-- [ ] Investigate long, manually submitted recordings for transcription in a dedicated Muse side chat. Verify the API supports choosing the destination and handling long recordings before sending any audio. On Wi-Fi-only 1.8 test units evaluate the 1,856 KiB `mg_queue` partition with a distinct format and a migration plan. Never overwrite pending BLE clips. Preserve the existing owner-reset wipe and both OTA slots.
+- [x] Prototype [Voice Notes](docs/voice-notes.md) on Wi-Fi with 10 kbps local recording, review, delete and confirmed multipart sending to one side chat. Preserve both OTA slots and refuse foreign queue data.
+- [ ] Verify offline capture, power interruption, recovery, deletion and unpairing on hardware. Check actual side-chat acknowledgements, continuity across parts, transcript quality and the final summary. Measure recording quality, codec speed, battery and flash wear on a full-length note.
+- [ ] Consider pause-aware splits, multiple saved notes, stronger key protection and a separate 1.75C partition in the unused upper 16 MiB. Test migration before sharing storage with BLE.
 
 ## Next hardware checks
 
