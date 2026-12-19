@@ -22,7 +22,7 @@ class PortalTest(unittest.TestCase):
         cls.addClassCleanup(temp.cleanup)
         cls.exe = Path(temp.name) / "portal"
         (cls.exe.parent / "sdkconfig.h").write_text(
-            "#define CONFIG_MUSE_BOARD_WAVESHARE_S3_18 1\n#define CONFIG_LV_USE_QRCODE 1\n")
+            "#define CONFIG_MUSE_ENHANCED_UI 1\n#define CONFIG_LV_USE_QRCODE 1\n")
         subprocess.run(["gcc", "-std=gnu11", "-Wall", "-Wextra", "-Werror", "-no-pie",
                         "-fsanitize=address,undefined", "-fno-sanitize-recover=all",
                         "-I", SRC, SRC / "portal_wire.c", SRC / "portal_server.c",

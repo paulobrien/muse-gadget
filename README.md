@@ -1,12 +1,13 @@
-# Muse Gadget for Waveshare S3 1.8
+# Muse Gadget for Waveshare S3 AMOLED
 
-Windows tooling and firmware settings for the Waveshare ESP32-S3-Touch-AMOLED-1.8. The experimental build supports live voice, an opening greeting, personal avatars, pixel art and up to six personal animation clips. The firmware draws the progress ring behind the avatar. During a hands-free reply, tap the avatar once to interrupt and wait for listening to resume. BOOT still ends the call. See [call controls and echo testing](docs/windows.md#interrupting-a-live-reply).
+The Waveshare ESP32-S3-Touch-AMOLED-1.8 is the default. The [1.75 and 1.75C builds](docs/boards.md) await physical testing. The experimental Wi-Fi build supports live voice, an opening greeting, personal avatars, pixel art and up to six personal animation clips. The firmware draws the progress ring behind the avatar. Tap the avatar during a hands-free reply to interrupt. The board's talk button ends the call. See [call controls and echo testing](docs/windows.md#interrupting-a-live-reply).
 
 ## Project layout
 
 | Path | Purpose |
 | --- | --- |
 | [Backlog](BACKLOG.md) | Hardware validation, power measurements and upstream work |
+| [Board profiles](docs/boards.md) | Choose, build and check the correct Wi-Fi test package |
 | [sdk/](sdk) | Pinned [Waveshare SDK branch](https://github.com/paulobrien/muse-gadget-sdk/tree/waveshare-s3-18) with the [official SDK](https://github.com/facebookincubator/muse-gadget-sdk) history |
 | [config/](config) | Device configuration example and the tested ESP-IDF dependency lock |
 | [Wi-Fi conversation test](docs/wifi-conversation.md) | S3-18 controls, six animation cues, local timing report and build instructions |

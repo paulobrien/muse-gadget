@@ -1,6 +1,14 @@
 # ESP32 gadget backlog
 
-The current test target is the Waveshare S3-18 using Wi-Fi. Keep Bluetooth voice experiments separate from the daily firmware.
+The daily target is the Waveshare S3-18 using Wi-Fi. The two round targets are development builds. Keep Bluetooth voice experiments and the [Amazfit project](https://github.com/paulobrien/muse-gadget-amazfit) separate from the daily firmware.
+
+## Shared firmware and hardware
+
+- [x] Share the Wi-Fi conversation, avatar, battery and phone setup features across the [three Waveshare profiles](docs/boards.md). Keep the BSP, physical buttons, motion, power and audio calibration specific to the hardware.
+- [ ] Identify the incoming board by PCB markings, revision, vendor pinout and flash size before writing anything. Keep a verified private factory backup for each physical unit.
+- [ ] Test the 1.75 and 1.75C separately. Check display edges, pairing suffix, touch alignment, physical buttons, speaker, both microphone paths, QR setup, calls, avatar packs, battery reporting, sleep, wake and charging. Confirm motion gestures on the C variant. Record which revisions pass.
+- [ ] Measure free internal RAM and PSRAM during pairing, decoding and long calls on each model. Tune only where measurements show a need. Check the 4 MiB application budget for every build.
+- [ ] Keep a short compatibility table with tested PCB revisions, known issues, recovery instructions and a photo for each board. Add another model only after verifying its hardware.
 
 ## Next hardware checks
 
@@ -9,10 +17,29 @@ The current test target is the Waveshare S3-18 using Wi-Fi. Keep Bluetooth voice
 - [ ] Repeat the overnight battery comparison from a full charge. Record duration, battery percentage, screen state, wake count and firmware revision. Check touch to wake on battery and USB.
 - [ ] Collect local turn timings before and after changes. Compare setup, first audible speech, interruptions and echo on the same Wi-Fi connection.
 
+## Community installer and releases
+
+- [ ] Choose a community name and domain. Make the distinction from the official Muse project clear and review redistribution licences, artwork and third-party notices before publication.
+- [ ] Build a GitHub Actions matrix from pinned sources and dependencies. Run host checks, verify model, partition layout, image size and clean assets, then publish immutable versioned images, manifests, checksums and release notes after review.
+- [ ] Host an HTTPS Chrome and Edge Web Serial installer on our infrastructure. Use illustrated board selection and explicit revision confirmation. Never choose a model from the shared USB ID. Check chip and flash capacity before offering a write.
+- [ ] Keep backups, credentials and SDK token entry local. Offer explicit backup and restore, first install, settings-preserving update and USB recovery. Test cancellation, a wrong board and an interrupted write on spare hardware.
+- [ ] Pilot with a small group on each verified board. Document factory recovery, issue reporting with redacted logs, supported browsers and an upgrade path from local development builds.
+
+## Signed Wi-Fi updates
+
+- [ ] Establish a dedicated offline release key and an initial trusted USB install. Keep a recovery and key rotation plan. Never use the SDK development key as the public trust anchor.
+- [ ] Serve signed per-model stable and beta metadata and applications from our servers. Check model, layout, channel, minimum version, profile and signature. Refuse missing or mismatched metadata and downgrades.
+- [ ] Add manual update checks, optional notifications, release notes, explicit install confirmation and progress. Update only while idle with suitable power and Wi-Fi. Write the inactive slot and require a healthy boot before confirming it.
+- [ ] Practise bad signatures, stale manifests, loss of power or Wi-Fi, failed boots, rollback and USB rescue. Verify pairing and settings survive a successful update.
+
+## Shared animation service
+
+- [ ] Choose self-hosting or a managed Cloudflare option. Replace single-owner provisioning with per-device enrolment, revocation and owner-isolated caches before inviting other users. Keep voice independent of the animation service.
+- [ ] Set per-user conversion quotas, rate limits, budget alerts, minimal logging and media expiry. Document consent, data deletion, service outages and local fallback. Test cross-account isolation.
+
 ## Maintenance and contributions
 
-- [ ] Test the upstream S3-18 web installer on a backed-up V2 board. Include the revision and backup guidance in both languages. See [firmware distribution](docs/firmware-distribution.md).
-- [ ] Prototype a user-confirmed, signed Wi-Fi update with a dedicated release key and a rollback drill on spare hardware.
+- [ ] Follow up on [upstream installer PR #890](https://github.com/meta/muse-gadget-sdk/pull/890) and test the stock installer on a backed-up V2 board. See [firmware distribution](docs/firmware-distribution.md).
 - [ ] Review outstanding upstream comments and retest changes against the pinned SDK before refreshing the fork. Keep board-specific settings separate from reusable fixes.
 - [ ] Verify the phone Wi-Fi setup portal, timeout, cancellation and recovery on a second network. Keep network details and screenshots private.
 - [ ] Check that the parent repo pins the tested SDK commit and that a clean checkout reproduces the firmware.

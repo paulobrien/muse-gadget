@@ -1,0 +1,46 @@
+# Waveshare AMOLED Wi-Fi builds
+
+Use the exact Waveshare part number printed on the board. Compare the PCB and vendor pinout as well, especially for a board sold under a generic name. Screen size, case style and USB ID 303A:1001 are insufficient. Stop if the board identity or detected flash capacity disagrees with the profile.
+
+| Build target | Waveshare ESP32-S3-Touch-AMOLED | Display | Flash | Talk button | Test status |
+| --- | --- | --- | --- | --- | --- |
+| `s3-18` | 1.8 | 368 × 448 | 16 MiB | BOOT | Daily hardware, default |
+| `s3-175` | 1.75 | Round 466 × 466 | 16 MiB | Lower BOOT | Awaiting hardware |
+| `s3-175c` | 1.75C | Round 466 × 466 | 32 MiB | Upper PWR | Awaiting hardware |
+
+Both round profiles use the [round driver](../sdk/esp32/components/muse/boards/board_waveshare_s3_175c.c). Their board support packages select different pins. They also have different button wiring. Only the C profile opts into motion gestures here. The 32 MiB variant deliberately keeps the common [16 MiB partition map](../sdk/esp32/partitions_muse.csv), with two 4 MiB application slots. Leave the upper half alone.
+
+## Build and package
+
+Follow the [Windows toolchain guide](windows.md) for PowerShell 7, ESP-IDF 6.0.3 and the Python environment. Start from a clean SDK checkout. Run one build at a time because ESP-IDF manages components in the shared project directory. Run this loop from the repository root to build all three.
+
+```powershell
+git submodule update --init sdk
+foreach ($board in 's3-175', 's3-175c', 's3-18') {
+    pwsh -NoProfile -File .\Build-Muse.ps1 -Board $board -Experimental
+    if ($LASTEXITCODE) { throw "Build failed for $board" }
+    .\.venv\Scripts\python.exe -B package_firmware.py $board
+    if ($LASTEXITCODE) { throw "Package failed for $board" }
+}
+```
+
+Omitting `-Board` preserves the 1.8 workflow. Build directories are `$HOME/esp/b18exp`, `$HOME/esp/b175exp` and `$HOME/esp/b175cexp`. Each has its own sdkconfig. The script reconfigures an existing build when another model's dependencies were selected last. The shared `config/dependencies.lock` snapshot belongs to the 1.8. Use the corresponding `config/dependencies.<board>.lock` for a fresh round checkout if restoring a dependency snapshot. ESP-IDF may resolve the initial components again during configuration.
+
+The offline packager checks the board IDs in the configuration and application, image headers and digests, SDK revision, Wi-Fi features, partition hash, region sizes and empty token and animation settings. Archives under `firmware/` contain only the four install regions, flash arguments, a local manifest, checksums and instructions. They are development builds with the SDK development signing setup. They are unsuitable for public OTA. Do not distribute full-device backups, configuration files, private animation keys or paired data.
+
+## What is shared
+
+`CONFIG_MUSE_ENHANCED_UI` is the opt-in switch in the live voice overlay. The SDK keeps the established default on the 1.8. The other SDK board defaults stay unchanged. The experimental overlay adds avatar sync and QR support. The Wi-Fi conversation path enables gesture interruption, follow-ups, local metrics, the breathing fallback and animation cues. The progress ring stays behind the avatar. The controls use the display shape and the board driver supplies the physical button locations. Calibration, echo probing and the separate hybrid BLE experiment remain 1.8-only in the wrapper.
+
+## Regression record
+
+On 19 December 2026 the 1.8 V2 reported firmware `1.0.0+g5a085e0d` after a verified four-region USB install. A full, protected pre-install backup matched the device and the prior working app. The device detected the 368 × 448 panel and V2 touch controller, retained pairing, connected to Wi-Fi and reached Muse Online. The codec self-test reported 16,139 Hz capture and 16,164 Hz playback against the nominal 16 kHz rate. The local voice metrics command responded.
+
+The personal avatar loaded from cache. The local preview test requested all six poses and returned to idle with 160 additional decoded frames, 112 UI frames and zero decoder errors. The boot log included a duplicate GPIO interrupt-service registration message. The [board helper](../sdk/esp32/components/muse/muse_board.c) accepts an already installed service. No panic or reboot loop was observed. These checks do not exercise a real call, manual touch input, first pairing, provisioning on a new network or overnight battery use.
+
+## Before powering a new target with this firmware
+
+1. Verify model, revision, chip and flash size. Read the whole factory flash twice, compare hashes and store a protected copy privately. Do this independently for every unit.
+2. Review the bootloader and partition map before the first USB install. The test bundle resets OTA selection. Installing over a factory demo can overwrite its storage. The existing `flash_muse.py` is restricted to the known 1.8. Never substitute a new serial number to force it to handle a round target.
+3. Confirm display orientation, the visible pairing suffix and button hints. Pair with a locally entered SDK token. Test touch, volume, QR setup, wake, charging and both buttons.
+4. Run the [conversation checks](wifi-conversation.md) using the talk button in the table. Test a still, idle and other poses, a call, reconnect and a cold boot. Check battery operation separately. Record outcomes in the [backlog](../BACKLOG.md).

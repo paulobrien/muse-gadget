@@ -1,14 +1,19 @@
-# Run from PowerShell 7. Live voice gets its own config and binaries.
+# Run from PowerShell 7. Each board and voice profile gets isolated outputs.
 [CmdletBinding()]
 param(
     [switch]$LiveVoice,
     [switch]$Experimental,
     [switch]$Hybrid,
     [switch]$MeasureEcho,
-    [ValidateRange(1,10)][int]$AecDelayChunks
+    [ValidateRange(1,10)][int]$AecDelayChunks,
+    [ValidateSet('s3-18','s3-175','s3-175c')][string]$Board = 's3-18'
 )
 $ErrorActionPreference = 'Stop'
 $env:PYTHONUTF8 = '1'
+$Board = $Board.ToLowerInvariant()
+if ($Board -ne 's3-18' -and ($Hybrid -or $MeasureEcho -or $AecDelayChunks)) {
+    throw 'Hybrid and echo calibration profiles are specific to s3-18.'
+}
 if ($Hybrid) {
     if ($LiveVoice -or $MeasureEcho -or $AecDelayChunks) { throw 'Use -Hybrid on its own.' }
     Write-Warning 'Build only. Booting this image without a BLE proof key can unpair the device and clear saved Wi-Fi. See docs/ble-investigation.md.'
@@ -19,8 +24,11 @@ if (($MeasureEcho -and $AecDelayChunks) -or ($LiveVoice -and ($MeasureEcho -or $
 }
 if ($MeasureEcho -or $AecDelayChunks) { $Experimental = $true }
 $idf = "$HOME\esp\idf603"
-$build = "$HOME/esp/b18" -replace '\\','/'
-$defaults = 'sdkconfig.defaults;devices/sdkconfig.muse;devices/sdkconfig.muse-waveshare-s3-18'
+$suffix = $Board.Substring(3)
+$build = "$HOME/esp/b$suffix" -replace '\\','/'
+$defaults = "sdkconfig.defaults;devices/sdkconfig.muse;devices/sdkconfig.muse-waveshare-$Board"
+$model = 'CONFIG_MUSE_DEVICE_MODEL_ID="muse-gadget-waveshare-' + $Board + '"'
+$flash = if ($Board -eq 's3-175c') { '32MB' } else { '16MB' }
 $log = Join-Path $PSScriptRoot 'build.log'
 if ($LiveVoice -or $Experimental) {
     $profile = if ($Hybrid) { 'dual' } elseif ($MeasureEcho) { 'probe' } elseif ($AecDelayChunks) { "aec$AecDelayChunks" } elseif ($Experimental) { 'exp' } else { 'live' }
@@ -60,34 +68,52 @@ if ($LiveVoice -or $Experimental) {
     }
 }
 if (Test-Path "$build/sdkconfig") {
+    if ((Get-Content "$build/sdkconfig") -notcontains $model) { throw "Build directory belongs to a different board: $build" }
     if (Select-String -Quiet -Path "$build/sdkconfig" -Pattern '^CONFIG_GADGET_SDK_TOKEN="[^"]+') {
         throw 'Remove the embedded token from the build configuration before building.'
     }
+}
+if ($Board -ne 's3-18') {
+    $log = [IO.Path]::ChangeExtension($log, "$Board.log")
 }
 # ESP-IDF keeps existing sdkconfig choices even after defaults change.
 if (($LiveVoice -or $Experimental) -and (Test-Path "$build/sdkconfig")) {
     $cfgPath = "$build/sdkconfig"
     $cfgText = [IO.File]::ReadAllText($cfgPath)
     $updated = $cfgText
-    if (!$Hybrid) { $updated = $cfgText.Replace('# CONFIG_MUSE_TAP_TO_INTERRUPT is not set', 'CONFIG_MUSE_TAP_TO_INTERRUPT=y') }
+    $updated = $updated.Replace('# CONFIG_MUSE_ENHANCED_UI is not set', 'CONFIG_MUSE_ENHANCED_UI=y')
+    if (!$Hybrid) { $updated = $updated.Replace('# CONFIG_MUSE_TAP_TO_INTERRUPT is not set', 'CONFIG_MUSE_TAP_TO_INTERRUPT=y') }
     if ($Experimental) { $updated = $updated.Replace('# CONFIG_LV_USE_QRCODE is not set', 'CONFIG_LV_USE_QRCODE=y') }
     if ($updated -ne $cfgText) { [IO.File]::WriteAllText($cfgPath, $updated) }
 }
 Push-Location "$PSScriptRoot\sdk\esp32"
 try {
+    # ESP-IDF maintains a single component tree per project, even with -B.
+    # On a model change restore the matching BSP before Ninja sees stale paths.
+    $bsp = 'waveshare/esp32_s3_touch_amoled_1_' + $suffix.Substring(1)
+    $actions = @('build')
+    if ((Test-Path "$build/build.ninja") -and
+        (!(Test-Path 'dependencies.lock') -or (Get-Content 'dependencies.lock') -notcontains "- $bsp")) {
+        $actions = @('reconfigure', 'build')
+    }
     . "$idf\export.ps1"
     if (!$env:IDF_PATH) { throw 'ESP-IDF activation failed' }
-    python "$idf\tools\idf.py" -B $build -DIDF_TARGET=esp32s3 "-DSDKCONFIG=$build/sdkconfig" "-DSDKCONFIG_DEFAULTS=$defaults" build *> $log
+    python "$idf\tools\idf.py" -B $build -DIDF_TARGET=esp32s3 "-DSDKCONFIG=$build/sdkconfig" "-DSDKCONFIG_DEFAULTS=$defaults" @actions *> $log
     $rc = $LASTEXITCODE
     Get-Content $log -Tail 15
     if ($rc) { throw "Build failed ($rc). See $log" }
+    if ((Get-Content 'dependencies.lock') -notcontains "- $bsp") { throw "Missing board support package for $Board" }
+    $cfg = Get-Content "$build/sdkconfig"
+    if ($cfg -notcontains $model -or $cfg -notcontains "CONFIG_ESPTOOLPY_FLASHSIZE=`"$flash`"" -or
+        $cfg -notcontains "CONFIG_MUSE_BOARD_WAVESHARE_S3_$($suffix.ToUpperInvariant())=y") {
+        throw "Unexpected model or flash size for $Board."
+    }
+    if ($cfg -match '^CONFIG_GADGET_SDK_TOKEN="[^"]+') { throw 'Unexpected embedded token' }
     if ($LiveVoice -or $Experimental) {
-        $cfg = Get-Content "$build/sdkconfig"
         if ($Hybrid -and $cfg -match '^CONFIG_MUSE_(GADGET_BLE_STANDALONE|TAP_TO_INTERRUPT)=y$') { throw 'Unexpected hybrid configuration' }
         if ($Experimental -and !$Hybrid -and ($cfg -notcontains 'CONFIG_MUSE_S3_CONVERSATION=y' -or $cfg -contains 'CONFIG_MUSE_GADGET_BLE_AUDIO=y')) { throw 'Expected Wi-Fi conversation firmware' }
         if ($Experimental) { $settings += Get-Content "$PSScriptRoot/sdkconfig.avatars" }
         if (($cfg -contains 'CONFIG_MUSE_VOICE_ECHO_PROBE=y') -ne [bool]$MeasureEcho) { throw 'Unexpected echo probe config' }
-        if ($cfg -match '^CONFIG_GADGET_SDK_TOKEN="[^"]+') { throw 'Unexpected embedded token' }
         foreach ($item in $settings) {
             if ($item -and $cfg -notcontains $item) { throw "Missing setting: $item" }
         }

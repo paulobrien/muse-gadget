@@ -43,7 +43,10 @@ def preflight(build=BUILD):
         raise SystemExit("Original backup missing or damaged. No flash.")
     config = (build / "sdkconfig").read_text(encoding="utf-8").splitlines()
     if build in (LIVE, EXPERIMENTAL, PROBE) or build in AEC.values():
-        verify_voice_profile(build, config)
+        if build == EXPERIMENTAL:
+            verify_conversation(config)
+        else:
+            verify_voice_profile(build, config)
         table = (build / "partition_table/partition-table.bin").read_bytes()
         saved = BASELINE / "partition_table/partition-table.bin"
         if hashlib.sha256(table).hexdigest() != PARTITION_SHA256 or (saved.exists() and table != saved.read_bytes()):
@@ -55,11 +58,41 @@ def preflight(build=BUILD):
             digest, file = line.split(maxsplit=1)
             if hashlib.sha256((BASELINE / file).read_bytes()).hexdigest() != digest.lower():
                 raise SystemExit("Saved baseline checksum mismatch: " + file)
-    for setting in ('IDF_TARGET="esp32s3"', 'ESPTOOLPY_FLASHSIZE="16MB"',
-                    'MUSE_BOARD_WAVESHARE_S3_18=y', 'MUSE_ENABLED=y', 'SPIRAM_MODE_OCT=y',
+    # The USB path is deliberately limited to the original backed-up board.
+    return verify_layout(build, config, "s3-18")
+
+
+FLASH_MB = {"s3-18": 16, "s3-175": 16, "s3-175c": 32}
+REGIONS = {0: ("bootloader/bootloader.bin", 0x10000),
+           0x10000: ("partition_table/partition-table.bin", 0x1000),
+           0x1D000: ("ota_data_initial.bin", 0x2000),
+           0x20000: ("muse-gadget.bin", 0x400000)}
+
+
+def verify_conversation(config):
+    verify_voice_profile(EXPERIMENTAL, config)
+    required = {'CONFIG_MUSE_S3_CONVERSATION=y', 'CONFIG_GADGET_SDK_TOKEN=""',
+                'CONFIG_MUSE_AVATAR_ANIMATIONS_PACK=""', 'CONFIG_HOMEHUB_OTA_ENABLED=y',
+                'CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y'}
+    forbidden = {'CONFIG_MUSE_GADGET_BLE_AUDIO=y', 'CONFIG_MUSE_GADGET_BLE_STANDALONE=y'}
+    if not required.issubset(config) or forbidden.intersection(config):
+        raise SystemExit("Expected Wi-Fi conversation firmware with no personal assets.")
+
+
+def verify_layout(build, config, board):
+    """Offline checks only. This function never selects or opens a USB device."""
+    board_id = "waveshare_" + board.replace("-", "_")
+    for setting in ('IDF_TARGET="esp32s3"', f'ESPTOOLPY_FLASHSIZE="{FLASH_MB[board]}MB"',
+                    f'MUSE_BOARD_{board_id.upper()}=y', 'MUSE_ENABLED=y', 'SPIRAM_MODE_OCT=y',
                     'PARTITION_TABLE_CUSTOM_FILENAME="partitions_muse.csv"'):
         if "CONFIG_" + setting not in config:
             raise SystemExit("Wrong build configuration: " + setting)
+    if "CONFIG_MUSE_ENHANCED_UI=y" in config:
+        model = f"muse-gadget-waveshare-{board}"
+        data = (build / "muse-gadget.bin").read_bytes()
+        for key, value in (("BOARD_ID", board_id), ("DEVICE_MODEL_ID", model)):
+            if f'CONFIG_MUSE_{key}="{value}"' not in config or value.encode() + b"\0" not in data:
+                raise SystemExit("Mismatched application identity: " + key)
     for setting in ("SECURE_BOOT", "SECURE_FLASH_ENC_ENABLED", "HOMEHUB_PAIRING_EFUSE_AUTH",
                     "MUSE_GADGET_AUTOMATION", "MUSE_POWER_TEST"):
         if "CONFIG_" + setting + "=y" in config:
@@ -69,10 +102,7 @@ def preflight(build=BUILD):
     lines = (build / "flash_args").read_text().strip().splitlines()
     if "--erase-all" in lines[0] or "--force" in lines[0]:
         raise SystemExit("Unsafe flash options")
-    regions = {0: ("bootloader/bootloader.bin", 0x10000),
-               0x10000: ("partition_table/partition-table.bin", 0x1000),
-               0x1D000: ("ota_data_initial.bin", 0x2000),
-               0x20000: ("muse-gadget.bin", 0x400000)}
+    regions = REGIONS.copy()
     for line in lines[1:]:
         offset, filename = line.split()
         expected, limit = regions.pop(int(offset, 0))
