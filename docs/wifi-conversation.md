@@ -8,6 +8,12 @@ The V2 board verified all four flash regions, kept its pairing and reconnected t
 
 The tested app has SHA-256 `37d61c20d71e54a9e5c592c3133c40868ca77b5f98a55b5ddbac5b1259adeafc`. It was built before the SDK changes were committed as `ac65fcd8`, so its embedded version is `1.0.0+g6823c8d2.dirty`. A fresh build from the commit will have different version metadata.
 
+### Edge fade correction
+
+Version `1.0.0+g683ee51b` fixes blue speckles along the bottom and sides. The previous RGB565 fade multiplied the packed red and blue channels together. Shifting the product by eight bits could move part of the red value into blue. The corrected renderer scales each channel separately, retaining the same fade widths and cached animation files. The host regression test covers all 65,536 colours at each of 257 weights.
+
+App SHA-256 `1dcbe08ab77888967b8896a6410fb34c138c1db3fe14df8a4249c011c7a4baee`. Inspect the bottom of the sleeves and torso while the idle animation runs. They should fade smoothly to black without a bright blue line.
+
 ## Try the controls
 
 1. With the screen awake, briefly tap BOOT to call hands-free. Tap the avatar while Muse is speaking to interrupt. Press BOOT to hang up.
