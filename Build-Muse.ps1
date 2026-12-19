@@ -92,9 +92,17 @@ try {
     # On a model change restore the matching BSP before Ninja sees stale paths.
     $bsp = 'waveshare/esp32_s3_touch_amoled_1_' + $suffix.Substring(1)
     $actions = @('build')
-    if ((Test-Path "$build/build.ninja") -and
-        (!(Test-Path 'dependencies.lock') -or (Get-Content 'dependencies.lock') -notcontains "- $bsp")) {
-        $actions = @('reconfigure', 'build')
+    if (Test-Path "$build/build.ninja") {
+        # A commit made during CMake configuration can predate build.ninja.
+        # Ninja alone won't notice that the embedded revision is stale.
+        $revision = git rev-parse --short=8 HEAD
+        if ($LASTEXITCODE) { throw 'Cannot determine SDK revision.' }
+        $description = "$build/project_description.json"
+        $current = (Test-Path $description) -and
+            ((Get-Content $description -Raw | ConvertFrom-Json).project_version -like "*+g$revision")
+        if (!$current -or !(Test-Path 'dependencies.lock') -or (Get-Content 'dependencies.lock') -notcontains "- $bsp") {
+            $actions = @('reconfigure', 'build')
+        }
     }
     . "$idf\export.ps1"
     if (!$env:IDF_PATH) { throw 'ESP-IDF activation failed' }
@@ -112,6 +120,7 @@ try {
     if ($LiveVoice -or $Experimental) {
         if ($Hybrid -and $cfg -match '^CONFIG_MUSE_(GADGET_BLE_STANDALONE|TAP_TO_INTERRUPT)=y$') { throw 'Unexpected hybrid configuration' }
         if ($Experimental -and !$Hybrid -and ($cfg -notcontains 'CONFIG_MUSE_S3_CONVERSATION=y' -or $cfg -contains 'CONFIG_MUSE_GADGET_BLE_AUDIO=y')) { throw 'Expected Wi-Fi conversation firmware' }
+        if ($Experimental -and !$Hybrid -and ($cfg -notcontains 'CONFIG_MUSE_SCREEN_ROTATION=y' -or $cfg -notcontains 'CONFIG_MUSE_MOTION_GESTURES=y')) { throw 'Expected rotation and motion controls' }
         if ($Experimental) { $settings += Get-Content "$PSScriptRoot/sdkconfig.avatars" }
         if (($cfg -contains 'CONFIG_MUSE_VOICE_ECHO_PROBE=y') -ne [bool]$MeasureEcho) { throw 'Unexpected echo probe config' }
         foreach ($item in $settings) {

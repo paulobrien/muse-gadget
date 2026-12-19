@@ -6,15 +6,17 @@ The daily target is the Waveshare S3-18 using Wi-Fi. The two round targets are d
 
 - [x] Share the Wi-Fi conversation, avatar, battery and phone setup features across the [three Waveshare profiles](docs/boards.md). Keep the BSP, physical buttons, motion, power and audio calibration specific to the hardware.
 - [ ] Identify the incoming board by PCB markings, revision, vendor pinout and flash size before writing anything. Keep a verified private factory backup for each physical unit.
-- [ ] Test the 1.75 and 1.75C separately. Check display edges, pairing suffix, touch alignment, physical buttons, speaker, both microphone paths, QR setup, calls, avatar packs, battery reporting, sleep, wake and charging. Confirm motion gestures on the C variant. Record which revisions pass.
+- [ ] Test the 1.75 and 1.75C separately. Check display edges, pairing suffix, touch alignment, physical buttons, speaker, both microphone paths, QR setup, calls, avatar packs, battery reporting, sleep, wake, motion gestures and charging. Record which revisions pass.
 - [ ] Measure free internal RAM and PSRAM during pairing, decoding and long calls on each model. Tune only where measurements show a need. Check the 4 MiB application budget for every build.
 - [ ] Keep a short compatibility table with tested PCB revisions, known issues, recovery instructions and a photo for each board. Add another model only after verifying its hardware.
 
 ## Proposed device features
 
-- [ ] Try orientation lock and automatic rotation. Start with upright and inverted on the 1.8, then quarter turns on the round boards. Verify sensor axes on each PCB. Rotate touch coordinates and physical button hints with the UI. Use the accelerometer while awake, wait for a stable tilt and hold the last angle when flat, in a call or during a touch.
+- [x] Add [rotation and lift controls](docs/boards.md#rotation-and-lift-to-wake) to the enhanced Wi-Fi build. Map touch and hardware hints to the new orientation.
+- [ ] Check the sensor axes, lift, rotated touch, button alignment and orientation lock on each PCB. Compare battery life with and without lift wake.
 - [ ] Test the existing Wi-Fi voice note queue with Conversation off. A paired device can hold up to four 15-second notes in PSRAM, subject to available memory. Check reconnection, full queue, retries and owner changes.
 - [ ] Prototype an opt-in voice note outbox that survives a restart. Evaluate a separate data partition in the 1.75C's unused upper 16 MiB, leaving the existing slots and data offsets intact. Keep the 16 MiB builds compatible. Test encrypted local storage, queue status, review and deletion, interrupted writes, delivery acknowledgement, ambiguous responses and wiping on unpair. Keep live calls separate.
+- [ ] Investigate long, manually submitted recordings for transcription in a dedicated Muse side chat. Verify the API supports choosing the destination and handling long recordings before sending any audio. On Wi-Fi-only 1.8 test units evaluate the 1,856 KiB `mg_queue` partition with a distinct format and a migration plan. Never overwrite pending BLE clips. Preserve the existing owner-reset wipe and both OTA slots.
 
 ## Next hardware checks
 
