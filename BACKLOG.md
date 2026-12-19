@@ -10,6 +10,12 @@ The daily target is the Waveshare S3-18 using Wi-Fi. The two round targets are d
 - [ ] Measure free internal RAM and PSRAM during pairing, decoding and long calls on each model. Tune only where measurements show a need. Check the 4 MiB application budget for every build.
 - [ ] Keep a short compatibility table with tested PCB revisions, known issues, recovery instructions and a photo for each board. Add another model only after verifying its hardware.
 
+## Proposed device features
+
+- [ ] Try orientation lock and automatic rotation. Start with upright and inverted on the 1.8, then quarter turns on the round boards. Verify sensor axes on each PCB. Rotate touch coordinates and physical button hints with the UI. Use the accelerometer while awake, wait for a stable tilt and hold the last angle when flat, in a call or during a touch.
+- [ ] Test the existing Wi-Fi voice note queue with Conversation off. A paired device can hold up to four 15-second notes in PSRAM, subject to available memory. Check reconnection, full queue, retries and owner changes.
+- [ ] Prototype an opt-in voice note outbox that survives a restart. Evaluate a separate data partition in the 1.75C's unused upper 16 MiB, leaving the existing slots and data offsets intact. Keep the 16 MiB builds compatible. Test encrypted local storage, queue status, review and deletion, interrupted writes, delivery acknowledgement, ambiguous responses and wiping on unpair. Keep live calls separate.
+
 ## Next hardware checks
 
 - [ ] Verify the [Wi-Fi conversation build](docs/wifi-conversation.md) on the board. Check greeting on and off, tap to interrupt, hold to speak, follow-ups and the return to voice notes. Restart and confirm both settings persist.
