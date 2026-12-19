@@ -6,8 +6,11 @@ Windows tooling and firmware settings for the Waveshare ESP32-S3-Touch-AMOLED-1.
 
 | Path | Purpose |
 | --- | --- |
+| [Backlog](BACKLOG.md) | Hardware validation, power measurements and upstream work |
 | [sdk/](sdk) | Pinned [Waveshare SDK branch](https://github.com/paulobrien/muse-gadget-sdk/tree/waveshare-s3-18) with the [official SDK](https://github.com/facebookincubator/muse-gadget-sdk) history |
 | [config/](config) | Device configuration example and the tested ESP-IDF dependency lock |
+| [Wi-Fi conversation test](docs/wifi-conversation.md) | S3-18 controls, six animation cues, local timing report and build instructions |
+| [Firmware distribution](docs/firmware-distribution.md) | Web flasher findings and proposed signed Wi-Fi update path |
 | [docs/windows.md](docs/windows.md) | Setup, build profiles, deployment, pairing, avatar conversion and validation notes |
 | [Build-Muse.ps1](Build-Muse.ps1) and `sdkconfig.*` | ESP-IDF builds and settings |
 | [flash_muse.py](flash_muse.py) and [muse_usb.py](muse_usb.py) | Backup checks, targeted flashing, token prompt and filtered monitoring |
@@ -35,6 +38,8 @@ Keep the original dump outside the repository under `$HOME\AppData\Local\MuseGad
 **Never put the Muse token in a file, command line or commit.** For initial provisioning use the local masked prompt in [Token and pairing](docs/windows.md#token-and-pairing). The device normally keeps the token through updates.
 
 ### Build and verify
+
+The separate [Bluetooth audio investigation](docs/ble-investigation.md) covers the S3-18 hybrid build and its pairing reset risk. Keep the standard Wi-Fi build below for normal updates.
 
 ```powershell
 .\Build-Muse.ps1 -Experimental

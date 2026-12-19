@@ -1,4 +1,5 @@
 # Machine-specific setup, personal data and private backups
+/.codex-attachments/
 /.local/
 /.venv/
 .env*

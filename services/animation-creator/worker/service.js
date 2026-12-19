@@ -31,7 +31,7 @@ const empty = () => new Response(null,{status:204,headers:binary});
 
 export function validPack(bytes, key, expected=1) {
   if (!(bytes instanceof ArrayBuffer) || bytes.byteLength < 94 || bytes.byteLength > 1048576 ||
-      !Number.isInteger(expected) || expected < 1 || expected > 63 || !(expected & 1)) return false;
+      !Number.isInteger(expected) || expected < 1 || expected > 63) return false;
   const view = new DataView(bytes);
   const data = new Uint8Array(bytes);
   const source = Array.from(data.subarray(28,60), b => b.toString(16).padStart(2,"0")).join("");
@@ -65,7 +65,7 @@ export function validPack(bytes, key, expected=1) {
 // The converter returns one independent IDR-starting stream in an idle envelope.
 // Retain its frame CRCs, assign the requested role, and reseal the full pack.
 export function assemble(key,mask,parts) {
-  if (!Number.isInteger(mask) || mask < 1 || mask > 63 || !(mask & 1)) return null;
+  if (!Number.isInteger(mask) || mask < 1 || mask > 63) return null;
   let length=64, count=0;
   for (let i=0;i<kinds.length;i++) {
     if (!(mask & (1<<i))) continue;
@@ -75,7 +75,7 @@ export function assemble(key,mask,parts) {
   }
   if (length>1048576) return null;
   const data=new Uint8Array(length), view=new DataView(data.buffer);
-  data.set(new Uint8Array(parts[0],0,64));
+  data.set(new Uint8Array(parts[kinds.findIndex((_,i)=>mask&(1<<i))],0,64));
   view.setUint32(8,length,true);
   view.setUint16(18,count,true);
   view.setUint32(20,mask,true);
@@ -147,7 +147,7 @@ export async function handle(request,env,encode) {
   }
   if (request.method!=="GET") return fail(405);
   const mask=number;
-  if (!(mask&1) || mask>63) return fail(400);
+  if (mask<1 || mask>63) return fail(400);
   const path=base+"pack-"+mask+".mav";
   const cached=await read(env.PACKS,path);
   if (validPack(cached,key,mask)) return ok(cached,true);

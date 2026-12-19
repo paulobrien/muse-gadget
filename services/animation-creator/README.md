@@ -26,16 +26,16 @@ $py = '.\.venv\Scripts\python.exe'
 
 ## Clip coverage
 
-The experimental firmware requests every clip that Muse currently offers for the outfit. Idle is required. While the catalogue is incomplete the gadget checks again after about 15 minutes when online, awake and idle. A first conversion can take several minutes. The cloud cache retains completed clips across interruptions.
+The experimental firmware requests every clip that Muse currently offers for the outfit. All non-empty sets of poses are accepted. Without idle, the S3-18 uses the breathing portrait between available animations. While the catalogue is incomplete the gadget checks again after about 15 minutes when online, awake and idle. A first conversion can take several minutes. The cloud cache retains completed clips across interruptions.
 
 | ID | Muse clip | Playback | Automatic selection |
 | --- | --- | --- | --- |
 | 0 | idle | Loop | Default, including listening and speaking in live calls at up to 8 fps |
-| 1 | waking | Once | Boot, if ready |
-| 2 | working | Loop | Thinking with working activity |
-| 3 | making_something | Loop | Preview only |
-| 4 | waiting_for_subagents | Loop | Preview only |
-| 5 | milestone_level_up | Once | Preview only |
+| 1 | waking | Once | Boot and screen wake, if ready |
+| 2 | working | Loop | Thinking, including shorter waits |
+| 3 | making_something | Loop | After 3 s of thinking (local cue) |
+| 4 | waiting_for_subagents | Loop | After 7 s of thinking (local cue) |
+| 5 | milestone_level_up | Once | Happy reaction when tapped |
 
 Check `avatar_status.py` while awake. Coverage is a bit mask with one bit per ID. A value of 1 means idle alone and 63 means all six. While idle, send `>avatar.motion.preview=3` in the USB console to preview the making clip for up to eight seconds. Substitute any available ID from the table. One-shot clips return to idle when finished.
 

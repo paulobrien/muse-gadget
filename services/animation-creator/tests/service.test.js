@@ -113,9 +113,9 @@ test("all six roles, resumable uploads, cache hits and isolated legacy requests"
   assert.equal((await call("GET")).status,404);
   assert.equal(conversions(),6);
 });
-test("each supported subset must contain idle and match its own revision and mask", async ()=>{
+test("all nonempty subsets match their own revision and mask", async ()=>{
   const parts=kinds.map(()=>makePack());
-  for(let mask=1;mask<=63;mask+=2) {
+  for(let mask=1;mask<=63;mask++) {
     const data=assemble(key,mask,parts);
     assert.equal(validPack(data,key,mask),true);
     assert.equal(validPack(data,key,mask^2),false);
@@ -124,7 +124,7 @@ test("each supported subset must contain idle and match its own revision and mas
     assert.equal(validPack(data,key,mask),false);
   }
   assert.equal(assemble(key,63,parts.slice(0,5)),null);
-  assert.equal(assemble(key,62,parts),null);
+  assert.equal(assemble(key,0,parts),null);
   assert.equal(assemble(key,65,parts),null);
 });
 test("a failed conversion leaves already-encoded clips and smaller valid packs intact", async ()=>{
@@ -147,11 +147,21 @@ test("v2 validates auth, routes, masks, methods and media before processing",asy
   assert.equal((await call("GET",{Authorization:""},undefined,v2("pack",63))).status,401);
   assert.equal((await get(0)).status,400);
   assert.equal((await get(64)).status,400);
-  assert.equal((await get(2)).status,400);
+  assert.equal((await get(2)).status,404);
   assert.equal((await put(6)).status,400);
   assert.equal((await call("GET",{},undefined,v2("clip",2))).status,405);
   assert.equal((await call("PUT",{},undefined,v2("pack",3))).status,405);
   assert.equal((await call("PUT",{"Content-Length":"2097153"},undefined,v2("clip",1))).status,413);
   assert.equal((await call("PUT",{"Content-Type":"text/plain"},undefined,v2("clip",1))).status,415);
   assert.equal(conversions(),0);
+});
+
+test("an outfit can acquire poses before idle without another conversion",async()=>{
+  const {put,get,conversions}=multi();
+  for (let i=1;i<6;i++) await put(i);
+  assert.ok(validPack(await (await get(62)).arrayBuffer(),key,62));
+  assert.deepEqual([...new Uint8Array(await (await get(63)).arrayBuffer())],[1]);
+  await put(0);
+  assert.ok(validPack(await (await get(63)).arrayBuffer(),key,63));
+  assert.equal(conversions(),6);
 });
