@@ -21,6 +21,21 @@ const serialPort = {
   async close() { this.readable = this.writable = null }
 }
 navigator.serial.requestPort = async () => serialPort
+window.showOpenFilePicker = async () => [{getFile: async () => saved}]
+window.prepareNote = async () => {
+  for (const part of manifest_default.parts) {
+    flash.set(new Uint8Array(await (await fetch(part.path)).arrayBuffer()), part.offset)
+  }
+  const word = (offset, value) => new DataView(flash.buffer).setUint32(offset, value, true)
+  word(0x1d000, 1)
+  word(0x1d018, 2)
+  word(0x1d01c, 0x4743989a)
+  word(0xe30000, 0x314e564d)
+  word(0xe30004, 17)
+  word(0xe30008, 0)
+  word(0xe3000c, 12)
+  saved = new Blob([flash])
+}
 window.showSaveFilePicker = async () => ({
   getFile: async () => saved,
   createWritable: async () => ({

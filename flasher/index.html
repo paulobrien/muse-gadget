@@ -39,21 +39,29 @@
         <p>Save all 16 MiB to a new file on this computer. Keep it private. It can contain Wi-Fi credentials, device keys and recordings.</p>
         <div class="info">ESP32-S3 detected · 16 MiB flash<br>Keep USB connected until verification finishes.</div>
         <button id="save" class="primary">Save backup <span>↓</span></button>
+        <button id="reuse" class="secondary">Check an existing backup</button>
         <button id="cancel" class="secondary">Cancel and restart gadget</button>
       </div>
+      <div id="held" hidden>
+        <h1>Backup verified</h1>
+        <p id="holdReason"></p>
+        <p>Keep your backup. Review saved audio on the gadget before changing firmware.</p>
+        <button id="back" class="primary">Back to board selection</button>
+      </div>
       <div data-step="2" hidden>
-        <h1>Install firmware</h1>
+        <h1 id="installTitle">Install firmware</h1>
         <p id="layout"></p>
         <div class="info">Wi-Fi conversation · S3-18 V2<br><span id="build"></span>
           <details><summary>Verified backup · SHA-256</summary><code id="hash"></code></details>
         </div>
-        <p>This replaces the bootloader, partition table and first application, and resets the active slot. Personal data may become inaccessible.</p>
-        <label><input type="checkbox" id="confirm">I have my backup and want to replace the firmware.</label>
+        <p id="scope">This replaces the bootloader, partition table and first application, and resets the active slot. Personal data may become inaccessible.</p>
+        <label><input type="checkbox" id="confirm"><span id="consent">I have my backup and want to replace the firmware.</span></label>
         <button id="write" class="primary" disabled>Install on this board <span>→</span></button>
         <button id="exit" class="secondary">Cancel and restart gadget</button>
       </div>
       <div data-step="3" hidden>
         <h1 id="result">Flash verified</h1>
+        <p id="preserved" hidden>Verified before restart. The saved note, settings and full flash checksum matched the backup.</p>
         <p id="reset"></p>
         <button id="retry" class="primary" hidden>Check boot again</button>
         <div id="setup" hidden>

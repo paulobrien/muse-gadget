@@ -8,6 +8,7 @@ const checksum = bytes => bytesToHex(md5(bytes))
 const digest = async bytes => bytesToHex(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)))
 
 export class Stop extends Error {}
+export class BackupHeld extends Stop {}
 function requireThat(ok, message) {
   if (!ok) throw new Stop(message)
 }
@@ -43,10 +44,76 @@ async function checkChip(loader) {
     !loader.secureDownloadMode, 'Protected or unknown device. This installer cannot write to it.')
 }
 
+const settings = [0x11000, 0xc000]
+const journal = [0xe30000, 0x1d0000]
+const blank = bytes => bytes.every(b => b === 255)
+
+// Recognise only our contiguous MVN1 journal. We don't open the recording.
+function knownJournal(bytes) {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+  const word = offset => view.getUint32(offset, true)
+  let ended = false
+  for (let i = 0; i < bytes.length; i += 4096) {
+    if (blank(bytes.subarray(i, i + 4096))) return blank(bytes.subarray(i))
+    const frames = word(i + 12)
+    if (ended || word(i) !== 0x314e564d || word(i + 4) !== word(4) ||
+        word(i + 8) !== i / 4096 || frames < 1 || frames > 160) return false
+    ended = frames < 160
+  }
+  return true
+}
+
+async function exactReinstall(bytes, manifest) {
+  // Deliberately narrow. A confirmed first boot of slot 0 has sequence 1,
+  // ESP_OTA_IMG_VALID (2), the IDF CRC for sequence 1, and no second record.
+  const ota = new DataView(bytes.buffer, 0x1d000, 0x2000)
+  if (ota.getUint32(0, true) !== 1 || ota.getUint32(24, true) !== 2 ||
+      ota.getUint32(28, true) !== 0x4743989a || !blank(bytes.subarray(0x1e000, 0x1f000))) return false
+  if (!manifest || manifest.board !== 's3-18' || manifest.parts[3].size % 4096 !== 0) return false
+  for (const i of [0, 3]) {
+    const part = manifest.parts[i]
+    const start = layout[i][0]
+    if (await digest(bytes.subarray(start, start + part.size)) !== part.sha256) return false
+  }
+  return true
+}
+
+async function readRange(loader, start, length, progress, signal) {
+  const bytes = new Uint8Array(length)
+  const chunk = 256 * 1024
+  for (let offset = 0; offset < length; offset += chunk) {
+    signal?.throwIfAborted()
+    const count = Math.min(chunk, length - offset)
+    const block = await loader.readFlash(start + offset, count)
+    requireThat(block.length === count, 'Incomplete flash read. Reconnect and retry.')
+    bytes.set(block, offset)
+    progress?.((offset + count) / length)
+  }
+  return bytes
+}
+
 // Bind a backup to one open serial session. No persisted "backed up" flag.
-export function session(loader) {
+export function session(loader, build, { reinstallOnly = false } = {}) {
   let state = 'new'
   let identity, original
+  let protectedApp, settingsHash, journalHash
+  async function classify(bytes, hash) {
+    // ESP-IDF emits a 0xc00-byte table inside its 4 KiB sector.
+    const matched = await digest(bytes.subarray(0x10000, 0x10c00)) === tableHash
+    const audio = bytes.subarray(journal[0])
+    const hasNoteHeader = new DataView(audio.buffer, audio.byteOffset).getUint32(0, true) === 0x314e564d
+    if (reinstallOnly || hasNoteHeader || (matched && !blank(audio))) {
+      if (!matched || !hasNoteHeader || !knownJournal(audio) || !await exactReinstall(bytes, build)) {
+        state = 'held'
+        throw new BackupHeld('The audio partition contains data. This build cannot safely reinstall around it. No firmware was written.')
+      }
+      protectedApp = build.parts[3].sha256
+      settingsHash = await digest(bytes.subarray(settings[0], settings[0] + settings[1]))
+      journalHash = await digest(audio)
+    }
+    state = 'saved'
+    return { hash, matched, appOnly: !!protectedApp }
+  }
   return {
     async inspect() {
       requireThat(state === 'new', 'Reconnect the board.')
@@ -63,15 +130,7 @@ export function session(loader) {
     async backup(handle, progress, signal) {
       requireThat(state === 'connected', 'Connect first.')
       requireThat((await handle.getFile()).size === 0, 'Choose a new filename to keep your existing backup.')
-      const bytes = new Uint8Array(size)
-      const chunk = 256 * 1024
-      for (let offset = 0; offset < size; offset += chunk) {
-        signal.throwIfAborted()
-        const block = await loader.readFlash(offset, chunk)
-        requireThat(block.length === chunk, 'Incomplete backup. Reconnect and retry.')
-        bytes.set(block, offset)
-        progress((offset + chunk) / size)
-      }
+      const bytes = await readRange(loader, 0, size, progress, signal)
       signal.throwIfAborted()
       original = checksum(bytes)
       requireThat(original === await loader.flashMd5sum(0, size), 'The backup differs from the device. Retry before installing.')
@@ -88,18 +147,25 @@ export function session(loader) {
       const saved = await handle.getFile()
       requireThat(saved.size === size && await digest(await saved.arrayBuffer()) === hash,
         'The saved file did not verify. Choose a new file and retry.')
-      // ESP-IDF emits a 0xc00-byte table inside its 4 KiB sector.
-      const matched = await digest(bytes.subarray(0x10000, 0x10c00)) === tableHash
-      if (matched && bytes.subarray(0xe30000).some(b => b !== 255)) {
-        throw new Stop('Backup saved. The audio queue contains data. Review and clear saved notes on the gadget before installing.')
-      }
-      state = 'saved'
-      return { hash, matched }
+      return classify(bytes, hash)
     },
-    async install(manifest, fetchPart, confirmed, progress) {
-      requireThat(state === 'saved' && confirmed === true, 'A verified backup and confirmation are required.')
+    async reuse(handle) {
+      requireThat(state === 'connected', 'Connect first.')
+      const saved = await handle.getFile()
+      if (saved.size !== size) return null
+      const bytes = new Uint8Array(await saved.arrayBuffer())
+      const sum = checksum(bytes)
+      if (sum !== await loader.flashMd5sum(0, size)) return null
+      original = sum
+      return classify(bytes, await digest(bytes))
+    },
+    async install(manifest, fetchPart, confirmed, progress, onVerify = () => {}) {
+      requireThat(state === 'saved' && confirmed === (protectedApp ? 'app-only' : true),
+        'A verified backup and confirmation are required.')
       state = 'checking'
-      const fileArray = await loadImages(manifest, fetchPart)
+      const images = await loadImages(manifest, fetchPart)
+      if (protectedApp) requireThat(await digest(images[3].data) === protectedApp, 'Firmware changed. Reconnect.')
+      const fileArray = protectedApp ? [images[3]] : images
       requireThat(await loader.chip.readMac(loader) === identity &&
         await loader.detectFlashSize() === '16MB' && await loader.flashMd5sum(0, size) === original,
         'The board or its contents changed. Reconnect and back up again.')
@@ -118,6 +184,14 @@ export function session(loader) {
       for (const {address, data} of fileArray) {
         requireThat(await loader.flashMd5sum(address, data.length) === checksum(data),
           'Write verification failed. Keep USB connected and use recovery instructions.')
+      }
+      if (protectedApp) {
+        onVerify()
+        const nvs = await digest(await readRange(loader, ...settings))
+        const audio = await digest(await readRange(loader, ...journal))
+        requireThat(nvs === settingsHash && audio === journalHash &&
+          await loader.flashMd5sum(0, size) === original,
+          'Preservation check failed. Keep the backup and leave the board connected.')
       }
       state = 'verified'
     },

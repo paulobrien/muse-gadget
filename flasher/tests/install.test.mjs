@@ -42,7 +42,7 @@ function fixture() {
       return { write: data => { this.saved = new Blob([data]) }, close: noop }
     }
   }
-  const current = session(loader)
+  const current = session(loader, manifest)
   const backup = () => current.backup(handle, noop, new AbortController().signal)
   return { loader, current, handle, memory, backup }
 }
@@ -131,5 +131,71 @@ test('interruption or failed readback never reports success or retries', async (
     await assert.rejects(current.install(manifest, file, true, noop))
     assert.equal(current.state, 'writing')
     await assert.rejects(current.install(manifest, file, true, noop))
+  }
+})
+
+function withNote() {
+  const f = fixture()
+  for (const {address, data} of images) f.memory.set(data, address)
+  const word = (offset, value) => new DataView(f.memory.buffer).setUint32(offset, value, true)
+  word(0x1d000, 1)
+  word(0x1d018, 2)
+  word(0x1d01c, 0x4743989a)
+  word(0xe30000, 0x314e564d)
+  word(0xe30004, 17)
+  word(0xe30008, 0)
+  word(0xe3000c, 12)
+  f.loader.writeFlash = ({fileArray, eraseAll}) => {
+    assert.equal(eraseAll, false)
+    assert.deepEqual(fileArray.map(f => f.address), [0x20000])
+    f.memory.set(fileArray[0].data, fileArray[0].address)
+    f.loader.writes++
+  }
+  return f
+}
+
+test('saved note requires explicit app-only consent and identical flash after the write', async () => {
+  const f = withNote()
+  await f.current.inspect()
+  assert.equal((await f.backup()).appOnly, true)
+  await assert.rejects(f.current.install(manifest, file, true, noop))
+  let checking = false
+  await f.current.install(manifest, file, 'app-only', noop, () => { checking = true })
+  assert.equal(f.current.state, 'verified')
+  assert.equal(checking, true)
+  assert.equal(f.loader.writes, 1)
+})
+
+test('existing backup must match the entire connected flash', async () => {
+  const f = withNote()
+  await f.current.inspect()
+  f.handle.saved = new Blob([f.memory])
+  f.memory[0x11001] ^= 1
+  assert.equal(await f.current.reuse(f.handle), null)
+  assert.equal(f.current.state, 'connected')
+  f.memory[0x11001] ^= 1
+  assert.equal((await f.current.reuse(f.handle)).appOnly, true)
+  assert.equal(f.loader.writes, 0)
+})
+
+test('saved note stays protected on bootloader, OTA, journal or app mismatch', async () => {
+  for (const offset of [32, 0x10000, 0x1d000, 0x1d018, 0x1d01c, 0x1e000, 0xe30000, 0xe30008, 0xe32000, 0x20040]) {
+    const f = withNote()
+    await f.current.inspect()
+    f.memory[offset] ^= 1
+    await assert.rejects(f.backup(), /audio partition/)
+    await assert.rejects(f.current.install(manifest, file, 'app-only', noop))
+    assert.equal(f.loader.writes, 0)
+  }
+})
+
+test('never approve restart if settings, note or another region changed', async () => {
+  for (const offset of [0x11000, 0xe30060, 0x420000]) {
+    const f = withNote()
+    await f.current.inspect()
+    await f.backup()
+    await assert.rejects(f.current.install(manifest, file, 'app-only', noop,
+      () => { f.memory[offset] ^= 1 }), /Preservation check/)
+    assert.equal(f.current.state, 'writing')
   }
 })

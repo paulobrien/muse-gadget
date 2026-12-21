@@ -2,21 +2,26 @@ import { ESPLoader, Transport } from 'esptool-js'
 import { isSdkToken, sendSdkToken } from '../sdk/web-flasher/sdk-token.js'
 import { readGadgetVersion } from '../sdk/web-flasher/version-read.js'
 import manifest from './.stage/manifest.json'
-import { session, Stop } from './installer.js'
+import { session, Stop, BackupHeld } from './installer.js'
 
 const $ = id => document.getElementById(id)
 const supported = window.isSecureContext && navigator.serial && window.showSaveFilePicker
+const reinstallOnly = location.hash === '#reinstall'
 let board, port, loader, controller, busy = false, lost = false
+let appOnly = false
+const normal = Object.fromEntries(['installTitle','scope','consent','write'].map(id => [id, $(id).textContent]))
 const silent = { clean() {}, write() {}, writeLine() {} }
-$('version').textContent = 'Local test build · ' + manifest.version
+$('version').textContent = (reinstallOnly ? 'App-only test · ' : 'Local test build · ') + manifest.version
 $('build').textContent = manifest.version
 
 function show(step) {
+  $('held').hidden = step !== 'held'
+  const current = step === 'held' ? 1 : step
   document.querySelectorAll('[data-step]').forEach(el => { el.hidden = Number(el.dataset.step) !== step })
   document.querySelectorAll('li').forEach((el, i) => {
-    if (step === i) el.setAttribute('aria-current', 'step')
+    if (current === i) el.setAttribute('aria-current', 'step')
     else el.removeAttribute('aria-current')
-    el.classList.toggle('past', i < step)
+    el.classList.toggle('past', i < current)
   })
   $('error').hidden = true
   $('confirm').checked = false
@@ -27,7 +32,7 @@ function warn(message) {
   $('error').hidden = false
 }
 function buttons() {
-  for (const id of ['save','send','done','exit','revision','confirm','token','retry']) $(id).disabled = busy
+  for (const id of ['save','reuse','send','done','exit','revision','confirm','token','retry']) $(id).disabled = busy
   $('cancel').disabled = busy && !controller
   $('connect').disabled = busy || !supported || !$('revision').checked
   $('write').disabled = busy || !$('confirm').checked || board?.state !== 'saved'
@@ -59,11 +64,17 @@ async function run(task) {
     if (lost && board) throw new Stop('USB disconnected. Reconnect the gadget and start again.')
   } catch (e) {
     const writing = board?.state === 'writing'
+    if (e.name === 'AbortError' && !controller && !lost && board?.state === 'connected') return
     const cancelled = ['NotFoundError','AbortError'].includes(e.name) && !lost && !writing
     await close(!writing)
     port = null
+    if (e instanceof BackupHeld) {
+      $('holdReason').textContent = e.message
+      show('held')
+      return
+    }
     show(0)
-    if (!cancelled) warn(writing ? 'Installation interrupted. Keep your backup. Reconnect in BOOT mode and follow USB help below.' :
+    if (!cancelled) warn(writing ? (e instanceof Stop ? e.message : 'Installation interrupted. Keep your backup. Reconnect in BOOT mode and follow USB help below.') :
       e instanceof Stop ? e.message : 'Could not finish the USB operation. Check your cable, close other serial apps and try again.')
   } finally {
     controller = null
@@ -78,7 +89,7 @@ $('connect').onclick = () => run(async () => {
   port = await navigator.serial.requestPort()
   progress('Checking chip and flash…')
   loader = new ESPLoader({ transport: new Transport(port), baudrate: 115200, terminal: silent })
-  board = session(loader)
+  board = session(loader, manifest, { reinstallOnly })
   await board.inspect()
   show(1)
 })
@@ -90,14 +101,30 @@ $('save').onclick = () => run(async () => {
   controller = new AbortController()
   buttons()
   progress('Reading flash…', 0)
-  const { hash, matched } = await board.backup(handle, fraction =>
-    progress(fraction === 1 ? 'Verifying backup…' : 'Reading flash…', fraction), controller.signal)
+  review(await board.backup(handle, fraction =>
+    progress(fraction === 1 ? 'Verifying backup…' : 'Reading flash…', fraction), controller.signal))
+})
+$('back').onclick = () => show(0)
+$('reuse').hidden = !window.showOpenFilePicker
+$('reuse').onclick = () => run(async () => {
+  const [handle] = await window.showOpenFilePicker()
+  progress('Comparing the backup with this gadget…')
+  const result = await board.reuse(handle)
+  if (!result) return warn('This backup differs from the current flash. Save a new backup under a different name.')
+  review(result)
+})
+function review({ hash, matched, appOnly: keep }) {
+  appOnly = keep
   $('hash').textContent = hash
-  $('layout').textContent = matched ?
+  $('installTitle').textContent = keep ? 'Reinstall app only' : normal.installTitle
+  $('scope').textContent = keep ? 'Only the current application will be rewritten. The installer will compare your note and settings with the backup before restarting.' : normal.scope
+  $('consent').textContent = keep ? 'Reinstall the identical app and keep my saved note.' : normal.consent
+  $('write').textContent = keep ? 'Reinstall app only' : normal.write
+  $('layout').textContent = keep ? 'Saved voice note detected. The installed firmware matches this build exactly.' : matched ?
     'The partition table matches. This installer leaves the settings partition untouched. Check your pairing after restart.' :
     'The existing layout differs. Treat this as a first install. You may need to pair again.'
   show(2)
-})
+}
 $('cancel').onclick = $('exit').onclick = () => {
   if (controller) return controller.abort()
   run(async () => { await close(true); port = null; show(0) })
@@ -108,7 +135,10 @@ $('write').onclick = () => run(async () => {
     const response = await fetch(path, { cache: 'no-store', redirect: 'error' })
     if (!response.ok) throw new Stop('Could not read local firmware. Rebuild and reload.')
     return new Uint8Array(await response.arrayBuffer())
-  }, $('confirm').checked, f => progress(f === 1 ? 'Checking written data…' : 'Writing firmware…', f))
+  }, $('confirm').checked && (appOnly ? 'app-only' : true),
+  f => progress(f === 1 ? 'Checking written data…' : 'Writing firmware…', f),
+  () => progress('Verifying note and settings before restart…'))
+  $('preserved').hidden = !appOnly
   await close(true)
   await checkBoot()
 })

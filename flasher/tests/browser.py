@@ -69,6 +69,26 @@ def check():
         page.get_by_text("Token saved.", exact=False).wait_for(timeout=5000)
         assert page.locator("#token").input_value() == ""
         assert page.evaluate("localStorage.length + sessionStorage.length") == 0
+        page.goto(URL + "#reinstall")
+        page.reload()
+        page.locator("#revision").check()
+        page.locator("#connect").click()
+        page.locator("#save").click()
+        page.locator("#held").wait_for(timeout=10000)
+        assert not page.evaluate("window.writes")
+        assert page.locator("#write").is_hidden()
+        page.reload()
+        page.evaluate("window.prepareNote()")
+        page.locator("#revision").check()
+        page.locator("#connect").click()
+        page.locator("#reuse").click()
+        page.locator("#confirm").wait_for(timeout=10000)
+        assert page.locator("#write").inner_text() == "Reinstall app only"
+        assert page.locator("#write").is_disabled()
+        page.locator("#confirm").check()
+        page.locator("#write").click()
+        page.locator("#preserved").wait_for(timeout=15000)
+        assert page.evaluate("window.writes") == [0x20000]
         assert not errors, errors
         assert all(url.startswith(URL) for url in requests)
         browser.close()
