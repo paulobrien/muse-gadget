@@ -32,8 +32,8 @@ The daily target is the Waveshare S3-18 using Wi-Fi. The two round targets are d
 - [x] Verify the Chrome backup against an independent full flash read on the S3-18 V2. Both 16 MiB files matched byte for byte.
 - [ ] Retest the app-only install on hardware after the USB checksum fix. Confirm all preservation checks finish in Chrome before restart. The first test required independent verification.
 - [ ] Test a normal four-region browser install on a spare S3-18 V2 and confirm pairing survives reinstall. Validate each round board separately before enabling it.
-- [ ] Offer optional avatar service setup after pairing via Web Serial, including a setup-only path. Validate the hostname, mask the separate key and keep both out of browser storage, URLs and logs.
-- [ ] Before offering a shared conversion service, isolate each user's cached files and issue separately revocable credentials with conversion and storage limits.
+- [x] Offer optional [avatar setup](flasher/README.md#optional-automatic-outfit-updates) after pairing and separately over USB. Support standard, self-hosted and invited use.
+- [x] Isolate guest files and issue [revocable invitations](services/animation-creator/README.md#hosting-for-invited-friends) with conversion and storage limits.
 - [ ] Choose a community name and domain. Make the distinction from the official Muse project clear and review redistribution licences, artwork and third-party notices before publication.
 - [ ] Build a GitHub Actions matrix from pinned sources and dependencies. Run host checks, verify model, partition layout, image size and clean assets, then publish immutable versioned images, manifests, checksums and release notes after review.
 - [ ] Host an HTTPS Chrome and Edge Web Serial installer on our infrastructure. Use illustrated board selection and explicit revision confirmation. Never choose a model from the shared USB ID. Check chip and flash capacity before offering a write.

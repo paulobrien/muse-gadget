@@ -7,8 +7,20 @@ const serialPort = {
   setSignals: async () => {},
   async open() {
     this.readable = new ReadableStream({start(controller) { sink = controller }})
-    this.writable = new WritableStream({write(bytes) {
+    this.writable = new WritableStream({async write(bytes) {
       const command = new TextDecoder().decode(bytes)
+      const answer = (tag,obj) => sink.enqueue(new TextEncoder().encode('@'+tag+' '+JSON.stringify(obj)+'\n'))
+      if (command.includes('>status')) return answer('status',{board:'Waveshare ESP32-S3-Touch-AMOLED-1.8',device:{link:{paired:!window.unpaired}}})
+      if (command.includes('>avatar\n')) return answer('avatar',{source:'personal',width:256})
+      if (command.includes('>avatar.cloud')) {
+        if (command.includes('.off')) { window.disabledSync = true; return answer('avatar_cloud',{state:'off'}) }
+        if (command.includes('.set=')) {
+          const [host,key] = command.trim().split('=')[1].split(' ')
+          window.provisioned = {host,digest:hexForTest(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(key)))}
+          return answer('avatar_cloud',{state:window.rejectSetup?'rejected':'queued'})
+        }
+        return answer('avatar_cloud',{state:'current'})
+      }
       if (command.includes('>version')) {
         const version = window.badBoot ? 'old' : manifest_default.version
         sink.enqueue(new TextEncoder().encode('@version ' + version + '\n'))
@@ -21,6 +33,7 @@ const serialPort = {
   async close() { this.readable = this.writable = null }
 }
 navigator.serial.requestPort = async () => serialPort
+const hexForTest = data => bytesToHex(new Uint8Array(data))
 window.showOpenFilePicker = async () => [{getFile: async () => saved}]
 window.prepareNote = async () => {
   for (const part of manifest_default.parts) {

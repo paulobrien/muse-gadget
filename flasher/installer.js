@@ -98,7 +98,7 @@ async function readRange(loader, start, length, progress, signal) {
 }
 
 // Bind a backup to one open serial session. No persisted "backed up" flag.
-export function session(loader, build, { reinstallOnly = false } = {}) {
+export function session(loader, build, { reinstallOnly = false, readOnly = false } = {}) {
   let state = 'new'
   let identity, original
   let protectedApp, settingsHash, journalHash
@@ -118,7 +118,7 @@ export function session(loader, build, { reinstallOnly = false } = {}) {
       requireThat(await loader.flashMd5sum(0, size) === original, 'The device checksum differs from the backup.')
     } catch (error) {
       const reason = error instanceof Stop ? error.message : 'USB read did not finish.'
-      throw new Stop('App written and checked. Preservation check failed (' + verification + '). ' +
+      throw new Stop((readOnly ? 'No write attempted. ' : 'App written and checked. ') + 'Preservation check failed (' + verification + '). ' +
         reason + ' Keep USB connected and the original backup. Do not reinstall.')
     }
   }
@@ -152,8 +152,23 @@ export function session(loader, build, { reinstallOnly = false } = {}) {
         'Flash size mismatch. The S3-18 V2 needs 16 MiB.')
       state = 'connected'
     },
+    async verifyOnly(report) {
+      requireThat(readOnly && state === 'connected', 'Connect in read-only mode first.')
+      state = 'reading'
+      report('partition table')
+      const table = await readRange(loader, 0x10000, 4096)
+      requireThat(await digest(table.subarray(0, 0xc00)) === tableHash, 'Unexpected layout. No changes made.')
+      report('initial flash checksum')
+      original = await loader.flashMd5sum(0, size)
+      requireThat(/^[a-f0-9]{32}$/.test(original), 'Invalid device checksum.')
+      report('initial settings and voice storage')
+      settingsHash = await digest(await readRange(loader, ...settings))
+      journalHash = await digest(await readRange(loader, ...journal))
+      await verifyPreservation(report)
+      state = 'verified'
+    },
     async backup(handle, progress, signal) {
-      requireThat(state === 'connected', 'Connect first.')
+      requireThat(!readOnly && state === 'connected', 'Connect first.')
       requireThat((await handle.getFile()).size === 0, 'Choose a new filename to keep your existing backup.')
       const bytes = await readRange(loader, 0, size, progress, signal)
       signal.throwIfAborted()
@@ -175,7 +190,7 @@ export function session(loader, build, { reinstallOnly = false } = {}) {
       return classify(bytes, hash)
     },
     async reuse(handle) {
-      requireThat(state === 'connected', 'Connect first.')
+      requireThat(!readOnly && state === 'connected', 'Connect first.')
       const saved = await handle.getFile()
       if (saved.size !== size) return null
       const bytes = new Uint8Array(await saved.arrayBuffer())
@@ -185,7 +200,7 @@ export function session(loader, build, { reinstallOnly = false } = {}) {
       return classify(bytes, await digest(bytes))
     },
     async install(manifest, fetchPart, confirmed, progress, onVerify = () => {}) {
-      requireThat(state === 'saved' && confirmed === (protectedApp ? 'app-only' : true),
+      requireThat(!readOnly && state === 'saved' && confirmed === (protectedApp ? 'app-only' : true),
         'A verified backup and confirmation are required.')
       state = 'checking'
       const images = await loadImages(manifest, fetchPart)

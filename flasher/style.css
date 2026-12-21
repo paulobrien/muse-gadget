@@ -63,5 +63,14 @@ footer details{margin-left:auto;max-width:50%}
 footer summary{text-align:right;font-weight:600}
 footer p{font-size:14px;margin-top:12px}
 [hidden]{display:none!important}
+#modes label{border:1px solid #e2e0eb;border-radius:13px;padding:12px;margin:0;line-height:1.34;font-weight:600}
+#modes label:has(:checked){background:#f6f3ff;border-color:var(--purple);color:var(--purple)}
+#modes small{display:block;font-weight:400;color:#56526b;font-size:13px;margin-top:3px}
+#modes input{width:17px;height:17px;flex:none;accent-color:var(--purple)}
+#guest label,#own label{margin:14px 0 5px}
+#hostname{width:100%;border:1px solid #bab7cb;padding:12px;border-radius:9px;font-size:14px}
+#destination{overflow-wrap:anywhere;text-align:left;font-size:14px;color:#413483}
+.privacy{margin:16px 0 0;font-size:14px}
+#apply:disabled{background:#e5e2f2;color:#69667d}
 @media(max-width:840px){body{padding:0 16px}header{height:72px}main{grid-template-columns:1fr;max-width:550px;margin:auto}aside{height:164px;align-items:start}aside img{left:76%;width:45%;max-height:110%}.spec,.tag{left:6%}.spec{text-align:left;bottom:19%}.tag{top:17%;font-size:11px}.spec strong{font-size:17px}.spec span{font-size:12px}section{min-height:0;padding:24px}ol{margin-bottom:24px}.brand span{display:none}footer{flex-wrap:wrap;gap:10px}footer details{max-width:100%}}
 @media(max-width:450px){li{gap:3px;font-size:11px}ol{gap:5px}li:before{height:18px;width:18px}section{padding:20px 16px}.model{gap:9px;padding:10px;font-size:14px}em{font-size:11px}.hint{font-size:11px}}

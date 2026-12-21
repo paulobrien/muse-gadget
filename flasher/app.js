@@ -3,18 +3,28 @@ import { isSdkToken, sendSdkToken } from '../sdk/web-flasher/sdk-token.js'
 import { readGadgetVersion } from '../sdk/web-flasher/version-read.js'
 import manifest from './.stage/manifest.json'
 import { session, Stop, BackupHeld } from './installer.js'
+import { avatarSetup } from './avatars.js'
 
 const $ = id => document.getElementById(id)
 const supported = window.isSecureContext && navigator.serial && window.showSaveFilePicker
 const reinstallOnly = location.hash === '#reinstall'
+const readOnly = location.hash === '#verify'
 let board, port, loader, controller, busy = false, lost = false
 let appOnly = false
 const normal = Object.fromEntries(['installTitle','scope','consent','write'].map(id => [id, $(id).textContent]))
 const silent = { clean() {}, write() {}, writeLine() {} }
 $('version').textContent = (reinstallOnly ? 'App-only test · ' : 'Local test build · ') + manifest.version
 $('build').textContent = manifest.version
+if (readOnly) {
+  $('version').textContent = 'Read-only USB check · ' + manifest.version
+  $('avatars').hidden = true
+  document.querySelector('[data-step="0"] h1').textContent = 'Read-only USB check'
+  document.querySelector('[data-step="0"] p').textContent = 'Read settings and voice storage twice and compare full flash checksums. This restarts the board without writing firmware.'
+  $('connect').textContent = 'Connect and check'
+}
 
 function show(step) {
+  document.querySelector('ol').hidden = step === 4 || readOnly
   $('held').hidden = step !== 'held'
   const current = step === 'held' ? 1 : step
   document.querySelectorAll('[data-step]').forEach(el => { el.hidden = Number(el.dataset.step) !== step })
@@ -32,6 +42,7 @@ function warn(message) {
   $('error').hidden = false
 }
 function buttons() {
+  $('avatars').disabled = $('afterPair').disabled = busy || !navigator.serial
   for (const id of ['save','reuse','send','done','exit','revision','confirm','token','retry']) $(id).disabled = busy
   $('cancel').disabled = busy && !controller
   $('connect').disabled = busy || !supported || !$('revision').checked
@@ -89,8 +100,14 @@ $('connect').onclick = () => run(async () => {
   port = await navigator.serial.requestPort()
   progress('Checking chip and flash…')
   loader = new ESPLoader({ transport: new Transport(port), baudrate: 115200, terminal: silent })
-  board = session(loader, manifest, { reinstallOnly })
+  board = session(loader, manifest, { reinstallOnly, readOnly })
   await board.inspect()
+  if (readOnly) {
+    await board.verifyOnly(stage => progress('Reading ' + stage + '…'))
+    await close(true)
+    await checkBoot()
+    return
+  }
   show(1)
 })
 $('save').onclick = () => run(async () => {
@@ -150,7 +167,13 @@ async function checkBoot() {
   $('reset').textContent = booted ? 'The gadget started firmware ' + manifest.version + '.' :
     'The written data matches, but the running version is unconfirmed. Reconnect the same gadget and check again before pairing.'
   $('retry').hidden = booted
-  $('setup').hidden = !booted
+  $('setup').hidden = readOnly || !booted
+  if (readOnly) {
+    $('result').textContent = 'Read-only checks passed'
+    $('preserved').hidden = false
+    $('preserved').textContent = 'Settings, voice storage and full flash checksums matched on both reads. No flash writes were requested.'
+    if (!booted) $('reset').textContent = 'Running version unconfirmed. Reconnect the gadget and check again.'
+  }
   show(3)
 }
 $('retry').onclick = () => run(async () => {
@@ -181,6 +204,8 @@ navigator.serial?.addEventListener('disconnect', event => {
 window.addEventListener('beforeunload', event => {
   if (busy || board) { event.preventDefault(); event.returnValue = true }
 })
+avatarSetup(() => show(4), () => show(0))
 show(0)
 buttons()
+if (location.hash === '#avatars' && navigator.serial) $('avatars').click()
 if (!supported) warn('Use desktop Chrome or Edge on localhost or HTTPS for Web Serial and local backup access.')

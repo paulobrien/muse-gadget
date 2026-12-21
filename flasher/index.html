@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
 <title>Muse · Gadget installer</title>
 <link rel="stylesheet" href="style.css">
 <script src="installer.js" type="module"></script>
@@ -33,6 +33,7 @@
         <label><input id="revision" type="checkbox">My board is the rectangular 1.8″ V2.</label>
         <button id="connect" class="primary" disabled>Connect via USB <span>→</span></button>
         <small class="hint">Connecting restarts your gadget. No flash writes yet.</small>
+        <button id="avatars" class="secondary">Already installed? Set up avatars →</button>
       </div>
       <div data-step="1" hidden>
         <h1>Back up your gadget</h1>
@@ -70,8 +71,35 @@
         <input id="token" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your token here">
         <button id="send" class="primary">Send to gadget</button>
         <p id="pair">In Muse, allow community devices, add a gadget, then follow the pairing and Wi-Fi prompts.</p>
+        <button id="afterPair" class="secondary">Paired? Set up avatar updates →</button>
         </div>
         <button class="secondary" id="done">Finish</button>
+      </div>
+      <div data-step="4" hidden>
+        <h1>Avatar updates</h1>
+        <p>Connect your paired 1.8″ V2 by USB. For automatic updates, select <strong>My Muse</strong> on the gadget and wait for your avatar.</p>
+        <div class="options" id="modes">
+          <label><input type="radio" name="mode" value="local" checked><span>Standard avatar<small>Turn off cloud sync. Keep your saved artwork.</small></span></label>
+          <label><input type="radio" name="mode" value="own"><span>My own Worker<small>Connect a service you deployed on Cloudflare.</small></span></label>
+          <label><input type="radio" name="mode" value="guest"><span>Use an invitation<small>Get automatic updates from a trusted host.</small></span></label>
+        </div>
+        <div id="own" hidden>
+          <label for="hostname">Worker URL</label>
+          <input id="hostname" type="url" spellcheck="false" autocomplete="off" placeholder="https://muse-avatar-sync.example.workers.dev">
+          <label for="serviceKey">Device key</label>
+          <input id="serviceKey" type="password" autocomplete="off" spellcheck="false" placeholder="64 hexadecimal characters">
+          <small class="hint">Use DEVICE_KEY from worker.json. Keep your Muse token separate.</small>
+        </div>
+        <div id="guest" hidden>
+          <label for="invite">Single-use invitation</label>
+          <input id="invite" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your invitation code">
+          <small id="destination" class="hint"></small>
+        </div>
+        <p class="privacy" id="privacy" hidden>On an outfit change, the gadget sends missing animation clips to this service. Its operator can see your artwork. Your Muse token stays on the gadget.</p>
+        <label><input type="checkbox" id="change"><span id="changeText"></span></label>
+        <button id="apply" class="primary" disabled>Connect and apply</button>
+        <div id="avatarResult" class="info" role="status" hidden></div>
+        <button id="leave" class="secondary">Back to installer</button>
       </div>
     </div>
     <div hidden id="activity"><div><span id="status"></span><span id="pct"></span></div><progress max="1"></progress></div>

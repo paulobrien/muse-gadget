@@ -42,7 +42,19 @@ If a preservation check stops, record which step failed (settings, saved note or
 
 ## Optional automatic outfit updates
 
-The browser currently provisions only the Muse SDK token. Once paired, select **My Muse** and follow the [private animation service guide](../services/animation-creator/README.md). The deployment saves a hostname and a separate device key under `%LOCALAPPDATA%\MuseGadget\AnimationSync` on Windows. With the browser disconnected, run `.\.venv\Scripts\python.exe animation_sync.py setup` from the repository root. This sends both settings over USB and starts a sync. A URL alone cannot authorise conversions. Keep the key and full device backups private. You can also [convert locally over USB](../README.md#updating-an-outfit).
+Finish pairing first. Choose **Paired? Set up avatar updates** after installation or open [avatar setup](http://127.0.0.1:8765/#avatars) directly later. The setup screen talks to running firmware over USB and never invokes the flash loader. Choose **Finish** on the installer to leave the current settings alone.
+
+| Option | What to do |
+| --- | --- |
+| Standard avatar | On a fresh board, skip setup. On a configured board, apply this option to remove the service setting. Your saved artwork stays on the gadget. You can still [convert locally over USB](../README.md#updating-an-outfit). |
+| My own Worker | [Deploy your service](../services/animation-creator/README.md#deployment). Paste the hostname or HTTPS URL from `host.txt` and the 64-character `DEVICE_KEY` from `worker.json`. Both files are in `%LOCALAPPDATA%\MuseGadget\AnimationSync` on Windows. |
+| Use an invitation | Paste the complete private code from your host. Check the displayed destination. Only trust hosts who may see your avatar clips. The code expires after seven days and enrols one key. |
+
+For either automatic option, select **My Muse** on the gadget and wait for your avatar to appear. Confirm the change, click **Connect and apply** and choose the USB port. Keep the gadget awake on Wi-Fi for the first sync. The confirmation means the gadget accepted the settings. To check conversion progress, close the tab and run `.\.venv\Scripts\python.exe animation_sync.py status` from the repo root.
+
+Invitations contain the service subdomain and a random secret. A dedicated browser worker redeems the secret and registers a hash of a new random device key. The browser sends the key to the gadget over USB. If the USB step fails after redemption, keep the tab open and retry on the same gadget with the same code. Closing the tab loses the pending key. In that case ask the host to revoke the old invitation and issue another. Keep full device backups private.
+
+For a read-only diagnostic, open [Check USB](http://127.0.0.1:8765/#verify) in a **new tab**. Confirm the model and connect. This restarts the board and compares two reads of settings, voice storage and the full flash checksum without requesting a write. It does not compare against an earlier backup.
 
 ## What the preview checks
 
@@ -50,7 +62,7 @@ The browser currently provisions only the Muse SDK token. Once paired, select **
 - The browser checks the chip, flash capacity and protection flags. It refuses unknown security information and protected devices. A nonempty audio queue on a matching layout blocks a normal installation.
 - A full backup, device checksum, saved file SHA-256 and explicit consent are required for each session. The browser checks the flash contents and chip identity again before writing. Each firmware part is validated against its bundled SHA-256. These checks detect corruption. They cannot authenticate a compromised installer.
 - A normal install writes the application at `0x20000`, initial OTA data at `0x1d000`, partition table at `0x10000` and bootloader at `0x0`. Each region is checked through the loader. There is no whole-chip erase. This is a USB reinstall, with no inactive-slot update or rollback guarantee.
-- The token goes directly over USB. The app has no analytics, upload endpoint, external scripts or browser storage. The firmware uses the SDK development signing setup. Keep generated assets local until release signing, redistribution and hardware checks are complete.
+- The token goes directly over USB. The main page can only fetch from its own origin. The separate invitation script can contact the redemption route on workers.dev. Preserve the response policies from `serve.py` when hosting. The installer uses no analytics, external scripts or persistent browser storage. The firmware uses the SDK development signing setup. Keep generated assets local until release signing, redistribution and hardware checks are complete.
 
 ## Tests
 

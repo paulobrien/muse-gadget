@@ -1,5 +1,6 @@
 """Smoke-test the built site in an isolated Chromium profile without hardware."""
 import sys
+import hashlib
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
@@ -92,8 +93,65 @@ def check():
         assert page.evaluate("window.writes") == [0x20000]
         assert not errors, errors
         assert all(url.startswith(URL) for url in requests)
+        page.locator("#afterPair").click()
+        page.locator("#change").check()
+        page.locator("#apply").click()
+        page.get_by_text("Automatic updates are off.", exact=False).wait_for(timeout=5000)
+        assert page.evaluate("window.disabledSync")
+        page.locator("#leave").click()
+        page.locator("#avatars").click()
+        page.locator("input[value=own]").check()
+        page.locator("#hostname").fill("https://muse-avatar-sync.example.workers.dev/bad")
+        page.locator("#serviceKey").fill("11"*32)
+        page.locator("#change").check()
+        assert page.locator("#apply").is_disabled()
+        page.locator("#hostname").fill("https://muse-avatar-sync.example.workers.dev/")
+        page.locator("#change").check()
+        page.locator("#apply").click()
+        page.get_by_text("Settings saved.", exact=False).wait_for(timeout=5000)
+        assert page.locator("#serviceKey").input_value() == ""
+        assert page.evaluate("window.provisioned.digest") == hashlib.sha256(b'11'*32).hexdigest()
+        assert all(url.startswith(URL) for url in requests)
+        redeemed = []
+        endpoint = "https://muse-avatar-sync.example.workers.dev/v1/invites/redeem"
+        def fake_cloud(route):
+            req = route.request
+            if req.method == "POST":
+                assert req.headers["authorization"] == "Bearer "+"aa"*24
+                redeemed.append(req.post_data)
+            route.fulfill(status=204,headers={"Access-Control-Allow-Origin":"*",
+                          "Access-Control-Allow-Headers":"authorization,content-type",
+                          "Access-Control-Allow-Methods":"POST"})
+        page.context.route(endpoint, fake_cloud)
+        page.locator("input[value=guest]").check()
+        page.locator("#invite").fill("M1.example."+"aa"*24)
+        page.locator("#change").check()
+        page.evaluate("window.unpaired = true")
+        page.locator("#apply").click()
+        page.get_by_text("Connect a paired",exact=False).wait_for(timeout=5000)
+        assert not redeemed
+        page.evaluate("window.unpaired = false; window.rejectSetup = true")
+        page.locator("#apply").click()
+        page.get_by_text("Setup was rejected",exact=False).wait_for(timeout=6500)
+        page.evaluate("window.rejectSetup = false")
+        page.locator("#apply").click()
+        page.get_by_text("Settings saved.",exact=False).wait_for(timeout=6500)
+        assert redeemed == [page.evaluate("window.provisioned.digest")]*2
+        assert page.locator("#invite").input_value() == ""
+        assert page.evaluate("localStorage.length + sessionStorage.length") == 0
+        assert page.evaluate("window.writes") == [0x20000]
+        assert all(url.startswith(URL) or url == endpoint for url in requests)
+        page.goto(URL + "#verify")
+        page.reload()
+        page.evaluate("window.prepareNote()")
+        page.locator("#revision").check()
+        page.locator("#connect").click()
+        page.get_by_text("Read-only checks passed").wait_for(timeout=10000)
+        assert page.evaluate("window.writes") == []
+        assert page.locator("#write").is_hidden() and page.locator("#setup").is_hidden()
+        assert not errors, errors
         browser.close()
-        print("Layouts, isolation, split USB checksums, backup, normal install, app-only checks and token passed.")
+        print("Backup, split USB checksums, both installs, read-only mode, token and all avatar modes passed.")
 
 
 if __name__ == "__main__":

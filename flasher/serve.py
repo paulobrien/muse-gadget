@@ -12,7 +12,7 @@ class Handler(SimpleHTTPRequestHandler):
 
     def send_head(self):
         if (self.headers.get("Host") != "127.0.0.1:8765" or
-                not re.fullmatch(r"/(?:index\.html|installer\.js|style\.css|device\.svg|notices\.txt|[0-9a-f]{64}\.bin)?", self.path)):
+                not re.fullmatch(r"/(?:index\.html|installer\.js|redeem\.js|style\.css|device\.svg|notices\.txt|[0-9a-f]{64}\.bin)?", self.path)):
             self.send_error(404)
             return None
         if self.path == "/":
@@ -24,7 +24,10 @@ class Handler(SimpleHTTPRequestHandler):
 
     def end_headers(self):
         self.send_header("Cache-Control", "no-store")
-        self.send_header("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
+        policy = ("default-src 'none'; connect-src https://*.workers.dev/v1/invites/redeem"
+                  if self.path == '/redeem.js' else
+                  "default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
+        self.send_header("Content-Security-Policy", policy)
         self.send_header("Referrer-Policy", "no-referrer")
         self.send_header("Permissions-Policy", "serial=(self)")
         self.send_header("Cross-Origin-Resource-Policy", "same-origin")

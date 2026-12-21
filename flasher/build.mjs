@@ -16,7 +16,7 @@ for (const part of manifest.parts) {
 }
 await build({ entryPoints: ['app.js'], bundle: true, platform: 'browser', format: 'esm',
   outfile: 'dist/installer.js', target: 'chrome110', legalComments: 'inline' })
-for (const path of ['index.html','style.css','device.svg']) await copyFile(path, 'dist/' + path)
+for (const path of ['index.html','style.css','device.svg','redeem.js']) await copyFile(path, 'dist/' + path)
 const deps = ['../sdk/LICENSE','node_modules/esptool-js/LICENSE','node_modules/pako/LICENSE',
   'node_modules/atob-lite/LICENSE.md','node_modules/@noble/hashes/LICENSE',
   '../sdk/web-flasher/vendor/esp-web-tools/LICENSE-GPL-2.0']

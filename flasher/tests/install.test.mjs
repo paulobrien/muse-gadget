@@ -53,6 +53,23 @@ function fixture() {
   return { loader, current, handle, memory, backup }
 }
 
+test('read-only sessions cannot enter either install path, even on verification failure', async () => {
+  for (const fail of [false,true]) {
+    const f = withNote()
+    const current = session(f.loader,manifest,{readOnly:true})
+    await current.inspect()
+    await assert.rejects(current.reuse(f.handle))
+    await assert.rejects(current.backup(f.handle,noop,new AbortController().signal))
+    const check = current.verifyOnly(stage => {
+      if (fail && stage === 'settings') f.memory[0x11000] ^= 1
+    })
+    if (fail) await assert.rejects(check, /No write attempted/)
+    else await check
+    for (const consent of [true,'app-only']) await assert.rejects(current.install(manifest,file,consent,noop))
+    assert.equal(f.loader.writes,0)
+  }
+})
+
 test('real staged images install only after a complete verified backup and consent', async () => {
   const { loader, current, memory, backup } = fixture()
   await current.inspect()
