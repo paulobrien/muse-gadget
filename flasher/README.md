@@ -38,6 +38,8 @@ Open the [app-only test](http://127.0.0.1:8765/#reinstall) in a new tab and chec
 
 Confirm **Reinstall app only** to rewrite just the application at `0x20000`. Before restarting, the installer verifies the application, rereads settings and voice storage, compares their SHA-256 hashes with the backup and checks the whole flash checksum. If verification fails, it does not request a reset. Keep USB connected and retain the original backup for recovery. This test cannot upgrade to a different firmware version.
 
+If a preservation check stops, record which step failed (settings, saved note or full flash). The application has already passed its write checks at that point. Avoid another write. Close the tab and verify the affected regions against the most recent pre-install dump using a separate read without resetting. Once the data matches, restart and confirm pairing.
+
 ## Optional automatic outfit updates
 
 The browser currently provisions only the Muse SDK token. Once paired, select **My Muse** and follow the [private animation service guide](../services/animation-creator/README.md). The deployment saves a hostname and a separate device key under `%LOCALAPPDATA%\MuseGadget\AnimationSync` on Windows. With the browser disconnected, run `.\.venv\Scripts\python.exe animation_sync.py setup` from the repository root. This sends both settings over USB and starts a sync. A URL alone cannot authorise conversions. Keep the key and full device backups private. You can also [convert locally over USB](../README.md#updating-an-outfit).
@@ -59,4 +61,6 @@ npm --prefix flasher test
 python flasher/tests/browser.py
 ```
 
-The tests use fake flash and USB interfaces. Chromium exercises real image compression, a mismatched boot, a successful retry and a synthetic token. The test harness is excluded from the generated site. Before public release, test a spare V2 over USB, including a factory install, a paired reinstall, interrupted recovery and restoration of a known backup. See the [release backlog](../BACKLOG.md#community-installer-and-releases).
+The tests use fake flash and USB interfaces. Chromium exercises real image compression, a split USB checksum packet, both install modes, a mismatched boot, a successful retry and a synthetic token. The test harness is excluded from the generated site.
+
+On a paired V2, an independent dump matched the browser backup. The app-only write passed its application checksum but the browser stopped during preservation checks. Independent checks before restart confirmed identical settings and voice storage and a matching full flash checksum. The board reconnected with pairing intact. The subsequent checksum packet handling change has passed simulation and still needs a hardware retest. Before public release, test a spare V2 over USB, including a factory install, a paired reinstall, interrupted recovery and restoration of a known backup. See the [release backlog](../BACKLOG.md#community-installer-and-releases).

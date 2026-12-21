@@ -49,6 +49,7 @@ def check():
         page.route(URL + "installer.js", lambda r: r.fulfill(
             content_type="text/javascript", body=bundle + "\n" + simulated))
         page.reload()
+        assert page.evaluate("window.checkSplitFrame()")
         page.locator("#revision").check()
         page.locator("#connect").click()
         page.locator("#save").click(timeout=5000)
@@ -92,7 +93,7 @@ def check():
         assert not errors, errors
         assert all(url.startswith(URL) for url in requests)
         browser.close()
-        print("Layouts, isolation, cancel, 16 MiB backup, compressed writes and synthetic token passed.")
+        print("Layouts, isolation, split USB checksums, backup, normal install, app-only checks and token passed.")
 
 
 if __name__ == "__main__":

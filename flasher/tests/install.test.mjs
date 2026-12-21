@@ -21,7 +21,13 @@ function fixture() {
     getSecurityInfo: () => ({chipId:9, flashCryptCnt:0, parsedFlags:{SECURE_BOOT_EN:false, SECURE_DOWNLOAD_ENABLE:false}}),
     runStub() { this.IS_STUB = true },
     detectFlashSize: () => '16MB',
-    readFlash: (address, size) => memory.slice(address, address + size),
+    transport: { read() { const result = this.pending; this.pending = null; return result } },
+    readFlash(address, size) {
+      assert.ok(!this.transport.pending)
+      const block = memory.slice(address, address + size)
+      this.transport.pending = createHash('md5').update(block).digest()
+      return block
+    },
     flashMd5sum: (address, size) => hash(memory.subarray(address, address + size)),
     writes: 0,
     writeFlash(options) {
@@ -159,10 +165,10 @@ test('saved note requires explicit app-only consent and identical flash after th
   await f.current.inspect()
   assert.equal((await f.backup()).appOnly, true)
   await assert.rejects(f.current.install(manifest, file, true, noop))
-  let checking = false
-  await f.current.install(manifest, file, 'app-only', noop, () => { checking = true })
+  const checking = []
+  await f.current.install(manifest, file, 'app-only', noop, stage => checking.push(stage))
   assert.equal(f.current.state, 'verified')
-  assert.equal(checking, true)
+  assert.deepEqual(checking, ['settings', 'saved note', 'full flash'])
   assert.equal(f.loader.writes, 1)
 })
 
@@ -195,7 +201,27 @@ test('never approve restart if settings, note or another region changed', async 
     await f.current.inspect()
     await f.backup()
     await assert.rejects(f.current.install(manifest, file, 'app-only', noop,
-      () => { f.memory[offset] ^= 1 }), /Preservation check/)
+      stage => { if (stage === 'settings') f.memory[offset] ^= 1 }), /Preservation check/)
     assert.equal(f.current.state, 'writing')
+  }
+})
+
+test('fail closed on bad read trailers and identify post-write USB errors safely', async () => {
+  const f = withNote()
+  await f.current.inspect()
+  f.loader.transport.read = () => new Uint8Array(16)
+  await assert.rejects(f.backup(), /USB read checksum/)
+  assert.equal(f.loader.writes, 0)
+  for (const failed of ['settings', 'saved note', 'full flash']) {
+    const g = withNote()
+    await g.current.inspect()
+    await g.backup()
+    const timeout = () => { throw Error('private serial output') }
+    await assert.rejects(g.current.install(manifest, file, 'app-only', noop, stage => {
+      if (stage === failed) g.loader.transport.read = g.loader.flashMd5sum = timeout
+    }), err => err.message.includes('Preservation check failed (' + failed + ')') &&
+      !err.message.includes('private serial output'))
+    assert.equal(g.current.state, 'writing')
+    assert.equal(g.loader.writes, 1)
   }
 })

@@ -86,6 +86,11 @@ async function readRange(loader, start, length, progress, signal) {
     const count = Math.min(chunk, length - offset)
     const block = await loader.readFlash(start + offset, count)
     requireThat(block.length === count, 'Incomplete flash read. Reconnect and retry.')
+    // esptool-js 0.7.1 returns after the last data ACK. The stub sends one
+    // further SLIP frame. Consume it before command() flushes partial input.
+    const trailer = await loader.transport.read(10000)
+    requireThat(trailer.length === 16 && bytesToHex(trailer) === checksum(block),
+      'USB read checksum failed. Keep your existing backup.')
     bytes.set(block, offset)
     progress?.((offset + count) / length)
   }
@@ -97,6 +102,26 @@ export function session(loader, build, { reinstallOnly = false } = {}) {
   let state = 'new'
   let identity, original
   let protectedApp, settingsHash, journalHash
+  let verification = ''
+  async function verifyPreservation(report) {
+    try {
+      for (const [name, range, expected] of [
+        ['settings', settings, settingsHash], ['saved note', journal, journalHash]
+      ]) {
+        verification = name
+        report(name)
+        const actual = await digest(await readRange(loader, ...range))
+        requireThat(actual === expected, 'The readback differs from the backup.')
+      }
+      verification = 'full flash'
+      report(verification)
+      requireThat(await loader.flashMd5sum(0, size) === original, 'The device checksum differs from the backup.')
+    } catch (error) {
+      const reason = error instanceof Stop ? error.message : 'USB read did not finish.'
+      throw new Stop('App written and checked. Preservation check failed (' + verification + '). ' +
+        reason + ' Keep USB connected and the original backup. Do not reinstall.')
+    }
+  }
   async function classify(bytes, hash) {
     // ESP-IDF emits a 0xc00-byte table inside its 4 KiB sector.
     const matched = await digest(bytes.subarray(0x10000, 0x10c00)) === tableHash
@@ -185,14 +210,7 @@ export function session(loader, build, { reinstallOnly = false } = {}) {
         requireThat(await loader.flashMd5sum(address, data.length) === checksum(data),
           'Write verification failed. Keep USB connected and use recovery instructions.')
       }
-      if (protectedApp) {
-        onVerify()
-        const nvs = await digest(await readRange(loader, ...settings))
-        const audio = await digest(await readRange(loader, ...journal))
-        requireThat(nvs === settingsHash && audio === journalHash &&
-          await loader.flashMd5sum(0, size) === original,
-          'Preservation check failed. Keep the backup and leave the board connected.')
-      }
+      if (protectedApp) await verifyPreservation(onVerify)
       state = 'verified'
     },
     get state() { return state }

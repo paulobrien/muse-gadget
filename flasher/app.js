@@ -137,7 +137,7 @@ $('write').onclick = () => run(async () => {
     return new Uint8Array(await response.arrayBuffer())
   }, $('confirm').checked && (appOnly ? 'app-only' : true),
   f => progress(f === 1 ? 'Checking written data…' : 'Writing firmware…', f),
-  () => progress('Verifying note and settings before restart…'))
+  stage => progress('Checking ' + stage + ' before restart…'))
   $('preserved').hidden = !appOnly
   await close(true)
   await checkBoot()

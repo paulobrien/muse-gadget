@@ -44,6 +44,26 @@ window.showSaveFilePicker = async () => ({
   })
 })
 window.writes = []
+// Exercise the actual 0.7.1 reader and a split checksum frame. The next
+// command flushes its header if the previous read did not consume it.
+window.checkSplitFrame = async () => {
+  const transport = new Transport(serialPort)
+  const loader = new ESPLoader({transport, baudrate:115200, terminal:silent})
+  const data = new Uint8Array(4096)
+  const trailer = transport.slipWriter(md5(data))
+  loader.checkCommand = async () => {
+    transport.buffer = transport.slipWriter(data)
+    return 0
+  }
+  transport.write = async () => { transport.buffer = trailer.slice(0, 1) }
+  await readStub.call(loader, 0, data.length)
+  if (transport.buffer.length !== 1) throw Error('Recheck the pinned reader')
+  transport.flushInput()
+  transport.buffer = trailer.slice(1)
+  try { await transport.read(200) } catch (e) { return e.message.includes('Invalid head of packet') }
+  return false
+}
+const readStub = ESPLoader.prototype.readFlash
 Object.assign(ESPLoader.prototype, {
   async detectChip() {
     this.chip = {
@@ -59,7 +79,13 @@ Object.assign(ESPLoader.prototype, {
     this.IS_STUB = true
   },
   readFlashId: () => 0x1840ef,
-  readFlash: (offset, size) => flash.slice(offset, offset + size),
+  readFlash(offset, size) {
+    const block = flash.slice(offset, offset + size)
+    const trailer = this.transport.slipWriter(md5(block))
+    this.transport.buffer = trailer.slice(0, 1)
+    setTimeout(() => { this.transport.buffer = this.transport.appendArray(this.transport.buffer, trailer.slice(1)) }, 1)
+    return block
+  },
   flashMd5sum: (offset, size) => bytesToHex(md5(flash.subarray(offset, offset + size))),
   flashDeflBegin(size, compressed, offset) {
     destination = offset
