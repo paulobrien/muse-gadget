@@ -9,6 +9,20 @@ const digest = async bytes => bytesToHex(new Uint8Array(await crypto.subtle.dige
 
 export class Stop extends Error {}
 export class BackupHeld extends Stop {}
+// esptool-js 0.7.1 releases RTS without asserting it first. On the native
+// S3 USB serial/JTAG port that leaves the RAM loader running after a read.
+export async function restartGadget(loader) {
+  if (loader.chip?.CHIP_NAME !== 'ESP32-S3' || !loader.IS_STUB || !loader.isUsbJtagSerialPort())
+    return loader.after()
+  const serial = loader.transport
+  await serial.setDTR(false)
+  try {
+    await serial.setRTS(true)
+    await new Promise(resolve => setTimeout(resolve, 100))
+  } finally {
+    await serial.setRTS(false)
+  }
+}
 function requireThat(ok, message) {
   if (!ok) throw new Stop(message)
 }

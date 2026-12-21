@@ -2,13 +2,28 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
-import { session, loadImages } from '../installer.js'
+import { session, loadImages, restartGadget } from '../installer.js'
 
 const manifest = JSON.parse(await readFile('.stage/manifest.json', 'utf8'))
 const file = async path => new Uint8Array(await readFile('dist/' + path))
 const images = await loadImages(manifest, file)
 const hash = (bytes, type = 'md5') => createHash(type).update(bytes).digest('hex')
 const noop = () => {}
+
+test('restart pulses RTS with BOOT released on native S3 only', async () => {
+  const events = []
+  const loader = {
+    chip: {CHIP_NAME:'ESP32-S3'}, IS_STUB:true, isUsbJtagSerialPort:()=>true,
+    transport:{setDTR:value=>events.push(['DTR',value]),setRTS:value=>events.push(['RTS',value])},
+    after:()=>events.push('default')
+  }
+  await restartGadget(loader)
+  assert.deepEqual(events,[['DTR',false],['RTS',true],['RTS',false]])
+  events.length = 0
+  loader.isUsbJtagSerialPort = () => false
+  await restartGadget(loader)
+  assert.deepEqual(events,['default'])
+})
 
 function fixture() {
   const memory = new Uint8Array(16 * 1024 * 1024).fill(255)

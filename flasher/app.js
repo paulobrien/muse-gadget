@@ -2,7 +2,7 @@ import { ESPLoader, Transport } from 'esptool-js'
 import { isSdkToken, sendSdkToken } from '../sdk/web-flasher/sdk-token.js'
 import { readGadgetVersion } from '../sdk/web-flasher/version-read.js'
 import manifest from './.stage/manifest.json'
-import { session, Stop, BackupHeld } from './installer.js'
+import { session, Stop, BackupHeld, restartGadget } from './installer.js'
 import { avatarSetup } from './avatars.js'
 
 const $ = id => document.getElementById(id)
@@ -59,7 +59,7 @@ function progress(text, fraction) {
 async function close(reset) {
   let restarted = false
   if (loader && reset && !lost && loader.chip) {
-    try { await loader.after(); restarted = true } catch {}
+    try { await restartGadget(loader); restarted = true } catch {}
   }
   if (loader) await loader.transport.disconnect().catch(() => {})
   loader = board = null
