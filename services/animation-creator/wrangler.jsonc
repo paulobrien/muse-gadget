@@ -13,7 +13,7 @@
     "instance_type": "basic",
     "max_instances": 1
   }],
-  "durable_objects": {"bindings": [{"name":"ENCODER","class_name":"Converter"}]},
-  "migrations": [{"tag":"v1","new_sqlite_classes":["Converter"]}],
+  "durable_objects": {"bindings": [{"name":"ENCODER","class_name":"Converter"},{"name":"ACCESS","class_name":"InviteRegistry"}]},
+  "migrations": [{"tag":"v1","new_sqlite_classes":["Converter"]},{"tag":"v2","new_sqlite_classes":["InviteRegistry"]}],
   "r2_buckets": [{"binding":"PACKS","bucket_name":"muse-avatar-packs"}]
 }

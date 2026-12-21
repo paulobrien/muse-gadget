@@ -1,3 +1,4 @@
+import { fingerprint, management } from "./access.js";
 const maxClip = 2 * 1024 * 1024;
 const utf8 = new TextEncoder();
 const fail = status => new Response(null, {status, headers: {"Cache-Control": "no-store"}});
@@ -122,7 +123,41 @@ async function storeClip(request,env,encode,key,path,kind) {
 export async function handle(request,env,encode) {
   const { pathname }=new URL(request.url);
   if (pathname==="/health" && request.method==="GET") return new Response("ok");
-  if (!(await authorized(request.headers.get("Authorization"),env.DEVICE_KEY))) return fail(401);
+  if (pathname.startsWith("/v1/invites")) return management(request,env,pathname,authorized);
+  const auth=request.headers.get("Authorization");
+  if (await authorized(auth,env.DEVICE_KEY)) return serve(request,env,encode,pathname);
+  if (!env.ACCESS || !/^[a-f0-9]{64}$/.test(env.ADMIN_KEY||"") || env.ADMIN_KEY===env.DEVICE_KEY ||
+      !/^Bearer [a-f0-9]{64}$/.test(auth||"")) return fail(401);
+  const device=await fingerprint(auth.slice(7));
+  const access=env.ACCESS.getByName("registry");
+  const grant=await access.reserve(device,"requests",1);
+  if (grant.status!==200) return fail(grant.status);
+  // Wrap all object operations, including the legacy idle API. Keep the existing
+  // lifecycle prefix, but never consult the owner's or another guest's files.
+  const prefix="v1/idle/guests/"+grant.id+"/";
+  const reserve=async (kind,count) => {
+    const result=await access.reserve(device,kind,count);
+    if (result.status!==200) throw fail(result.status);
+  };
+  const PACKS={
+    get:path=>env.PACKS.get(prefix+path),
+    async put(path,pack) {
+      await reserve("dailyBytes",pack.byteLength);
+      await env.PACKS.put(prefix+path,pack);
+    }
+  };
+  try {
+    return await serve(request,{PACKS},async (...args)=>{
+      await reserve("conversions",1);
+      return encode(...args);
+    },pathname);
+  } catch (error) {
+    if (error instanceof Response) return error;
+    throw error;
+  }
+}
+
+async function serve(request,env,encode,pathname) {
   if (!["GET","PUT"].includes(request.method)) return fail(405);
   const old=/^\/v1\/idle\/([0-9a-f]{64})$/.exec(pathname);
   if (old) {

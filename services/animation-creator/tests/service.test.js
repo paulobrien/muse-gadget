@@ -2,6 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { crc32 } from "node:zlib";
 import { handle, validPack, kinds, assemble } from "../worker/service.js";
+import { DatabaseSync } from "node:sqlite";
+import { Registry, fingerprint, limits } from "../worker/access.js";
 
 const key = "bc".repeat(32);
 const token = "67".repeat(32);
@@ -40,6 +42,85 @@ function fixture() {
   }
   return {call, env, objects, conversions:() => count};
 }
+function hosted() {
+  const f=fixture(), db=new DatabaseSync(":memory:");
+  const registry=new Registry({
+    sql:{exec(sql,...args) {
+      const rows=db.prepare(sql).all(...args);
+      return {toArray:()=>rows};
+    }},
+    transactionSync(fn) {
+      db.exec("BEGIN");
+      try { const value=fn(); db.exec("COMMIT"); return value; }
+      catch(e) { db.exec("ROLLBACK"); throw e; }
+    }
+  });
+  const admin="ab".repeat(32);
+  f.env.ADMIN_KEY=admin;
+  f.env.ACCESS={getByName:()=>registry};
+  const api=(path="",secret=admin,body,method="POST")=>handle(new Request("https://example.test/v1/invites"+path,
+    {method,body,headers:{Authorization:"Bearer "+secret,"Content-Length":String(body?.length||0)}}),f.env);
+  const redeem=async (invite,guest)=>api("/redeem",invite,await fingerprint(guest));
+  const create=async ()=> (await api()).json();
+  return {...f,registry,api,create,redeem};
+}
+test("invites require a distinct admin key, expire and permit only same-device retries",async()=>{
+  const {api,create,redeem,registry}=hosted();
+  assert.equal((await api("",token)).status,401);
+  assert.equal((await api("/redeem","",undefined,"OPTIONS")).status,204);
+  const {secret,id,expires}=await create();
+  const results=await Promise.all([redeem(secret,"12".repeat(32)),redeem(secret,"34".repeat(32))]);
+  assert.deepEqual(results.map(r=>r.status).sort(),[204,403]);
+  assert.equal((await redeem(secret,results[0].ok?"12".repeat(32):"34".repeat(32))).status,204);
+  const list=await (await api("",undefined,undefined,"GET")).json();
+  assert.equal(list[0].id,id);
+  assert.equal(JSON.stringify(list).includes(secret),false);
+  const next=await create();
+  assert.equal(registry.redeem(await fingerprint(next.secret),"89".repeat(32),next.expires),false);
+  assert.ok(expires>Date.now());
+});
+test("owner and guests never share cache entries and revocation is immediate",async()=>{
+  const {call,api,create,redeem,objects,conversions}=hosted();
+  const a=await create(), b=await create(), one="12".repeat(32), two="34".repeat(32);
+  const guest=(key,method="GET",path)=>call(method,{Authorization:"Bearer "+key},undefined,path);
+  assert.equal((await guest(one)).status,401);
+  await redeem(a.secret,one); await redeem(b.secret,two);
+  for(const who of [token,one,two]) {
+    assert.equal((await guest(who)).status,404);
+    assert.equal((await guest(who,"PUT")).status,200);
+    assert.equal((await guest(who)).status,200);
+  }
+  assert.equal(objects.size,3);
+  assert.equal(conversions(),3);
+  const v2="https://example.test/v2/";
+  assert.equal((await guest(one,"PUT",v2+"clip/"+key+"/0")).status,204);
+  assert.equal((await guest(one,"GET",v2+"pack/"+key+"/1")).status,200);
+  assert.equal((await guest(two,"GET",v2+"pack/"+key+"/1")).status,404);
+  assert.equal((await api("/"+a.id+"/revoke")).status,204);
+  assert.equal((await redeem(a.secret,one)).status,403);
+  assert.equal((await guest(one)).status,401);
+  assert.equal((await guest(two)).status,200);
+  assert.equal((await guest(token)).status,200);
+});
+test("limits apply to conversion attempts, storage and requests independently",async()=>{
+  const {call,create,redeem,registry,conversions}=hosted();
+  const a=await create(), guest="12".repeat(32), hash=await fingerprint(guest);
+  await redeem(a.secret,guest);
+  registry.reserve(hash,"conversions",limits.conversions);
+  const headers={Authorization:"Bearer "+guest};
+  assert.equal((await call("PUT",headers)).status,429);
+  assert.equal(conversions(),0);
+  registry.reserve(hash,"requests",limits.requests-1);
+  assert.equal((await call("GET",headers)).status,429);
+  assert.equal((await call("GET")).status,404);
+  const day=86400000;
+  for(let i=0;i<8;i++) {
+    assert.equal(registry.reserve(hash,"dailyBytes",limits.dailyBytes,Date.now()+i*day).status,200);
+    assert.equal(registry.reserve(hash,"dailyBytes",1,Date.now()+i*day).status,429);
+  }
+  assert.equal(registry.reserve(hash,"dailyBytes",1,Date.now()+8*day).status,429);
+  assert.equal(registry.reserve(hash,"dailyBytes",1,Date.now()+31*day).status,200);
+});
 test("requires a configured secret and matching credential before touching storage", async () => {
   const {call,env} = fixture();
   env.PACKS = null;

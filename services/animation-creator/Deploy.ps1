@@ -2,12 +2,15 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][string]$AccountEmail,
-    [switch]$FirstDeployment
+    [switch]$FirstDeployment,
+    [switch]$EnableInvites,
+    [switch]$WorkerOnly
 )
 $ErrorActionPreference = 'Stop'
 $private = Join-Path $HOME 'AppData\Local\MuseGadget\AnimationSync'
 $secrets = Join-Path $private 'worker.json'
 $hostFile = Join-Path $private 'host.txt'
+if ($FirstDeployment -and $WorkerOnly) { throw 'First deployment needs the converter.' }
 Push-Location $PSScriptRoot
 try {
     $wrangler = '.\node_modules\.bin\wrangler.cmd'
@@ -41,8 +44,33 @@ try {
             ($config.PSObject.Properties.Name -join ',') -cne 'DEVICE_KEY') {
             throw 'Unexpected credential file.'
         }
-        $output = & $wrangler deploy --secrets-file $secrets 2>&1 | Out-String
-        if ($LASTEXITCODE -or $output -notmatch 'https://(muse-avatar-sync\.[a-z0-9-]+\.workers\.dev)\b') {
+        $deployArgs = @('deploy','--secrets-file',$secrets)
+        if ($WorkerOnly) { $deployArgs += @('--containers-rollout','none') }
+        if ($EnableInvites) {
+            if (!(Get-Acl -LiteralPath $private).AreAccessRulesProtected) { throw 'Protect the service directory before enabling invitations.' }
+            $adminFile = Join-Path $private 'invites.local.json'
+            if (!(Test-Path -LiteralPath $adminFile)) {
+                $admin = [Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(32)).ToLowerInvariant()
+                @{ADMIN_KEY=$admin} | ConvertTo-Json | Set-Content -LiteralPath $adminFile -Encoding utf8
+            }
+            $adminConfig = Get-Content -LiteralPath $adminFile -Raw | ConvertFrom-Json
+            if ($adminConfig.ADMIN_KEY -cnotmatch '^[a-f0-9]{64}$' -or $adminConfig.ADMIN_KEY -eq $config.DEVICE_KEY) {
+                throw 'Invalid invitation admin key.'
+            }
+            $combined = Join-Path $private ((New-Guid).ToString() + '.local.json')
+            $deployArgs[2] = $combined
+        }
+        try {
+            if ($EnableInvites) {
+                @{DEVICE_KEY=$config.DEVICE_KEY;ADMIN_KEY=$adminConfig.ADMIN_KEY} |
+                    ConvertTo-Json | Set-Content -LiteralPath $combined -Encoding utf8
+            }
+            $output = & $wrangler @deployArgs 2>&1 | Out-String
+            $code = $LASTEXITCODE
+        } finally {
+            if ($EnableInvites -and (Test-Path -LiteralPath $combined)) { Remove-Item -LiteralPath $combined }
+        }
+        if ($code -or $output -notmatch 'https://(muse-avatar-sync\.[a-z0-9-]+\.workers\.dev)\b') {
             throw 'Deployment or workers.dev URL detection failed. Check Wrangler diagnostics locally.'
         }
         $domain = $Matches[1]

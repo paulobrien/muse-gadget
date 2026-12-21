@@ -64,6 +64,34 @@ For a **new** installation only, add `-FirstDeployment` to the last line. This c
 
 For the board, follow the [experimental build and flashing steps](../../docs/windows.md#live-voice-and-avatar-profiles), select My Muse, then run `.\.venv\Scripts\python.exe animation_sync.py setup` from the repo root. Check the first sync while the display is awake.
 
+## Hosting for invited friends
+
+Invitations are optional. For an existing deployment, use PowerShell 7 in this directory. The command below adds the invitation registry and a separate administrative secret while leaving the existing converter image in place. On a new deployment use `-FirstDeployment -EnableInvites` instead of `-WorkerOnly`.
+
+```powershell
+$email = Read-Host 'Cloudflare login email'
+.\Deploy.ps1 -AccountEmail $email -EnableInvites -WorkerOnly
+python invites.py check
+python invites.py create
+python invites.py list
+```
+
+**Create** opens a local window. Reveal and copy the code for one friend, share it privately and keep its ID for revocation. Closing the window discards the code. Never send your device key, administrative key, Muse SDK token or a device backup. The recipient should use [Use an invitation](../../flasher/README.md#optional-automatic-outfit-updates) on their own paired device. The host address is visible to invitees. It is absent from the distributed installer.
+
+**List** shows invitation IDs, activation state and today's usage. Run `python invites.py revoke ID` with the 20-character ID to block future requests from that device or cancel an unused code. **Check** creates a temporary invitation, tests redemption, duplicate redemption with the same key, rejection of a different key, an empty guest pack lookup and revocation. It also tests the owner's access. It does not upload artwork or invoke the converter.
+
+Unused codes expire in seven days. The new credential remains valid until revoked. Each credential has its own R2 prefix under the existing 30-day lifecycle. Revocation leaves cached files to expire. The registry retains invitation and key hashes and timestamps for administration. Usage counters older than 31 UTC days are pruned when the next daily counter opens. No Muse login or recording enters this flow. An operator with R2 access can see the converted artwork.
+
+Each invited key can make 240 service requests and 24 conversion attempts per UTC day. The service reserves up to 8 MiB of cache writes per day and 64 MiB over the current and previous 30 UTC days. Retries and failed operations can consume allowances. HTTP 429 indicates a limit. These are per-credential allowances, not an account spending cap. The owner keeps the original cache, credentials and existing behaviour. The administrative secret stays in `invites.local.json` in the protected Windows service directory and in Cloudflare secrets. Keep it separate from the device key.
+
+Test the bundled Worker with synthetic credentials, SQLite and R2 locally using Node 24 after `npm ci`.
+
+```powershell
+npm test
+.\node_modules\.bin\wrangler.cmd deploy --dry-run --containers-rollout none --outdir .wrangler/invite-test
+node tests/runtime.mjs
+```
+
 ## Data flow and cost controls
 
 1. The board checks the pack against the source hash and pairing binding. A complete match avoids the Worker. On a miss, the board requests `GET /v2/pack/<source>/<mask>` over HTTPS with a separate Bearer credential. The mask is the decimal sum of the available clip bits. The Worker checks authentication before reading R2.

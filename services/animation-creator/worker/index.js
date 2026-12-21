@@ -1,5 +1,19 @@
 import { Container, getContainer } from "@cloudflare/containers";
 import { handle } from "./service.js";
+import { DurableObject } from "cloudflare:workers";
+import { Registry } from "./access.js";
+
+export class InviteRegistry extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env);
+    this.registry=new Registry(ctx.storage);
+  }
+  issue(hash) { return this.registry.issue(hash); }
+  redeem(invite, device) { return this.registry.redeem(invite,device); }
+  revoke(id) { return this.registry.revoke(id); }
+  list() { return this.registry.list(); }
+  reserve(device,action,amount) { return this.registry.reserve(device,action,amount); }
+}
 
 export class Converter extends Container {
   defaultPort = 8080;
