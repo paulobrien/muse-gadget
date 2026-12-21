@@ -60,7 +60,8 @@ def check():
         assert all(url.startswith(URL) for url in requests)
         if HOSTED or not PREVIEW:
             for path in ["README.md", ".git/config", "manifest.json"]:
-                assert page.request.get(URL + path).status == 404
+                response = page.request.get(URL + path)
+                assert response.status == 404, (path, response.status)
         # Simulate only inside this isolated page. Never connect to a real port.
         bundle = (SITE / "installer.js").read_text(encoding="utf-8")
         simulated = (HERE / "tests/simulated-port.js").read_text(encoding="utf-8")
@@ -78,6 +79,9 @@ def check():
         assert not page.evaluate("window.writes")
         assert page.locator("#write").is_disabled()
         page.evaluate("window.badBoot = true")
+        if not HOSTED:
+            # Simulate an edge timeout before a successful download.
+            page.route(URL + "*.bin", lambda route: route.fulfill(status=522), times=1)
         page.locator("#confirm").check()
         page.locator("#write").click()
         page.locator("#retry").wait_for(timeout=45000)

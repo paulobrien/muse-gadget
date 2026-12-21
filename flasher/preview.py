@@ -93,11 +93,18 @@ def check(site, manifest):
 
 
 def verify(site, base):
+    def get(route):
+        request = Request(base + route, headers={
+            "Accept-Encoding": "identity",
+            "User-Agent": "Muse-Gadget-Preview-Check/1.0 (+https://github.com/paulobrien/muse-gadget)",
+        })
+        return urlopen(request, timeout=45)
+
     for path in sorted(site.iterdir()):
         if path.name == "_headers":
             continue
         route = "" if path.name == "index.html" else path.name
-        with urlopen(Request(base + route, headers={"Accept-Encoding": "identity"}), timeout=45) as response:
+        with get(route) as response:
             if response.read() != path.read_bytes():
                 raise SystemExit("Hosted file differs: " + path.name)
             headers = response.headers
@@ -108,7 +115,7 @@ def verify(site, base):
                 raise SystemExit("Wrong content security policy on " + path.name)
     for path in [".git/config", "worker.json", "manifest.json", ".stage/manifest.json", "_headers"]:
         try:
-            with urlopen(base + path, timeout=20):
+            with get(path):
                 raise SystemExit("Unexpected route: " + path)
         except HTTPError as error:
             if error.code != 404:

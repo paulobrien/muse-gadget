@@ -148,13 +148,23 @@ $('cancel').onclick = $('exit').onclick = () => {
   if (controller) return controller.abort()
   run(async () => { await close(true); port = null; show(0) })
 }
+// Only retry static reads before verification. Never replay a USB operation.
+async function fetchImage(path) {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    if (attempt) await new Promise(resolve => setTimeout(resolve, attempt * 1000))
+    try {
+      const response = await fetch(path, { cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(45000) })
+      if (response.ok) return new Uint8Array(await response.arrayBuffer())
+      if (response.status < 500) break
+    } catch (error) {
+      if (!(error instanceof TypeError) && error.name !== 'TimeoutError') throw error
+    }
+  }
+  throw new Stop('Firmware download failed. Nothing was written. Keep your backup, reconnect and try again.')
+}
 $('write').onclick = () => run(async () => {
   progress('Checking firmware and board…')
-  await board.install(manifest, async path => {
-    const response = await fetch(path, { cache: 'no-store', redirect: 'error' })
-    if (!response.ok) throw new Stop('Could not read local firmware. Rebuild and reload.')
-    return new Uint8Array(await response.arrayBuffer())
-  }, $('confirm').checked && (appOnly ? 'app-only' : true),
+  await board.install(manifest, fetchImage, $('confirm').checked && (appOnly ? 'app-only' : true),
   f => progress(f === 1 ? 'Checking written data…' : 'Writing firmware…', f),
   stage => progress('Checking ' + stage + ' before restart…'))
   $('preserved').hidden = !appOnly
