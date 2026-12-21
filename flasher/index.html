@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Muse · Gadget installer</title>
+<link rel="stylesheet" href="style.css">
+<script src="installer.js" type="module"></script>
+</head>
+<body>
+<header>
+  <div class="brand"><svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="11" fill="#6642df"/><path d="M7 22V14M12.5 25V10M18 21v-6M23.5 26V11M29 22v-8" stroke="white" stroke-linecap="round" stroke-width="3.6"/></svg>Muse <span>Gadget installer</span></div>
+  <a href="https://github.com/paulobrien/muse-gadget" target="_blank" rel="noreferrer"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m8 6-6 6 6 6m8-12 6 6-6 6M14 3l-4 18"/></svg>View source</a>
+</header>
+<main>
+  <aside>
+    <span class="tag"><i></i> Community firmware</span>
+    <img src="device.svg" alt="Illustration of the rectangular Waveshare AMOLED board with two right-side buttons">
+    <div class="spec"><strong>Waveshare S3-18</strong><span>368 × 448 AMOLED &nbsp; · &nbsp; 16 MiB flash</span></div>
+  </aside>
+  <section>
+    <ol aria-label="Installation steps"><li>Board</li><li>Backup</li><li>Install</li><li>Pair</li></ol>
+    <div id="screen" aria-live="polite">
+      <div data-step="0">
+        <h1>Choose your board</h1>
+        <p>Check the model printed on the PCB. Several Waveshare boards share the same USB ID.</p>
+        <div class="options" role="group" aria-label="Board models">
+          <div class="model" aria-label="Selected board"><i></i><span>AMOLED 1.8″ V2<small>ESP32-S3 · 16 MiB</small></span><b>✓</b></div>
+          <button class="model" disabled><i></i><span>AMOLED 1.75″<small>ESP32-S3 · 16 MiB</small></span><em>In testing</em></button>
+          <button class="model" disabled><i></i><span>AMOLED 1.75C<small>ESP32-S3 · 32 MiB</small></span><em>In testing</em></button>
+        </div>
+        <label><input id="revision" type="checkbox">My board is the rectangular 1.8″ V2.</label>
+        <button id="connect" class="primary" disabled>Connect via USB <span>→</span></button>
+        <small class="hint">Connecting restarts your gadget. No flash writes yet.</small>
+      </div>
+      <div data-step="1" hidden>
+        <h1>Back up your gadget</h1>
+        <p>Save all 16 MiB to a new file on this computer. Keep it private. It can contain Wi-Fi credentials, device keys and recordings.</p>
+        <div class="info">ESP32-S3 detected · 16 MiB flash<br>Keep USB connected until verification finishes.</div>
+        <button id="save" class="primary">Save backup <span>↓</span></button>
+        <button id="cancel" class="secondary">Cancel and restart gadget</button>
+      </div>
+      <div data-step="2" hidden>
+        <h1>Install firmware</h1>
+        <p id="layout"></p>
+        <div class="info">Wi-Fi conversation · S3-18 V2<br><span id="build"></span>
+          <details><summary>Verified backup · SHA-256</summary><code id="hash"></code></details>
+        </div>
+        <p>This replaces the bootloader, partition table and first application, and resets the active slot. Personal data may become inaccessible.</p>
+        <label><input type="checkbox" id="confirm">I have my backup and want to replace the firmware.</label>
+        <button id="write" class="primary" disabled>Install on this board <span>→</span></button>
+        <button id="exit" class="secondary">Cancel and restart gadget</button>
+      </div>
+      <div data-step="3" hidden>
+        <h1 id="result">Flash verified</h1>
+        <p id="reset"></p>
+        <button id="retry" class="primary" hidden>Check boot again</button>
+        <div id="setup" hidden>
+        <p>Already paired? Check that Muse reconnects. For first setup, get your <a target="_blank" rel="noreferrer" href="https://gadgets.muse.ai/">SDK token</a> and send it directly to the gadget over USB.</p>
+        <label for="token">SDK token</label>
+        <input id="token" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your token here">
+        <button id="send" class="primary">Send to gadget</button>
+        <p id="pair">In Muse, allow community devices, add a gadget, then follow the pairing and Wi-Fi prompts.</p>
+        </div>
+        <button class="secondary" id="done">Finish</button>
+      </div>
+    </div>
+    <div hidden id="activity"><div><span id="status"></span><span id="pct"></span></div><progress max="1"></progress></div>
+    <p role="alert" hidden id="error"></p>
+    <noscript>Enable JavaScript in desktop Chrome or Edge to connect over USB.</noscript>
+  </section>
+</main>
+<footer><span id="version">Local test build</span><a href="notices.txt" target="_blank" rel="noreferrer">Licences</a><details><summary>USB help</summary><p>Use a data cable and close serial monitors. Hold BOOT while reconnecting USB, then release it and select the gadget port. If a write fails, return to BOOT mode and use the <a target="_blank" rel="noreferrer" href="https://github.com/paulobrien/muse-gadget/blob/main/docs/windows.md">USB recovery guide</a>. Keep the original backup.</p></details></footer>
+</body>
+</html>

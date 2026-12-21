@@ -1,0 +1,61 @@
+// Playwright appends this only to its intercepted script in the test page.
+// Keep Espressif's actual image handling, compression, progress and checksums.
+const flash = new Uint8Array(16 * 1024 * 1024).fill(255)
+let sink, destination, blocks, saved = new Blob()
+const serialPort = {
+  getInfo: () => ({ usbVendorId: 0x303a, usbProductId: 0x1001 }),
+  setSignals: async () => {},
+  async open() {
+    this.readable = new ReadableStream({start(controller) { sink = controller }})
+    this.writable = new WritableStream({write(bytes) {
+      const command = new TextDecoder().decode(bytes)
+      if (command.includes('>version')) {
+        const version = window.badBoot ? 'old' : manifest_default.version
+        sink.enqueue(new TextEncoder().encode('@version ' + version + '\n'))
+        return
+      }
+      if (!command.includes('>sdk_token=')) throw Error('bad command')
+      sink.enqueue(new TextEncoder().encode('@sdk_token ok\n'))
+    }})
+  },
+  async close() { this.readable = this.writable = null }
+}
+navigator.serial.requestPort = async () => serialPort
+window.showSaveFilePicker = async () => ({
+  getFile: async () => saved,
+  createWritable: async () => ({
+    write: async data => { saved = new Blob([data]) },
+    close: async () => {}
+  })
+})
+window.writes = []
+Object.assign(ESPLoader.prototype, {
+  async detectChip() {
+    this.chip = {
+      CHIP_NAME: 'ESP32-S3', readMac: () => 'simulator', postConnect: () => {},
+      BOOTLOADER_FLASH_OFFSET: 0
+    }
+  },
+  getSecurityInfo: () => ({ chipId:9, flashCryptCnt:0,
+    parsedFlags:{ SECURE_BOOT_EN:false, SECURE_DOWNLOAD_ENABLE:false } }),
+  async runStub() {
+    const stub = await getStubJsonByChipName('ESP32-S3', 2)
+    if (!stub?.decodedText?.length) throw Error('Missing stub')
+    this.IS_STUB = true
+  },
+  readFlashId: () => 0x1840ef,
+  readFlash: (offset, size) => flash.slice(offset, offset + size),
+  flashMd5sum: (offset, size) => bytesToHex(md5(flash.subarray(offset, offset + size))),
+  flashDeflBegin(size, compressed, offset) {
+    destination = offset
+    blocks = []
+    window.writes.push(offset)
+    return Math.ceil(compressed / this.FLASH_WRITE_SIZE)
+  },
+  flashDeflBlock(block) { blocks.push(block.slice()) },
+  async flashDeflFinish() {
+    const stream = new Blob(blocks).stream().pipeThrough(new DecompressionStream('deflate'))
+    flash.set(new Uint8Array(await new Response(stream).arrayBuffer()), destination)
+  },
+  after: async () => {}
+})

@@ -8,6 +8,7 @@ The Waveshare ESP32-S3-Touch-AMOLED-1.8 is the default. The [1.75 and 1.75C buil
 | --- | --- |
 | [Backlog](BACKLOG.md) | Hardware validation, power measurements and upstream work |
 | [Board profiles](docs/boards.md) | Choose, build and check the correct Wi-Fi test package |
+| [Local Chrome and Edge installer](flasher/README.md) | S3-18 V2 preview with private backup, USB installation, boot check and pairing |
 | [Voice Notes](docs/voice-notes.md) | Record offline, review, send to a separate Muse chat and manage the local copy |
 | [sdk/](sdk) | Pinned [Waveshare SDK branch](https://github.com/paulobrien/muse-gadget-sdk/tree/waveshare-s3-18) with the [official SDK](https://github.com/facebookincubator/muse-gadget-sdk) history |
 | [config/](config) | Device configuration example and the tested ESP-IDF dependency lock |

@@ -2,9 +2,11 @@
 
 ## Chrome and Edge
 
+The [local community installer](../flasher/README.md) builds a loopback preview from the pinned S3-18 Wi-Fi firmware. It uses a pinned esptool-js dependency for backup and flashing, and the SDK's version and token helpers. The S3-18 V2 flow has been simulated in Chrome. Hardware testing and public distribution are pending.
+
 On 19 December 2026, the [live board list](https://meta.github.io/muse-gadget-sdk/boards.json) omitted the S3-18. The [ESP32 workflow](https://github.com/meta/muse-gadget-sdk/blob/8dc5508a/.github/workflows/esp32.yml) already builds `muse-waveshare-s3-18`. The [site job](https://github.com/meta/muse-gadget-sdk/tree/8dc5508a/web-flasher#adding-a-board) packages only boards in its catalogue.
 
-For an upstream contribution, use the stock profile and add this entry to `web-flasher/boards.json`.
+The upstream [board catalogue proposal](https://github.com/meta/muse-gadget-sdk/pull/890) uses the stock profile and this entry in `web-flasher/boards.json`.
 
 ```json
 {

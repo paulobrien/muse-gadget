@@ -28,6 +28,8 @@ The daily target is the Waveshare S3-18 using Wi-Fi. The two round targets are d
 
 ## Community installer and releases
 
+- [x] Build a [loopback installer preview](flasher/README.md) for S3-18 V2 with a verified local backup, firmware checks, boot confirmation and USB token setup. Test the flow with simulated hardware in Chrome.
+- [ ] Test the browser installer on a spare S3-18 V2, verify the backup against an independent dump and confirm pairing survives reinstall. Validate each round board separately before enabling it.
 - [ ] Choose a community name and domain. Make the distinction from the official Muse project clear and review redistribution licences, artwork and third-party notices before publication.
 - [ ] Build a GitHub Actions matrix from pinned sources and dependencies. Run host checks, verify model, partition layout, image size and clean assets, then publish immutable versioned images, manifests, checksums and release notes after review.
 - [ ] Host an HTTPS Chrome and Edge Web Serial installer on our infrastructure. Use illustrated board selection and explicit revision confirmation. Never choose a model from the shared USB ID. Check chip and flash capacity before offering a write.

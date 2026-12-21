@@ -1,0 +1,156 @@
+import { ESPLoader, Transport } from 'esptool-js'
+import { isSdkToken, sendSdkToken } from '../sdk/web-flasher/sdk-token.js'
+import { readGadgetVersion } from '../sdk/web-flasher/version-read.js'
+import manifest from './.stage/manifest.json'
+import { session, Stop } from './installer.js'
+
+const $ = id => document.getElementById(id)
+const supported = window.isSecureContext && navigator.serial && window.showSaveFilePicker
+let board, port, loader, controller, busy = false, lost = false
+const silent = { clean() {}, write() {}, writeLine() {} }
+$('version').textContent = 'Local test build · ' + manifest.version
+$('build').textContent = manifest.version
+
+function show(step) {
+  document.querySelectorAll('[data-step]').forEach(el => { el.hidden = Number(el.dataset.step) !== step })
+  document.querySelectorAll('li').forEach((el, i) => {
+    if (step === i) el.setAttribute('aria-current', 'step')
+    else el.removeAttribute('aria-current')
+    el.classList.toggle('past', i < step)
+  })
+  $('error').hidden = true
+  $('confirm').checked = false
+  $('token').value = ''
+}
+function warn(message) {
+  $('error').textContent = message
+  $('error').hidden = false
+}
+function buttons() {
+  for (const id of ['save','send','done','exit','revision','confirm','token','retry']) $(id).disabled = busy
+  $('cancel').disabled = busy && !controller
+  $('connect').disabled = busy || !supported || !$('revision').checked
+  $('write').disabled = busy || !$('confirm').checked || board?.state !== 'saved'
+}
+function progress(text, fraction) {
+  $('activity').hidden = false
+  $('status').textContent = text
+  $('pct').textContent = fraction == null ? '' : Math.floor(fraction * 100) + '%'
+  const bar = document.querySelector('progress')
+  if (fraction == null) bar.removeAttribute('value')
+  else bar.value = fraction
+}
+async function close(reset) {
+  let restarted = false
+  if (loader && reset && !lost && loader.chip) {
+    try { await loader.after(); restarted = true } catch {}
+  }
+  if (loader) await loader.transport.disconnect().catch(() => {})
+  loader = board = null
+  return restarted
+}
+async function run(task) {
+  if (busy) return
+  busy = true
+  buttons()
+  $('error').hidden = true
+  try {
+    await task()
+    if (lost && board) throw new Stop('USB disconnected. Reconnect the gadget and start again.')
+  } catch (e) {
+    const writing = board?.state === 'writing'
+    const cancelled = ['NotFoundError','AbortError'].includes(e.name) && !lost && !writing
+    await close(!writing)
+    port = null
+    show(0)
+    if (!cancelled) warn(writing ? 'Installation interrupted. Keep your backup. Reconnect in BOOT mode and follow USB help below.' :
+      e instanceof Stop ? e.message : 'Could not finish the USB operation. Check your cable, close other serial apps and try again.')
+  } finally {
+    controller = null
+    busy = false
+    $('activity').hidden = true
+    buttons()
+  }
+}
+$('revision').onchange = $('confirm').onchange = buttons
+$('connect').onclick = () => run(async () => {
+  lost = false
+  port = await navigator.serial.requestPort()
+  progress('Checking chip and flash…')
+  loader = new ESPLoader({ transport: new Transport(port), baudrate: 115200, terminal: silent })
+  board = session(loader)
+  await board.inspect()
+  show(1)
+})
+$('save').onclick = () => run(async () => {
+  const handle = await window.showSaveFilePicker({
+    suggestedName: 'private-s3-18-' + Date.now() + '.bin',
+    types: [{ description: 'Private flash backup', accept: { 'application/octet-stream': ['.bin'] } }]
+  })
+  controller = new AbortController()
+  buttons()
+  progress('Reading flash…', 0)
+  const { hash, matched } = await board.backup(handle, fraction =>
+    progress(fraction === 1 ? 'Verifying backup…' : 'Reading flash…', fraction), controller.signal)
+  $('hash').textContent = hash
+  $('layout').textContent = matched ?
+    'The partition table matches. This installer leaves the settings partition untouched. Check your pairing after restart.' :
+    'The existing layout differs. Treat this as a first install. You may need to pair again.'
+  show(2)
+})
+$('cancel').onclick = $('exit').onclick = () => {
+  if (controller) return controller.abort()
+  run(async () => { await close(true); port = null; show(0) })
+}
+$('write').onclick = () => run(async () => {
+  progress('Checking firmware and board…')
+  await board.install(manifest, async path => {
+    const response = await fetch(path, { cache: 'no-store', redirect: 'error' })
+    if (!response.ok) throw new Stop('Could not read local firmware. Rebuild and reload.')
+    return new Uint8Array(await response.arrayBuffer())
+  }, $('confirm').checked, f => progress(f === 1 ? 'Checking written data…' : 'Writing firmware…', f))
+  await close(true)
+  await checkBoot()
+})
+async function checkBoot() {
+  progress('Checking the running version…')
+  const result = await readGadgetVersion(port).catch(() => null)
+  const booted = result?.version === manifest.version
+  $('result').textContent = booted ? 'Your gadget is ready' : 'Flash verified'
+  $('reset').textContent = booted ? 'The gadget started firmware ' + manifest.version + '.' :
+    'The written data matches, but the running version is unconfirmed. Reconnect the same gadget and check again before pairing.'
+  $('retry').hidden = booted
+  $('setup').hidden = !booted
+  show(3)
+}
+$('retry').onclick = () => run(async () => {
+  try { port = await navigator.serial.requestPort() } catch { return }
+  await checkBoot()
+})
+$('send').onclick = async () => {
+  const token = $('token').value.trim()
+  $('token').value = ''
+  if (!isSdkToken(token)) return warn('Check the format of your SDK token.')
+  await run(async () => {
+    progress('Waiting for the gadget…')
+    try {
+      await sendSdkToken(port, token)
+      $('pair').textContent = 'Token saved. Allow community devices in Muse, add your gadget and follow the Wi-Fi prompts.'
+    } catch {
+      warn('No confirmation. Check the gadget has started and is still connected to this port, then enter the token again.')
+    }
+  })
+}
+$('done').onclick = () => location.reload()
+navigator.serial?.addEventListener('disconnect', event => {
+  if (event.target !== port || !board) return
+  lost = true
+  controller?.abort()
+  if (!busy) run(async () => { throw new Stop('USB disconnected. Reconnect the gadget and start again.') })
+})
+window.addEventListener('beforeunload', event => {
+  if (busy || board) { event.preventDefault(); event.returnValue = true }
+})
+show(0)
+buttons()
+if (!supported) warn('Use desktop Chrome or Edge on localhost or HTTPS for Web Serial and local backup access.')
