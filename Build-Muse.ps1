@@ -3,6 +3,7 @@
 param(
     [switch]$LiveVoice,
     [switch]$Experimental,
+    [switch]$PublicPreview,
     [switch]$Hybrid,
     [switch]$MeasureEcho,
     [ValidateRange(1,10)][int]$AecDelayChunks,
@@ -66,6 +67,15 @@ if ($LiveVoice -or $Experimental) {
         }
         if ($MeasureEcho -or $AecDelayChunks) { $log = Join-Path $PSScriptRoot "build-$profile.log" }
     }
+}
+if ($PublicPreview) {
+    if (!$Experimental -or $Board -ne 's3-18' -or $Hybrid -or $MeasureEcho -or $AecDelayChunks -or $LiveVoice) {
+        throw 'Use -PublicPreview with only -Board s3-18 -Experimental.'
+    }
+    # IDF remaps __FILE__ under the source root, including generated dependencies.
+    # Keep this separate from the local build used for identical-app reinstalls.
+    $build = "$PSScriptRoot/sdk/esp32/build-pub".Replace('\','/')
+    $log = Join-Path $PSScriptRoot 'build-public.log'
 }
 if (Test-Path "$build/sdkconfig") {
     if ((Get-Content "$build/sdkconfig") -notcontains $model) { throw "Build directory belongs to a different board: $build" }

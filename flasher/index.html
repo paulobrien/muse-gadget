@@ -25,6 +25,7 @@
       <div data-step="0">
         <h1>Choose your board</h1>
         <p>Check the model printed on the PCB. Several Waveshare boards share the same USB ID.</p>
+        <p id="preview" class="info" hidden><strong>Community preview</strong> · Development-signed firmware for a spare board. A fresh install can replace existing data. Use desktop Chrome or Edge, a USB data cable and your own <a href="https://gadgets.muse.ai/" target="_blank" rel="noreferrer">Muse SDK token</a>.</p>
         <div class="options" role="group" aria-label="Board models">
           <div class="model" aria-label="Selected board"><i></i><span>AMOLED 1.8″ V2<small>ESP32-S3 · 16 MiB</small></span><b>✓</b></div>
           <button class="model" disabled><i></i><span>AMOLED 1.75″<small>ESP32-S3 · 16 MiB</small></span><em>In testing</em></button>
@@ -85,7 +86,7 @@
         </div>
         <div id="own" hidden>
           <label for="hostname">Worker URL</label>
-          <input id="hostname" type="url" spellcheck="false" autocomplete="off" placeholder="https://muse-avatar-sync.example.workers.dev">
+          <input id="hostname" type="url" spellcheck="false" autocomplete="off" placeholder="Paste the HTTPS URL from host.txt">
           <label for="serviceKey">Device key</label>
           <input id="serviceKey" type="password" autocomplete="off" spellcheck="false" placeholder="64 hexadecimal characters">
           <small class="hint">Use DEVICE_KEY from worker.json. Keep your Muse token separate.</small>
@@ -107,6 +108,6 @@
     <noscript>Enable JavaScript in desktop Chrome or Edge to connect over USB.</noscript>
   </section>
 </main>
-<footer><span id="version">Local test build</span><a href="notices.txt" target="_blank" rel="noreferrer">Licences</a><details><summary>USB help</summary><p>Use a data cable and close serial monitors. Hold BOOT while reconnecting USB, then release it and select the gadget port. If a write fails, return to BOOT mode and use the <a target="_blank" rel="noreferrer" href="https://github.com/paulobrien/muse-gadget/blob/main/docs/windows.md">USB recovery guide</a>. Keep the original backup.</p></details></footer>
+<footer><span id="version">Community firmware</span><a href="notices.txt" target="_blank" rel="noreferrer">Licences</a><details><summary>USB help</summary><p>Use a data cable and close serial monitors. Hold BOOT while reconnecting USB, then release it and select the gadget port. If a write fails, return to BOOT mode and use the <a target="_blank" rel="noreferrer" href="https://github.com/paulobrien/muse-gadget/blob/main/docs/windows.md">USB recovery guide</a>. Keep the original backup.</p></details></footer>
 </body>
 </html>

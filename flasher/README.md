@@ -1,8 +1,12 @@
 # Muse community USB installer
 
-This local preview installs the Wi-Fi conversation build on a **Waveshare ESP32-S3-Touch-AMOLED-1.8 V2** with 16 MiB flash. The two round models are listed for identification only. Their buttons and wiring differ. Confirm the PCB marking yourself. The shared USB identifier and flash size cannot identify this model.
+[Open the community installer](https://muse-gadget-flasher.pages.dev/) in desktop Chrome or Edge with a USB data cable. Close serial monitors, then follow [Install](#install). No local build is required.
 
-## Run on Windows
+Use a spare **Waveshare ESP32-S3-Touch-AMOLED-1.8 V2** with 16 MiB flash. Check the PCB marking yourself. The two round models have different buttons and wiring and are disabled. The shared USB identifier and flash size cannot identify the model.
+
+This is a development-signed Wi-Fi preview. A fresh install can replace existing data and still needs validation on factory hardware. Keep the backup private. The hosted image is rebuilt separately and cannot replace a different local build in identical-app mode.
+
+## Run locally on Windows
 
 Use desktop Chrome or Edge and a USB data cable. Close other serial tools. The [Windows build guide](../docs/windows.md) covers the local Python environment and ESP-IDF. Use Node 24 for the browser build.
 
@@ -42,7 +46,7 @@ If a preservation check stops, record which step failed (settings, saved note or
 
 ## Optional automatic outfit updates
 
-Finish pairing first. Choose **Paired? Set up avatar updates** after installation or open [avatar setup](http://127.0.0.1:8765/#avatars) directly later. The setup screen talks to running firmware over USB and never invokes the flash loader. Choose **Finish** on the installer to leave the current settings alone.
+Finish pairing first. Choose **Paired? Set up avatar updates** after installation or open [hosted avatar setup](https://muse-gadget-flasher.pages.dev/#avatars) or [local setup](http://127.0.0.1:8765/#avatars) later. The setup screen talks to running firmware over USB and never invokes the flash loader. Choose **Finish** on the installer to leave the current settings alone.
 
 | Option | What to do |
 | --- | --- |
@@ -58,11 +62,36 @@ For a read-only diagnostic, open [Check USB](http://127.0.0.1:8765/#verify) in a
 
 ## What the preview checks
 
-- The preparation script uses the pinned, clean SDK and [existing package checks](../package_firmware.py) for the local `b18exp` build. It bundles the pinned Espressif library and SDK console helpers locally. Only allowlisted static files are served on loopback.
+- The preparation script uses the pinned, clean SDK and [existing package checks](../package_firmware.py) for both builds. It bundles the pinned Espressif library and SDK console helpers locally. Only allowlisted static files are published.
 - The browser checks the chip, flash capacity and protection flags. It refuses unknown security information and protected devices. A nonempty audio queue on a matching layout blocks a normal installation.
 - A full backup, device checksum, saved file SHA-256 and explicit consent are required for each session. The browser checks the flash contents and chip identity again before writing. Each firmware part is validated against its bundled SHA-256. These checks detect corruption. They cannot authenticate a compromised installer.
 - A normal install writes the application at `0x20000`, initial OTA data at `0x1d000`, partition table at `0x10000` and bootloader at `0x0`. Each region is checked through the loader. There is no whole-chip erase. This is a USB reinstall, with no inactive-slot update or rollback guarantee.
-- The token goes directly over USB. The main page can only fetch from its own origin. The separate invitation script can contact the redemption route on workers.dev. Preserve the response policies from `serve.py` when hosting. The installer uses no analytics, external scripts or persistent browser storage. The firmware uses the SDK development signing setup. Keep generated assets local until release signing, redistribution and hardware checks are complete.
+- The token goes directly over USB. The main page can only fetch from its own origin. The separate invitation script can contact the redemption route on workers.dev. The installer uses no analytics, external scripts or persistent browser storage. Both builds use the SDK development signing setup.
+
+## Publish the Pages preview
+
+Use the same prerequisites as the local build. The staged browser test loads files directly without a loopback server. The preview keeps its build under the SDK source root so IDF can remap compiler paths. Leave the local `b18exp` image and `flasher/dist` in place for identical-app tests.
+
+```powershell
+pwsh -NoProfile -File .\Build-Muse.ps1 -Board s3-18 -Experimental -PublicPreview
+.\.venv\Scripts\python.exe flasher/prepare.py --public
+$env:MUSE_TEST_PREVIEW = '1'
+npm --prefix flasher test
+Remove-Item Env:MUSE_TEST_PREVIEW
+python flasher/tests/browser.py --preview
+python flasher/tests/test_preview.py
+python flasher/preview.py
+```
+
+Stop if any check fails. Review the notices and use the pinned Wrangler installation from the [animation service](../services/animation-creator/README.md#deployment). Confirm the account and project before publishing. Upload only the checked site directory. The Pages `--force` flag selects Pages in the agent CLI.
+
+```powershell
+$wrangler = '.\services\animation-creator\node_modules\.bin\wrangler.cmd'
+& $wrangler whoami
+& $wrangler pages deploy flasher/.stage/preview/site --project-name muse-gadget-flasher --branch main --force
+python flasher/preview.py --verify
+python flasher/tests/browser.py --hosted
+```
 
 ## Tests
 
@@ -81,4 +110,4 @@ The updated read-only checks passed twice on the physical V2 using the installer
 
 The subsequent desktop Chrome Web Serial retest passed on the paired V2. The new backup's voice partition matched the original byte for byte. Chrome reinstalled the identical application, verified voice storage, settings and the whole flash checksum before restart, then confirmed the running version. An independent USB status check confirmed Wi-Fi, Muse pairing, unchanged audio and display settings and a running personal animation.
 
-Before public release, test the normal four-region install on a spare V2, including a factory install, a paired reinstall, interrupted recovery and restoration of a known backup. See the [release backlog](../BACKLOG.md#community-installer-and-releases).
+Before a stable release, test the normal four-region install on a spare V2, including a factory install, a paired reinstall, interrupted recovery and restoration of a known backup. See the [release backlog](../BACKLOG.md#community-installer-and-releases).

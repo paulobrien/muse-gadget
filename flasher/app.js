@@ -1,7 +1,7 @@
 import { ESPLoader, Transport } from 'esptool-js'
 import { isSdkToken, sendSdkToken } from '../sdk/web-flasher/sdk-token.js'
 import { readGadgetVersion } from '../sdk/web-flasher/version-read.js'
-import manifest from './.stage/manifest.json'
+import manifest from 'muse-manifest'
 import { session, Stop, BackupHeld, restartGadget } from './installer.js'
 import { avatarSetup } from './avatars.js'
 
@@ -13,7 +13,9 @@ let board, port, loader, controller, busy = false, lost = false
 let appOnly = false
 const normal = Object.fromEntries(['installTitle','scope','consent','write'].map(id => [id, $(id).textContent]))
 const silent = { clean() {}, write() {}, writeLine() {} }
-$('version').textContent = (reinstallOnly ? 'App-only test · ' : 'Local test build · ') + manifest.version
+const preview = manifest.channel === 'community-preview'
+$('version').textContent = (reinstallOnly ? 'App-only test · ' : preview ? 'Public preview · ' : 'Local test build · ') + manifest.version
+$('preview').hidden = !preview
 $('build').textContent = manifest.version
 if (readOnly) {
   $('version').textContent = 'Read-only USB check · ' + manifest.version

@@ -4,14 +4,26 @@ import hashlib
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
-URL = "http://127.0.0.1:8765/"
+HOSTED = "--hosted" in sys.argv
+PREVIEW = HOSTED or "--preview" in sys.argv
+URL = "https://muse-gadget-flasher.pages.dev/" if HOSTED else "http://127.0.0.1:8765/"
 HERE = Path(__file__).resolve().parents[1]
+SITE = HERE / ".stage/preview/site" if PREVIEW else HERE / "dist"
 
 
 def check():
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel="chrome", headless=True)
         page = browser.new_page()
+        if PREVIEW and not HOSTED:
+            def staged(route):
+                name = route.request.url[len(URL):] or "index.html"
+                file = SITE / name
+                if file.is_file() and file.parent == SITE:
+                    route.fulfill(path=file, **({"content_type": "text/javascript"} if file.suffix == ".js" else {}))
+                else:
+                    route.fulfill(status=404)
+            page.route(URL + "**", staged)
         errors = []
         requests = []
         page.on("pageerror", lambda error: errors.append(str(error)))
@@ -25,6 +37,11 @@ def check():
         """)
         page.goto(URL)
         page.wait_for_timeout(300)
+        if PREVIEW:
+            assert page.locator("#preview").is_visible()
+            assert "Public preview" in page.locator("#version").inner_text()
+        if HOSTED:
+            assert page.evaluate("window.isSecureContext && document.featurePolicy.allowsFeature('serial')")
         assert not errors, errors
         for width, height in ((1320, 850), (390, 844)):
             page.set_viewport_size(dict(width=width, height=height))
@@ -41,14 +58,17 @@ def check():
         assert page.locator("#write").is_hidden()
         assert not errors, errors
         assert all(url.startswith(URL) for url in requests)
-        assert page.request.get(URL + "README.md").status == 404
-        assert page.request.get(URL + ".git/config").status == 404
-        assert page.request.get(URL + "manifest.json").status == 404
+        if HOSTED or not PREVIEW:
+            for path in ["README.md", ".git/config", "manifest.json"]:
+                assert page.request.get(URL + path).status == 404
         # Simulate only inside this isolated page. Never connect to a real port.
-        bundle = (HERE / "dist/installer.js").read_text(encoding="utf-8")
+        bundle = (SITE / "installer.js").read_text(encoding="utf-8")
         simulated = (HERE / "tests/simulated-port.js").read_text(encoding="utf-8")
-        page.route(URL + "installer.js", lambda r: r.fulfill(
-            content_type="text/javascript", body=bundle + "\n" + simulated))
+        def simulated_loader(route):
+            if HOSTED:
+                assert route.fetch().body() == bundle.encode()
+            route.fulfill(content_type="text/javascript", body=bundle + "\n" + simulated)
+        page.route(URL + "installer.js", simulated_loader)
         page.reload()
         assert page.evaluate("window.checkSplitFrame()")
         page.locator("#revision").check()
@@ -60,7 +80,7 @@ def check():
         page.evaluate("window.badBoot = true")
         page.locator("#confirm").check()
         page.locator("#write").click()
-        page.locator("#retry").wait_for(timeout=15000)
+        page.locator("#retry").wait_for(timeout=45000)
         assert page.locator("#token").is_hidden()
         page.evaluate("window.badBoot = false")
         page.locator("#retry").click()
@@ -89,7 +109,7 @@ def check():
         assert page.locator("#write").is_disabled()
         page.locator("#confirm").check()
         page.locator("#write").click()
-        page.locator("#preserved").wait_for(timeout=15000)
+        page.locator("#preserved").wait_for(timeout=45000)
         assert page.evaluate("window.writes") == [0x20000]
         assert not errors, errors
         assert all(url.startswith(URL) for url in requests)

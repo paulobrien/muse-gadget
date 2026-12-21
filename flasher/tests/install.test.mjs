@@ -4,8 +4,9 @@ import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { session, loadImages, restartGadget } from '../installer.js'
 
-const manifest = JSON.parse(await readFile('.stage/manifest.json', 'utf8'))
-const file = async path => new Uint8Array(await readFile('dist/' + path))
+const preview = process.env.MUSE_TEST_PREVIEW === '1'
+const manifest = JSON.parse(await readFile(preview ? '.stage/preview/manifest.json' : '.stage/manifest.json', 'utf8'))
+const file = async path => new Uint8Array(await readFile((preview ? '.stage/preview/site/' : 'dist/') + path))
 const images = await loadImages(manifest, file)
 const hash = (bytes, type = 'md5') => createHash(type).update(bytes).digest('hex')
 const noop = () => {}

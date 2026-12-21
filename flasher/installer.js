@@ -29,7 +29,7 @@ function requireThat(ok, message) {
 
 export async function loadImages(manifest, fetchPart) {
   requireThat(manifest.board === 's3-18' && manifest.flash_mb === 16 &&
-    manifest.profile === 'wifi-conversation' && manifest.channel === 'local-test' &&
+    manifest.profile === 'wifi-conversation' && ['local-test','community-preview'].includes(manifest.channel) &&
     manifest.parts.length === 4 && manifest.parts[1].sha256 === tableHash,
     'This build does not match the supported S3-18 layout.')
   const images = []
