@@ -136,8 +136,9 @@ The experimental S3-18 profile includes phone setup. Use SDK revision `060d3298`
 
 1. Finish any call. On the gadget, turn on **Settings → Wi-Fi** and tap **Set up with phone**. This pauses the Muse connection.
 2. Scan the code with the phone camera. If needed, join the `Muse-` network using the temporary password printed under the code. Choose to stay connected even though the hotspot has no internet.
-3. If the setup page doesn't open automatically, visit [http://192.168.4.1](http://192.168.4.1/) while connected. Choose a 2.4 GHz network or **Other network** for a hidden name. Enter the network password and tap **Connect gadget**.
-4. Watch the gadget for the result. The setup hotspot closes as the gadget switches back to Wi-Fi. **Connected and saved** means the router accepted the connection and assigned an IP address. Check Muse shows **Online** separately. A bad password leaves the previous details intact. To retry, go back and start a fresh session.
+3. If the setup page doesn't open automatically, visit [http://192.168.4.1](http://192.168.4.1/) while connected. Choose a 2.4 GHz network or **Other network** for a hidden name. Enter the network password and tap **Send to gadget**.
+4. Check the network name on the gadget. If it matches, tap **Join network** on the gadget within 60 seconds. Use **Back** to reject it. Earlier builds with a **Connect gadget** button on the phone skip this confirmation.
+5. Watch the gadget for the result. The setup hotspot closes as the gadget switches back to Wi-Fi. **Connected and saved** means the router accepted the connection and assigned an IP address. Check Muse shows **Online** separately. A bad password leaves the previous details intact. To retry, go back and start a fresh session.
 
 The QR code contains only the temporary hotspot credentials. A single phone can connect. Anyone who can see the current code could join, so keep the screen private. The page uses local HTTP over a WPA2-protected hotspot. The gadget saves successful joins in the existing Wi-Fi store. No Cloudflare service, app or additional Muse token is involved. Back cancels setup. The hotspot expires three minutes after the code appears. Phone setup keeps the page open while you type, then gives you 30 seconds to read the result. The original touchscreen keyboard remains available.
 

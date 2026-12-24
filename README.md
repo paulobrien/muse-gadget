@@ -1,6 +1,6 @@
 # Muse Gadget for Waveshare S3 AMOLED
 
-The Waveshare ESP32-S3-Touch-AMOLED-1.8 is the default. The [1.75 and 1.75C builds](docs/boards.md) await physical testing. The experimental Wi-Fi build supports live voice, an opening greeting, personal avatars, pixel art and up to six personal animation clips. The firmware draws the progress ring behind the avatar. Tap the avatar during a hands-free reply to interrupt. The board's talk button ends the call. See [call controls and echo testing](docs/windows.md#interrupting-a-live-reply).
+The Waveshare ESP32-S3-Touch-AMOLED-1.8 is the default. The [1.75 and 1.75C builds](docs/boards.md) await physical testing. The experimental Wi-Fi build supports live voice, an opening greeting, personal avatars, pixel art and up to six personal animation clips. The progress ring sits behind cut-out avatars and stays visible over opaque, brightly coloured backgrounds. Tap the avatar during a hands-free reply to interrupt. The board's talk button ends the call. See [call controls and echo testing](docs/windows.md#interrupting-a-live-reply).
 
 ## Project layout
 
