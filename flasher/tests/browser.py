@@ -34,7 +34,7 @@ def check(round_board=False):
             addEventListener() {},
             requestPort() { throw new DOMException('Cancelled', 'NotFoundError') }
           }})
-          window.showSaveFilePicker = () => { throw Error('unexpected picker') }
+          window.showDirectoryPicker = () => { throw Error('unexpected picker') }
         """)
         page.goto(start)
         page.wait_for_timeout(300)
@@ -88,6 +88,7 @@ def check(round_board=False):
         page.locator("#connect").click()
         page.locator("#save").click(timeout=5000)
         page.locator("#confirm").wait_for(timeout=25000)
+        assert page.locator("#filename").inner_text().startswith("private-s3-")
         assert not page.evaluate("window.writes")
         assert page.evaluate("window.testBackupSize()") == (32 if round_board else 16) * 1024 * 1024
         assert page.locator("#write").is_disabled()

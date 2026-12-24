@@ -2,13 +2,27 @@ import register from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
-import { session, loadImages, restartGadget } from '../installer.js'
+import { session, loadImages, restartGadget, newBackupFile } from '../installer.js'
 
 const preview = process.env.MUSE_TEST_PREVIEW === '1'
 const profiles = JSON.parse(await readFile(preview ? '.stage/preview/profiles.json' : '.stage/profiles.json', 'utf8'))
 const file = async path => new Uint8Array(await readFile((preview ? '.stage/preview/site/' : 'dist/') + path))
 const hash = (bytes, type = 'md5') => createHash(type).update(bytes).digest('hex')
 const noop = () => {}
+
+register('backup chooses a new name and never creates on access errors', async () => {
+  const created = []
+  const folder = { async getFileHandle(name, options) {
+    if (options?.create) { created.push(name); return { name } }
+    if (name === 'private.bin') return { name }
+    if (name === 'private-2.bin') throw new DOMException('', 'TypeMismatchError')
+    throw new DOMException('', 'NotFoundError')
+  } }
+  assert.equal((await newBackupFile(folder, 'private')).name, 'private-3.bin')
+  assert.deepEqual(created, ['private-3.bin'])
+  await assert.rejects(newBackupFile({getFileHandle() { throw new DOMException('', 'NotAllowedError') }}, 'private'), /writable/)
+  await assert.rejects(newBackupFile({getFileHandle() { return {} }}, 'private'), /unused/)
+})
 
 register('restart pulses RTS with BOOT released on native S3 only', async () => {
   const events = []
@@ -73,12 +87,18 @@ function fixture() {
   const handle = {
     saved: new Blob(),
     getFile() { return this.saved },
-    createWritable() {
-      return { write: data => { this.saved = new Blob([data]) }, close: noop }
+    createWritable(options) {
+      assert.equal(options.mode, 'exclusive')
+      return { write: data => { this.saved = new Blob([data]) }, close: noop, abort: noop }
     }
   }
   const current = session(loader, manifest)
-  const backup = () => current.backup(handle, noop, new AbortController().signal)
+  const folder = { async getFileHandle(name, options) {
+    if (!options?.create) throw new DOMException('', 'NotFoundError')
+    handle.name = name
+    return handle
+  } }
+  const backup = () => current.backup(folder, noop, new AbortController().signal)
   return { loader, current, handle, memory, backup }
 }
 

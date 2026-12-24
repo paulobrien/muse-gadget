@@ -125,6 +125,22 @@ async function readRange(loader, start, length, progress, signal) {
   return bytes
 }
 
+// A save picker can truncate a selected file before JS can inspect it.
+// Only create a fresh name in the chosen directory after the USB read verifies.
+export async function newBackupFile(folder, stem) {
+  for (let i = 1; i <= 100; ++i) {
+    const name = stem + (i === 1 ? '' : '-' + i) + '.bin'
+    try {
+      await folder.getFileHandle(name)
+    } catch (e) {
+      if (e.name === 'TypeMismatchError') continue // A directory with that name.
+      if (e.name !== 'NotFoundError') throw new Stop('Cannot check the backup folder. Choose a writable private folder.')
+      return folder.getFileHandle(name, { create: true })
+    }
+  }
+  throw new Stop('No unused backup filename. Choose another folder.')
+}
+
 // Bind a backup to one open serial session. No persisted "backed up" flag.
 export function session(loader, build, { reinstallOnly = false, readOnly = false } = {}) {
   requireThat(supported(build), 'Unsupported board or capacity.')
@@ -155,7 +171,7 @@ export function session(loader, build, { reinstallOnly = false, readOnly = false
         reason + ' Keep USB connected and the original backup. Do not reinstall.')
     }
   }
-  async function classify(bytes, hash) {
+  async function classify(bytes, hash, filename) {
     // ESP-IDF emits a 0xc00-byte table inside its 4 KiB sector.
     const matched = await digest(bytes.subarray(0x10000, 0x10c00)) === tableHash
     const audio = bytes.subarray(journal[0], journal[0] + journal[1])
@@ -168,14 +184,14 @@ export function session(loader, build, { reinstallOnly = false, readOnly = false
     if (reinstallOnly || hasNoteHeader || (matched && !blank(audio))) {
       if (!matched || !hasNoteHeader || !knownJournal(audio) || !await exactReinstall(bytes, build)) {
         state = 'held'
-        throw new BackupHeld('The audio partition contains data. This build cannot safely reinstall around it. No firmware was written.')
+        throw new BackupHeld('Verified ' + filename + '. The audio partition contains data. This build cannot safely reinstall around it. No firmware was written.')
       }
       protectedApp = build.parts[3].sha256
       settingsHash = await digest(bytes.subarray(settings[0], settings[0] + settings[1]))
       journalHash = await digest(audio)
     }
     state = 'saved'
-    return { hash, matched, appOnly: !!protectedApp }
+    return { hash, filename, matched, appOnly: !!protectedApp }
   }
   return {
     async inspect() {
@@ -206,27 +222,30 @@ export function session(loader, build, { reinstallOnly = false, readOnly = false
       await verifyPreservation(report)
       state = 'verified'
     },
-    async backup(handle, progress, signal) {
+    async backup(folder, progress, signal) {
       requireThat(!readOnly && state === 'connected', 'Connect first.')
-      requireThat((await handle.getFile()).size === 0, 'Choose a new filename to keep your existing backup.')
       const bytes = await readRange(loader, 0, size, progress, signal)
       signal.throwIfAborted()
       original = checksum(bytes)
       requireThat(original === await loader.flashMd5sum(0, size), 'The backup differs from the device. Retry before installing.')
       const hash = await digest(bytes)
       signal.throwIfAborted()
-      const writer = await handle.createWritable()
+      const handle = await newBackupFile(folder, 'private-' + selected + '-' + Date.now())
+      const writer = await handle.createWritable({ mode: 'exclusive' })
       try {
+        requireThat((await handle.getFile()).size === 0, 'The new file is already in use. Choose another folder.')
+        signal.throwIfAborted()
         await writer.write(bytes)
+        signal.throwIfAborted()
         await writer.close()
       } catch (error) {
-        await writer.abort().catch(() => {})
+        try { await writer.abort() } catch {}
         throw error
       }
       const saved = await handle.getFile()
       requireThat(saved.size === size && await digest(await saved.arrayBuffer()) === hash,
         'The saved file did not verify. Choose a new file and retry.')
-      return classify(bytes, hash)
+      return classify(bytes, hash, handle.name)
     },
     async reuse(handle) {
       requireThat(!readOnly && state === 'connected', 'Connect first.')
@@ -236,7 +255,7 @@ export function session(loader, build, { reinstallOnly = false, readOnly = false
       const sum = checksum(bytes)
       if (sum !== await loader.flashMd5sum(0, size)) return null
       original = sum
-      return classify(bytes, await digest(bytes))
+      return classify(bytes, await digest(bytes), handle.name)
     },
     async install(manifest, fetchPart, confirmed, progress, onVerify = () => {}) {
       requireThat(manifest.board === selected && manifest.flash_mb * MiB === size,

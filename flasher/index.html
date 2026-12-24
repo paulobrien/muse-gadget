@@ -38,9 +38,9 @@
       </div>
       <div data-step="1" hidden>
         <h1>Back up your gadget</h1>
-        <p>Save all <span class="capacity">16</span> MiB to a new file on this computer. Keep it private. It can contain Wi-Fi credentials, device keys and recordings.</p>
+        <p>Choose a private local folder for a new <span class="capacity">16</span> MiB file. Avoid shared or synced folders. Backups can contain Wi-Fi credentials, device keys and recordings.</p>
         <div class="info">ESP32-S3 detected · <span class="capacity">16</span> MiB flash<br>Keep USB connected until verification finishes.</div>
-        <button id="save" class="primary">Save backup <span>↓</span></button>
+        <button id="save" class="primary">Choose backup folder <span>↓</span></button>
         <button id="reuse" class="secondary">Check an existing backup</button>
         <button id="cancel" class="secondary">Cancel and restart gadget</button>
       </div>
@@ -54,6 +54,7 @@
         <h1 id="installTitle">Install firmware</h1>
         <p id="layout"></p>
         <div class="info">Wi-Fi conversation · <span id="target">S3-18 V2</span><br><span id="build"></span>
+          <br><code id="filename"></code>
           <details><summary>Verified backup · SHA-256</summary><code id="hash"></code></details>
         </div>
         <p id="scope">This replaces the bootloader, partition table and first application, and resets the active slot. Personal data may become inaccessible.</p>

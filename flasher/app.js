@@ -35,7 +35,7 @@ if (round) {
   for (const label of document.querySelectorAll('.capacity')) label.textContent = '32'
   $('preview').querySelector('strong').textContent = 'Untested on physical 1.75C hardware'
 }
-const supported = window.isSecureContext && navigator.serial && window.showSaveFilePicker
+const supported = window.isSecureContext && navigator.serial && window.showDirectoryPicker
 const reinstallOnly = location.hash === '#reinstall'
 const readOnly = location.hash === '#verify'
 let board, port, loader, controller, busy = false, lost = false
@@ -143,14 +143,11 @@ $('connect').onclick = () => run(async () => {
   show(1)
 })
 $('save').onclick = () => run(async () => {
-  const handle = await window.showSaveFilePicker({
-    suggestedName: 'private-' + manifest.board + '-' + Date.now() + '.bin',
-    types: [{ description: 'Private flash backup', accept: { 'application/octet-stream': ['.bin'] } }]
-  })
+  const folder = await window.showDirectoryPicker({ mode: 'readwrite' })
   controller = new AbortController()
   buttons()
   progress('Reading flash…', 0)
-  review(await board.backup(handle, fraction =>
+  review(await board.backup(folder, fraction =>
     progress(fraction === 1 ? 'Verifying backup…' : 'Reading flash…', fraction), controller.signal))
 })
 $('back').onclick = () => show(0)
@@ -162,7 +159,8 @@ $('reuse').onclick = () => run(async () => {
   if (!result) return warn('This backup differs from the current flash. Save a new backup under a different name.')
   review(result)
 })
-function review({ hash, matched, appOnly: keep }) {
+function review({ hash, filename, matched, appOnly: keep }) {
+  $('filename').textContent = filename
   appOnly = keep
   $('hash').textContent = hash
   $('installTitle').textContent = keep ? 'Reinstall app only' : normal.installTitle

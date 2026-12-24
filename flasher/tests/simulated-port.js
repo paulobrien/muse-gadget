@@ -36,7 +36,7 @@ const serialPort = {
 }
 navigator.serial.requestPort = async () => serialPort
 const hexForTest = data => bytesToHex(new Uint8Array(data))
-window.showOpenFilePicker = async () => [{getFile: async () => saved}]
+window.showOpenFilePicker = async () => [{name: 'existing.bin', getFile: async () => saved}]
 window.prepareNote = async () => {
   for (const part of manifest.parts) {
     flash.set(new Uint8Array(await (await fetch(part.path)).arrayBuffer()), part.offset)
@@ -51,12 +51,17 @@ window.prepareNote = async () => {
   word(0xe3000c, 12)
   saved = new Blob([flash])
 }
-window.showSaveFilePicker = async () => ({
-  getFile: async () => saved,
-  createWritable: async () => ({
-    write: async data => { saved = new Blob([data]) },
-    close: async () => {}
-  })
+window.showDirectoryPicker = async () => ({
+  async getFileHandle(name, options) {
+    if (!options?.create) throw new DOMException('', 'NotFoundError')
+    return {
+      name, getFile: async () => saved,
+      createWritable: async () => ({
+        write: async data => { saved = new Blob([data]) },
+        close: async () => {}
+      })
+    }
+  }
 })
 window.writes = []
 // Exercise the actual 0.7.1 reader and a split checksum frame. The next
