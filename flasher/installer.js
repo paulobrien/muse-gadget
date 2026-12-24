@@ -1,7 +1,21 @@
 import { md5 } from '@noble/hashes/legacy.js'
 import { bytesToHex } from '@noble/hashes/utils.js'
 
-const size = 16 * 1024 * 1024
+const MiB = 1024 * 1024
+const upperStart = 16 * MiB
+function supported(build) {
+  return (build?.board === 's3-18' && build.flash_mb === 16) ||
+    (build?.board === 's3-175c' && build.flash_mb === 32)
+}
+
+// esptool-js 0.7.1 detects capacity but does not send SPI_SET_PARAMS.
+// Match esptool's RAM stub configuration before addressing beyond 16 MiB.
+async function configureLargeFlash(loader, size) {
+  const data = new Uint8Array(24)
+  const view = new DataView(data.buffer)
+  ;[0, size, 65536, 4096, 256, 0xffff].forEach((word, i) => view.setUint32(i * 4, word, true))
+  await loader.checkCommand('configure 32 MiB flash', 0x0b, data)
+}
 const tableHash = '4294c3a9a4ee2882eeb99ef3a01bed674130eb8fdacac390ef4c5e4576a3afe7'
 const layout = [[0, 65536], [0x10000, 4096], [0x1d000, 8192], [0x20000, 4194304]]
 const checksum = bytes => bytesToHex(md5(bytes))
@@ -28,10 +42,10 @@ function requireThat(ok, message) {
 }
 
 export async function loadImages(manifest, fetchPart) {
-  requireThat(manifest.board === 's3-18' && manifest.flash_mb === 16 &&
+  requireThat(supported(manifest) &&
     manifest.profile === 'wifi-conversation' && ['local-test','community-preview'].includes(manifest.channel) &&
     manifest.parts.length === 4 && manifest.parts[1].sha256 === tableHash,
-    'This build does not match the supported S3-18 layout.')
+    'This build does not match a supported board layout.')
   const images = []
   for (const [i, part] of manifest.parts.entries()) {
     const [address, limit] = layout[i]
@@ -44,7 +58,7 @@ export async function loadImages(manifest, fetchPart) {
     if (i === 1) requireThat(data.length === 0xc00, 'Invalid partition table size.')
     if (i === 2) requireThat(data.length === limit && data.every(b => b === 255), 'Invalid slot selection.')
     if (i === 0 || i === 3) requireThat(data[0] === 0xe9 && data[12] === 9 &&
-      data[13] === 0 && data[3] >> 4 === 4, 'Wrong chip or flash size in image.')
+      data[13] === 0 && data[3] >> 4 === (manifest.flash_mb === 32 ? 5 : 4), 'Wrong chip or flash size in image.')
     images.push({ address, data })
   }
   return images
@@ -83,7 +97,7 @@ async function exactReinstall(bytes, manifest) {
   const ota = new DataView(bytes.buffer, 0x1d000, 0x2000)
   if (ota.getUint32(0, true) !== 1 || ota.getUint32(24, true) !== 2 ||
       ota.getUint32(28, true) !== 0x4743989a || !blank(bytes.subarray(0x1e000, 0x1f000))) return false
-  if (!manifest || manifest.board !== 's3-18' || manifest.parts[3].size % 4096 !== 0) return false
+  if (!supported(manifest) || manifest.parts[3].size % 4096 !== 0) return false
   for (const i of [0, 3]) {
     const part = manifest.parts[i]
     const start = layout[i][0]
@@ -113,6 +127,11 @@ async function readRange(loader, start, length, progress, signal) {
 
 // Bind a backup to one open serial session. No persisted "backed up" flag.
 export function session(loader, build, { reinstallOnly = false, readOnly = false } = {}) {
+  requireThat(supported(build), 'Unsupported board or capacity.')
+  const size = build.flash_mb * MiB
+  const flashName = build.flash_mb + 'MB'
+  const selected = build.board
+  let upperHash
   let state = 'new'
   let identity, original
   let protectedApp, settingsHash, journalHash
@@ -139,7 +158,12 @@ export function session(loader, build, { reinstallOnly = false, readOnly = false
   async function classify(bytes, hash) {
     // ESP-IDF emits a 0xc00-byte table inside its 4 KiB sector.
     const matched = await digest(bytes.subarray(0x10000, 0x10c00)) === tableHash
-    const audio = bytes.subarray(journal[0])
+    const audio = bytes.subarray(journal[0], journal[0] + journal[1])
+    if (size > upperStart) {
+      upperHash = checksum(bytes.subarray(upperStart))
+      requireThat(upperHash !== checksum(bytes.subarray(0, upperStart)),
+        'Both flash halves read identically. Cannot verify 32 MiB addressing. No firmware written.')
+    }
     const hasNoteHeader = new DataView(audio.buffer, audio.byteOffset).getUint32(0, true) === 0x314e564d
     if (reinstallOnly || hasNoteHeader || (matched && !blank(audio))) {
       if (!matched || !hasNoteHeader || !knownJournal(audio) || !await exactReinstall(bytes, build)) {
@@ -162,8 +186,9 @@ export function session(loader, build, { reinstallOnly = false, readOnly = false
       requireThat(identity && !loader.syncStubDetected, 'Unplug and reconnect the board before continuing.')
       await loader.chip.postConnect(loader)
       await loader.runStub()
-      requireThat(loader.IS_STUB && await loader.detectFlashSize() === '16MB',
-        'Flash size mismatch. The S3-18 V2 needs 16 MiB.')
+      requireThat(loader.IS_STUB && await loader.detectFlashSize() === flashName,
+        'Flash size mismatch. This model needs ' + build.flash_mb + ' MiB. Check the PCB marking.')
+      if (size > upperStart) await configureLargeFlash(loader, size)
       state = 'connected'
     },
     async verifyOnly(report) {
@@ -214,6 +239,8 @@ export function session(loader, build, { reinstallOnly = false, readOnly = false
       return classify(bytes, await digest(bytes))
     },
     async install(manifest, fetchPart, confirmed, progress, onVerify = () => {}) {
+      requireThat(manifest.board === selected && manifest.flash_mb * MiB === size,
+        'Board selection changed. Reconnect and back up again.')
       requireThat(!readOnly && state === 'saved' && confirmed === (protectedApp ? 'app-only' : true),
         'A verified backup and confirmation are required.')
       state = 'checking'
@@ -221,7 +248,7 @@ export function session(loader, build, { reinstallOnly = false, readOnly = false
       if (protectedApp) requireThat(await digest(images[3].data) === protectedApp, 'Firmware changed. Reconnect.')
       const fileArray = protectedApp ? [images[3]] : images
       requireThat(await loader.chip.readMac(loader) === identity &&
-        await loader.detectFlashSize() === '16MB' && await loader.flashMd5sum(0, size) === original,
+        await loader.detectFlashSize() === flashName && await loader.flashMd5sum(0, size) === original,
         'The board or its contents changed. Reconnect and back up again.')
       state = 'writing'
       // Write the application before selecting it. The bootloader goes last.
@@ -240,6 +267,11 @@ export function session(loader, build, { reinstallOnly = false, readOnly = false
           'Write verification failed. Keep USB connected and use recovery instructions.')
       }
       if (protectedApp) await verifyPreservation(onVerify)
+      else if (size > upperStart) {
+        onVerify('upper 16 MiB')
+        requireThat(await loader.flashMd5sum(upperStart, size - upperStart) === upperHash,
+          'The upper flash differs from the backup. Keep USB connected and retain the backup.')
+      }
       state = 'verified'
     },
     get state() { return state }

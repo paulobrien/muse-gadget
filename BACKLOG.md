@@ -37,6 +37,7 @@ The daily target is the Waveshare S3-18 using Wi-Fi. The two round targets are d
 - [ ] Choose a community name and domain. Make the distinction from the official Muse project clear and review redistribution licences, artwork and third-party notices before publication.
 - [ ] Build a GitHub Actions matrix from pinned sources and dependencies. Run host checks, verify model, partition layout, image size and clean assets, then publish immutable versioned images, manifests, checksums and release notes after review.
 - [x] Host the [1.8″ V2 USB preview](https://muse-gadget-flasher.pages.dev/) on Cloudflare Pages with explicit revision confirmation and chip and flash checks before writing.
+- [ ] Validate the [round 1.75C USB preview](https://muse-gadget-flasher.pages.dev/?board=s3-175c) on hardware, including an independent 32 MiB dump comparison, preservation above 16 MiB, first boot and invitation setup.
 - [ ] Add per-revision PCB photos before enabling more boards. Never choose a model from the shared USB ID.
 - [ ] Keep backups, credentials and SDK token entry local. Offer explicit backup and restore, first install, settings-preserving update and USB recovery. Test cancellation, a wrong board and an interrupted write on spare hardware.
 - [ ] Pilot with a small group on each verified board. Document factory recovery, issue reporting with redacted logs, supported browsers and an upgrade path from local development builds.

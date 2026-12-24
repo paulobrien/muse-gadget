@@ -30,7 +30,13 @@ class PreviewTest(TestCase):
             (self.site / name).write_bytes(data)
         self.manifest = dict(channel="community-preview", board="s3-18", profile="wifi-conversation",
                              flash_mb=16, parts=parts)
-        check(self.site, self.manifest)
+        self.profiles = {"s3-18": self.manifest, "s3-175c": dict(self.manifest, board="s3-175c", flash_mb=32)}
+        check(self.site, self.profiles)
+
+    def test_round_size_must_match(self):
+        self.profiles["s3-175c"]["flash_mb"] = 16
+        with self.assertRaises(SystemExit):
+            check(self.site, self.profiles)
 
     def test_reject_private_data(self):
         for value in (b"C:/Users/test/source", b"C:\\Users\\test", b"/home/test/build",
@@ -38,22 +44,22 @@ class PreviewTest(TestCase):
                       b"app.example.workers.dev", b"-----BEGIN PRIVATE KEY-----\n" + b"A" * 48):
             with self.subTest(value=value), self.assertRaises(SystemExit):
                 (self.site / "installer.js").write_bytes(value)
-                check(self.site, self.manifest)
+                check(self.site, self.profiles)
 
     def test_reject_extra_file(self):
         (self.site / "backup.bin").write_bytes(b"")
         with self.assertRaises(SystemExit):
-            check(self.site, self.manifest)
+            check(self.site, self.profiles)
 
     def test_reject_replaced_image(self):
         (self.site / self.manifest["parts"][0]["path"]).write_bytes(b"oops")
         with self.assertRaises(SystemExit):
-            check(self.site, self.manifest)
+            check(self.site, self.profiles)
 
     def test_reject_local_build(self):
         self.manifest["channel"] = "local-test"
         with self.assertRaises(SystemExit):
-            check(self.site, self.manifest)
+            check(self.site, self.profiles)
 
 
 if __name__ == "__main__":

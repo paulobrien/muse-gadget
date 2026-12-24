@@ -19,26 +19,32 @@ def prepare(public=False):
     pin = subprocess.check_output(["git", "-C", str(ROOT), "rev-parse", "HEAD:sdk"], text=True).strip()
     if rev != pin:
         raise SystemExit("Check out the SDK revision pinned by the parent project.")
-    build = ROOT / "sdk/esp32/build-pub" if public else Path.home() / "esp/b18exp"
-    files = payload("s3-18", build, rev)
-    info = json.loads(files["manifest.json"])
-    if b"muse-gadget-waveshare-s3-18\0" not in files["muse-gadget.bin"]:
-        raise SystemExit("Application does not identify as S3-18.")
+    # Keep the local identical-app workflow independent of public builds.
+    builds = {"s3-18": Path.home() / "esp/b18exp"}
     stage = HERE / ".stage"
     if public:
-        info["channel"] = "community-preview"
+        builds = {"s3-18": ROOT / "sdk/esp32/build-pub", "s3-175c": ROOT / "sdk/esp32/build-pc"}
         stage = stage / "preview"
     stage.mkdir(parents=True, exist_ok=True)
-    for part in info["parts"]:
-        data = files[part["path"]]
-        part["path"] = part["sha256"] + ".bin"
-        (stage / part["path"]).write_bytes(data)
-    (stage / "manifest.json").write_text(json.dumps(info), encoding="utf-8")
+    profiles = {}
+    for board, build in builds.items():
+        files = payload(board, build, rev)
+        info = json.loads(files["manifest.json"])
+        if f"muse-gadget-waveshare-{board}\0".encode() not in files["muse-gadget.bin"]:
+            raise SystemExit(f"Application does not identify as {board}.")
+        if public:
+            info["channel"] = "community-preview"
+        for part in info["parts"]:
+            data = files[part["path"]]
+            part["path"] = part["sha256"] + ".bin"
+            (stage / part["path"]).write_bytes(data)
+        profiles[board] = info
+        print("Prepared", board, info["version"])
+    (stage / "profiles.json").write_text(json.dumps(profiles), encoding="utf-8")
     subprocess.run(["node", "build.mjs"] + (["--public"] if public else []), cwd=HERE, check=True)
     if public:
         from preview import finish
-        finish(stage / "site", info)
-    print("Prepared S3-18 V2", info["version"])
+        finish(stage / "site", profiles)
 
 
 if __name__ == "__main__":

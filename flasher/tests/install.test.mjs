@@ -1,17 +1,16 @@
-import test from 'node:test'
+import register from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { session, loadImages, restartGadget } from '../installer.js'
 
 const preview = process.env.MUSE_TEST_PREVIEW === '1'
-const manifest = JSON.parse(await readFile(preview ? '.stage/preview/manifest.json' : '.stage/manifest.json', 'utf8'))
+const profiles = JSON.parse(await readFile(preview ? '.stage/preview/profiles.json' : '.stage/profiles.json', 'utf8'))
 const file = async path => new Uint8Array(await readFile((preview ? '.stage/preview/site/' : 'dist/') + path))
-const images = await loadImages(manifest, file)
 const hash = (bytes, type = 'md5') => createHash(type).update(bytes).digest('hex')
 const noop = () => {}
 
-test('restart pulses RTS with BOOT released on native S3 only', async () => {
+register('restart pulses RTS with BOOT released on native S3 only', async () => {
   const events = []
   const loader = {
     chip: {CHIP_NAME:'ESP32-S3'}, IS_STUB:true, isUsbJtagSerialPort:()=>true,
@@ -26,8 +25,16 @@ test('restart pulses RTS with BOOT released on native S3 only', async () => {
   assert.deepEqual(events,['default'])
 })
 
+for (const manifest of Object.values(profiles)) await suite(manifest)
+
+async function suite(manifest) {
+const test = (name, fn) => register(manifest.board + ' ' + name, fn)
+const images = await loadImages(manifest, file)
+const capacity = manifest.flash_mb * 1024 * 1024
+const round = manifest.board === 's3-175c'
 function fixture() {
-  const memory = new Uint8Array(16 * 1024 * 1024).fill(255)
+  const memory = new Uint8Array(capacity).fill(255)
+  if (round) memory[capacity - 1] = 73
   memory.set(images[1].data, 0x10000)
   memory[0x11000] = 17
   memory[0x420000] = 21
@@ -36,7 +43,13 @@ function fixture() {
     chip: { CHIP_NAME: 'ESP32-S3', readMac: () => 'test-board', postConnect: noop },
     getSecurityInfo: () => ({chipId:9, flashCryptCnt:0, parsedFlags:{SECURE_BOOT_EN:false, SECURE_DOWNLOAD_ENABLE:false}}),
     runStub() { this.IS_STUB = true },
-    detectFlashSize: () => '16MB',
+    detectFlashSize: () => manifest.flash_mb + 'MB',
+    checkCommand(_, op, params) {
+      assert.ok(round)
+      assert.equal(op, 11)
+      assert.deepEqual([...new Uint32Array(params.buffer)], [0, capacity, 65536, 4096, 256, 65535])
+      this.configured = true
+    },
     transport: { read() { const result = this.pending; this.pending = null; return result } },
     readFlash(address, size) {
       assert.ok(!this.transport.pending)
@@ -92,6 +105,7 @@ test('real staged images install only after a complete verified backup and conse
   await assert.rejects(current.install(manifest, file, true, noop))
   const { matched, hash: saved } = await backup()
   assert.equal(saved, hash(memory, 'sha256'))
+  if (round) assert.ok(loader.configured)
   assert.equal(matched, true)
   await assert.rejects(current.install(manifest, file, false, noop))
   const progress = []
@@ -99,14 +113,46 @@ test('real staged images install only after a complete verified backup and conse
   assert.equal(current.state, 'verified')
   assert.equal(loader.writes, 4)
   assert.equal(progress.at(-1), 1)
+  if (round) assert.equal(memory[capacity-1], 73)
   assert.equal(memory[0x11000], 17)
   assert.equal(memory[0x420000], 21)
   await assert.rejects(current.install(manifest, file, true, noop))
 })
+if (round) test('reject mirrored storage, changed upper flash and cross-board writes', async () => {
+  const f = fixture()
+  await f.current.inspect()
+  f.memory.copyWithin(capacity / 2, 0, capacity / 2)
+  await assert.rejects(f.backup(), /identically/)
+  assert.equal(f.loader.writes, 0)
+  const g = fixture()
+  await g.current.inspect()
+  await g.backup()
+  assert.equal(g.handle.saved.size, capacity)
+  await assert.rejects(g.current.install(profiles['s3-18'], file, true, noop), /selection changed/)
+  assert.equal(g.loader.writes, 0)
+  const write = g.loader.writeFlash.bind(g.loader)
+  g.loader.writeFlash = opts => { write(opts); g.memory[capacity-1]++ }
+  await assert.rejects(g.current.install(manifest, file, true, noop), /upper flash differs/)
+  assert.equal(g.current.state, 'writing')
+  const h = fixture()
+  await h.current.inspect()
+  await h.backup()
+  h.memory[capacity-1]++
+  await assert.rejects(h.current.install(manifest, file, true, noop), /contents changed/)
+  assert.equal(h.loader.writes, 0)
+  const j = fixture()
+  await j.current.inspect()
+  await j.backup()
+  j.loader.detectFlashSize = () => '16MB'
+  await assert.rejects(j.current.install(manifest, file, true, noop), /contents changed/)
+  assert.equal(j.loader.writes, 0)
+  const swapped = { ...manifest, parts: profiles['s3-18'].parts }
+  await assert.rejects(loadImages(swapped, file), /Wrong chip or flash size/)
+})
 test('reject wrong chip, capacity, unknown protection or encrypted flash', async () => {
   for (const change of [
     l => { l.chip.CHIP_NAME = 'ESP32-C6' },
-    l => { l.detectFlashSize = () => '32MB' },
+    l => { l.detectFlashSize = () => round ? '16MB' : '32MB' },
     l => { l.getSecurityInfo = () => undefined },
     l => { l.getSecurityInfo = () => ({ chipId:9, flashCryptCnt:1 }) },
     l => { l.secureDownloadMode = true }
@@ -258,3 +304,4 @@ test('fail closed on bad read trailers and identify post-write USB errors safely
     assert.equal(g.loader.writes, 1)
   }
 })
+}

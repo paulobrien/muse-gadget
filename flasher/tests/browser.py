@@ -11,13 +11,14 @@ HERE = Path(__file__).resolve().parents[1]
 SITE = HERE / ".stage/preview/site" if PREVIEW else HERE / "dist"
 
 
-def check():
+def check(round_board=False):
+    start = URL + ("?board=s3-175c" if round_board else "")
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel="chrome", headless=True)
         page = browser.new_page()
         if PREVIEW and not HOSTED:
             def staged(route):
-                name = route.request.url[len(URL):] or "index.html"
+                name = route.request.url[len(URL):].split("?", 1)[0] or "index.html"
                 file = SITE / name
                 if file.is_file() and file.parent == SITE:
                     route.fulfill(path=file, **({"content_type": "text/javascript"} if file.suffix == ".js" else {}))
@@ -35,7 +36,7 @@ def check():
           }})
           window.showSaveFilePicker = () => { throw Error('unexpected picker') }
         """)
-        page.goto(URL)
+        page.goto(start)
         page.wait_for_timeout(300)
         if PREVIEW:
             assert page.locator("#preview").is_visible()
@@ -47,8 +48,19 @@ def check():
             page.set_viewport_size(dict(width=width, height=height))
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
             if "--screens" in sys.argv:
-                page.screenshot(path=str(HERE / ".stage" / f"preview-{width}.png"), full_page=True)
-        assert page.get_by_text("In testing").count() == 2
+                page.screenshot(path=str(HERE / ".stage" / f"preview-{width}-{round_board}.png"), full_page=True)
+        assert page.get_by_text("In testing").filter(visible=True).count() == (1 if PREVIEW else 2)
+        model = "s3-175c" if round_board else "s3-18"
+        assert page.locator('.model[aria-pressed="true"]').get_attribute('data-board') == model
+        assert ("1.75C" if round_board else "1.8") in page.locator('#marking').inner_text()
+        if round_board:
+            page.locator("#revision").check()
+            page.locator('[data-board="s3-18"]').click()
+            page.wait_for_url(URL + "?board=s3-18")
+            assert page.locator("#connect").is_disabled()
+            page.locator('[data-board="s3-175c"]').click()
+            page.wait_for_url(start)
+            assert not page.locator("#revision").is_checked()
         assert page.locator("#connect").is_disabled()
         page.locator("#revision").check()
         assert page.locator("#connect").is_enabled()
@@ -75,8 +87,9 @@ def check():
         page.locator("#revision").check()
         page.locator("#connect").click()
         page.locator("#save").click(timeout=5000)
-        page.locator("#confirm").wait_for(timeout=10000)
+        page.locator("#confirm").wait_for(timeout=25000)
         assert not page.evaluate("window.writes")
+        assert page.evaluate("window.testBackupSize()") == (32 if round_board else 16) * 1024 * 1024
         assert page.locator("#write").is_disabled()
         page.evaluate("window.badBoot = true")
         if not HOSTED:
@@ -95,12 +108,12 @@ def check():
         page.get_by_text("Token saved.", exact=False).wait_for(timeout=5000)
         assert page.locator("#token").input_value() == ""
         assert page.evaluate("localStorage.length + sessionStorage.length") == 0
-        page.goto(URL + "#reinstall")
+        page.goto(start + "#reinstall")
         page.reload()
         page.locator("#revision").check()
         page.locator("#connect").click()
         page.locator("#save").click()
-        page.locator("#held").wait_for(timeout=10000)
+        page.locator("#held").wait_for(timeout=25000)
         assert not page.evaluate("window.writes")
         assert page.locator("#write").is_hidden()
         page.reload()
@@ -108,7 +121,7 @@ def check():
         page.locator("#revision").check()
         page.locator("#connect").click()
         page.locator("#reuse").click()
-        page.locator("#confirm").wait_for(timeout=10000)
+        page.locator("#confirm").wait_for(timeout=25000)
         assert page.locator("#write").inner_text() == "Reinstall app only"
         assert page.locator("#write").is_disabled()
         page.locator("#confirm").check()
@@ -150,7 +163,11 @@ def check():
         page.locator("input[value=guest]").check()
         page.locator("#invite").fill("M1.example."+"aa"*24)
         page.locator("#change").check()
-        page.evaluate("window.unpaired = true")
+        page.evaluate("window.wrongModel = true")
+        page.locator("#apply").click()
+        page.get_by_text("Connect a paired",exact=False).wait_for(timeout=5000)
+        assert not redeemed
+        page.evaluate("window.wrongModel = false; window.unpaired = true")
         page.locator("#apply").click()
         page.get_by_text("Connect a paired",exact=False).wait_for(timeout=5000)
         assert not redeemed
@@ -165,12 +182,12 @@ def check():
         assert page.evaluate("localStorage.length + sessionStorage.length") == 0
         assert page.evaluate("window.writes") == [0x20000]
         assert all(url.startswith(URL) or url == endpoint for url in requests)
-        page.goto(URL + "#verify")
+        page.goto(start + "#verify")
         page.reload()
         page.evaluate("window.prepareNote()")
         page.locator("#revision").check()
         page.locator("#connect").click()
-        page.get_by_text("Read-only checks passed").wait_for(timeout=10000)
+        page.get_by_text("Read-only checks passed").wait_for(timeout=25000)
         assert page.evaluate("window.writes") == []
         assert page.locator("#write").is_hidden() and page.locator("#setup").is_hidden()
         assert not errors, errors
@@ -180,3 +197,5 @@ def check():
 
 if __name__ == "__main__":
     check()
+    if PREVIEW:
+        check(True)

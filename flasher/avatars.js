@@ -31,7 +31,7 @@ async function redeem(code, key) {
 }
 
 // A setup-only connection uses the running application's console, never the ROM loader.
-export async function configure(port, mode, credentials, report) {
+export async function configure(port, mode, credentials, report, expectedBoard) {
   await port.open({baudRate:115200})
   let reader, writer
   try {
@@ -66,8 +66,8 @@ export async function configure(port, mode, credentials, report) {
     report('Checking the gadget…')
     await sleep(450)
     const status = await query('status','@status ')
-    if (status.board !== 'Waveshare ESP32-S3-Touch-AMOLED-1.8' || !status.device?.link?.paired)
-      throw new SetupError('Connect a paired S3-18 V2 and finish Muse setup first.')
+    if (status.board !== expectedBoard || !status.device?.link?.paired)
+      throw new SetupError('Connect a paired gadget matching the selected model and finish Muse setup first.')
     const current = await query('avatar.cloud','@avatar_cloud ')
     if (!current?.state || current.state === 'rejected') throw new SetupError('This firmware does not support avatar setup.')
     if (mode === 'local') {
@@ -93,7 +93,7 @@ export async function configure(port, mode, credentials, report) {
   }
 }
 
-export function avatarSetup(open, leave) {
+export function avatarSetup(open, leave, expectedBoard) {
   const $ = byId
   const radios = [...document.querySelectorAll('input[name=mode]')]
   const mode = () => radios.find(r => r.checked).value
@@ -159,7 +159,7 @@ export function avatarSetup(open, leave) {
           throw error
         }
         return {host:invitedHost(code),key:pending.key}
-      },report)
+      },report,expectedBoard)
       reset()
       report(result)
     } catch (e) {

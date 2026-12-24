@@ -1,7 +1,9 @@
 // Playwright appends this only to its intercepted script in the test page.
 // Keep Espressif's actual image handling, compression, progress and checksums.
-const flash = new Uint8Array(16 * 1024 * 1024).fill(255)
+const flash = new Uint8Array(manifest.flash_mb * 1024 * 1024).fill(255)
+if (manifest.flash_mb === 32) flash[flash.length - 1] = 77
 let sink, destination, blocks, saved = new Blob()
+window.testBackupSize = () => saved.size
 const serialPort = {
   getInfo: () => ({ usbVendorId: 0x303a, usbProductId: 0x1001 }),
   setSignals: async () => {},
@@ -10,7 +12,7 @@ const serialPort = {
     this.writable = new WritableStream({async write(bytes) {
       const command = new TextDecoder().decode(bytes)
       const answer = (tag,obj) => sink.enqueue(new TextEncoder().encode('@'+tag+' '+JSON.stringify(obj)+'\n'))
-      if (command.includes('>status')) return answer('status',{board:'Waveshare ESP32-S3-Touch-AMOLED-1.8',device:{link:{paired:!window.unpaired}}})
+      if (command.includes('>status')) return answer('status',{board:window.wrongModel ? 'Waveshare ESP32-S3-Touch-AMOLED-1.75' : (manifest.flash_mb === 32 ? 'Waveshare ESP32-S3-Touch-AMOLED-1.75C' : 'Waveshare ESP32-S3-Touch-AMOLED-1.8'),device:{link:{paired:!window.unpaired}}})
       if (command.includes('>avatar\n')) return answer('avatar',{source:'personal',width:256})
       if (command.includes('>avatar.cloud')) {
         if (command.includes('.off')) { window.disabledSync = true; return answer('avatar_cloud',{state:'off'}) }
@@ -22,7 +24,7 @@ const serialPort = {
         return answer('avatar_cloud',{state:'current'})
       }
       if (command.includes('>version')) {
-        const version = window.badBoot ? 'old' : manifest_default.version
+        const version = window.badBoot ? 'old' : manifest.version
         sink.enqueue(new TextEncoder().encode('@version ' + version + '\n'))
         return
       }
@@ -36,7 +38,7 @@ navigator.serial.requestPort = async () => serialPort
 const hexForTest = data => bytesToHex(new Uint8Array(data))
 window.showOpenFilePicker = async () => [{getFile: async () => saved}]
 window.prepareNote = async () => {
-  for (const part of manifest_default.parts) {
+  for (const part of manifest.parts) {
     flash.set(new Uint8Array(await (await fetch(part.path)).arrayBuffer()), part.offset)
   }
   const word = (offset, value) => new DataView(flash.buffer).setUint32(offset, value, true)
@@ -91,8 +93,14 @@ Object.assign(ESPLoader.prototype, {
     if (!stub?.decodedText?.length) throw Error('Missing stub')
     this.IS_STUB = true
   },
-  readFlashId: () => 0x1840ef,
+  readFlashId: () => manifest.flash_mb === 32 ? 0x1940ef : 0x1840ef,
+  checkCommand(desc, op, data) {
+    if (op !== 11 || new DataView(data.buffer).getUint32(4,true) !== flash.length)
+      throw Error('Unexpected flash setup')
+    this.configured = true
+  },
   readFlash(offset, size) {
+    if (manifest.flash_mb === 32 && !this.configured) throw Error('Missing flash setup')
     const block = flash.slice(offset, offset + size)
     const trailer = this.transport.slipWriter(md5(block))
     this.transport.buffer = trailer.slice(0, 1)

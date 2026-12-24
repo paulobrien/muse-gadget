@@ -69,12 +69,13 @@ if ($LiveVoice -or $Experimental) {
     }
 }
 if ($PublicPreview) {
-    if (!$Experimental -or $Board -ne 's3-18' -or $Hybrid -or $MeasureEcho -or $AecDelayChunks -or $LiveVoice) {
-        throw 'Use -PublicPreview with only -Board s3-18 -Experimental.'
+    if (!$Experimental -or $Board -notin 's3-18','s3-175c' -or $Hybrid -or $MeasureEcho -or $AecDelayChunks -or $LiveVoice) {
+        throw 'Use -PublicPreview with -Experimental and board s3-18 or s3-175c.'
     }
     # IDF remaps __FILE__ under the source root, including generated dependencies.
     # Keep this separate from the local build used for identical-app reinstalls.
-    $build = "$PSScriptRoot/sdk/esp32/build-pub".Replace('\','/')
+    $folder = if ($Board -eq 's3-175c') { 'build-pc' } else { 'build-pub' }
+    $build = "$PSScriptRoot/sdk/esp32/$folder".Replace('\','/')
     $log = Join-Path $PSScriptRoot 'build-public.log'
 }
 if (Test-Path "$build/sdkconfig") {

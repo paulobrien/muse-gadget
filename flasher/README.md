@@ -2,7 +2,14 @@
 
 [Open the community installer](https://muse-gadget-flasher.pages.dev/) in desktop Chrome or Edge with a USB data cable. Close serial monitors, then follow [Install](#install). No local build is required.
 
-Use a spare **Waveshare ESP32-S3-Touch-AMOLED-1.8 V2** with 16 MiB flash. Check the PCB marking yourself. The two round models have different buttons and wiring and are disabled. The shared USB identifier and flash size cannot identify the model.
+Choose the exact model marked on the PCB. Check the vendor photos if in doubt. A shared USB identifier and flash size cannot identify the model.
+
+| Installer | Display | Flash | Test status |
+| --- | --- | --- | --- |
+| [Waveshare 1.8 V2](https://muse-gadget-flasher.pages.dev/?board=s3-18) | Rectangular 368 × 448 | 16 MiB | Local backup and identical-app reinstall tested on hardware |
+| [Waveshare 1.75C](https://muse-gadget-flasher.pages.dev/?board=s3-175c) | Round 466 × 466 | 32 MiB | Simulated USB tests only. [Compare board and button layout](https://www.waveshare.com/esp32-s3-touch-amoled-1.75c.htm) |
+
+The 16 MiB round 1.75 has different wiring and stays disabled. Changing model reloads the installer and clears confirmation. The 1.75C uses the common partition map in the lower 16 MiB. The installer backs up all 32 MiB, rejects identical halves because they can indicate repeated reads, and checks the upper half again after installation.
 
 This is a development-signed Wi-Fi preview. A fresh install can replace existing data and still needs validation on factory hardware. Keep the backup private. The hosted image is rebuilt separately and cannot replace a different local build in identical-app mode.
 
@@ -29,8 +36,8 @@ Open [the local installer](http://127.0.0.1:8765/). Stop the foreground server w
 
 ## Install
 
-1. Review or send any voice notes first. Keep your original factory backup as well. Confirm the **1.8 V2** marking. Select **Connect via USB** and choose the gadget. This restarts the board in download mode.
-2. Save the complete 16 MiB dump to a **new private file** outside Git and cloud sync folders. It may include secrets, recordings and pairing data. The installer compares the dump with the device and reopens the saved file to check it. Alternatively, use **Check an existing backup**. If the full device checksum has changed, save a new file. Keep the earlier backup.
+1. Review or send any voice notes first. Keep your original factory backup as well. Select and confirm **1.8 V2** or **1.75C** from the marking. Select **Connect via USB** and choose the gadget. This restarts the board in download mode.
+2. Save the complete 16 or 32 MiB dump to a **new private file** outside Git and cloud sync folders. It may include secrets, recordings and pairing data. The installer compares the dump with the device and reopens the saved file to check it. Alternatively, use **Check an existing backup**. If the full device checksum has changed, save a new file. Keep the earlier backup.
 3. Read the layout warning and confirm **Install on this board** for a normal install. Keep the cable attached until writes and checks complete. A matching table leaves the settings region untouched, but does not guarantee pairing will survive. An unfamiliar layout can lose data. A normal install resets the boot slot. For **Reinstall app only**, see below.
 4. Wait for the running firmware version to match. If the USB port changed, use **Check boot again**. If already paired, check Wi-Fi and skip token entry. Otherwise enter your own [Muse SDK token](https://gadgets.muse.ai/) in the masked field. Enable community devices in Muse, add a gadget, then follow the Wi-Fi prompts.
 
@@ -52,7 +59,7 @@ Finish pairing first. Choose **Paired? Set up avatar updates** after installatio
 | --- | --- |
 | Standard avatar | On a fresh board, skip setup. On a configured board, apply this option to remove the service setting. Your saved artwork stays on the gadget. You can still [convert locally over USB](../README.md#updating-an-outfit). |
 | My own Worker | [Deploy your service](../services/animation-creator/README.md#deployment). Paste the hostname or HTTPS URL from `host.txt` and the 64-character `DEVICE_KEY` from `worker.json`. Both files are in `%LOCALAPPDATA%\MuseGadget\AnimationSync` on Windows. |
-| Use an invitation | Paste the complete private code from your host. Check the displayed destination. Only trust hosts who may see your avatar clips. The code expires after seven days and enrols one key. |
+| Use an invitation | Paste the complete private code from your host. It already contains the destination. Check the displayed destination before confirming. Only trust hosts who may see your avatar clips. The code expires after seven days and enrols one key. |
 
 For either automatic option, select **My Muse** on the gadget and wait for your avatar to appear. Confirm the change, click **Connect and apply** and choose the USB port. Keep the gadget awake on Wi-Fi for the first sync. The confirmation means the gadget accepted the settings. To check conversion progress, close the tab and run `.\.venv\Scripts\python.exe animation_sync.py status` from the repo root.
 
@@ -70,10 +77,11 @@ For a read-only diagnostic, open [Check USB](http://127.0.0.1:8765/#verify) in a
 
 ## Publish the Pages preview
 
-Use the same prerequisites as the local build. The staged browser test loads files directly without a loopback server. The preview keeps its build under the SDK source root so IDF can remap compiler paths. Leave the local `b18exp` image and `flasher/dist` in place for identical-app tests.
+Use the same prerequisites as the local build. The staged browser test loads files directly without a loopback server. The preview keeps its build under the SDK source root so IDF can remap compiler paths. Build both boards in sequence. Leave the local `b18exp` image and `flasher/dist` in place for identical-app tests.
 
 ```powershell
 pwsh -NoProfile -File .\Build-Muse.ps1 -Board s3-18 -Experimental -PublicPreview
+pwsh -NoProfile -File .\Build-Muse.ps1 -Board s3-175c -Experimental -PublicPreview
 .\.venv\Scripts\python.exe flasher/prepare.py --public
 $env:MUSE_TEST_PREVIEW = '1'
 npm --prefix flasher test
@@ -110,4 +118,4 @@ The updated read-only checks passed twice on the physical V2 using the installer
 
 The subsequent desktop Chrome Web Serial retest passed on the paired V2. The new backup's voice partition matched the original byte for byte. Chrome reinstalled the identical application, verified voice storage, settings and the whole flash checksum before restart, then confirmed the running version. An independent USB status check confirmed Wi-Fi, Muse pairing, unchanged audio and display settings and a running personal animation.
 
-Before a stable release, test the normal four-region install on a spare V2, including a factory install, a paired reinstall, interrupted recovery and restoration of a known backup. See the [release backlog](../BACKLOG.md#community-installer-and-releases).
+Before a stable release, test the normal four-region install on spare V2 and 1.75C hardware, including a factory install, a paired reinstall, interrupted recovery and restoration of a known backup. See the [release backlog](../BACKLOG.md#community-installer-and-releases).

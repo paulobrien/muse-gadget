@@ -1,11 +1,40 @@
 import { ESPLoader, Transport } from 'esptool-js'
 import { isSdkToken, sendSdkToken } from '../sdk/web-flasher/sdk-token.js'
 import { readGadgetVersion } from '../sdk/web-flasher/version-read.js'
-import manifest from 'muse-manifest'
+import profiles from 'muse-profiles'
 import { session, Stop, BackupHeld, restartGadget } from './installer.js'
 import { avatarSetup } from './avatars.js'
 
 const $ = id => document.getElementById(id)
+// Changing board reloads the page so no approval, port or backup can
+// carry over. Never select a board from the shared USB VID/PID.
+const requested = new URLSearchParams(location.search).get('board') ?? 's3-18'
+const available = Object.hasOwn(profiles, requested)
+const manifest = profiles[available ? requested : 's3-18']
+const round = manifest.board === 's3-175c'
+const expectedBoard = 'Waveshare ESP32-S3-Touch-AMOLED-' + (round ? '1.75C' : '1.8')
+const models = document.querySelectorAll('.model[data-board]')
+for (const model of models) {
+  const id = model.dataset.board
+  if (!Object.hasOwn(profiles, id)) continue
+  model.setAttribute('aria-pressed', String(id === requested))
+  model.onclick = () => {
+    if (id !== requested) location.assign('?board=' + id + location.hash)
+  }
+}
+$('revision').checked = false
+if (round) {
+  const image = document.querySelector('aside img')
+  image.src = 'device.svg#round'
+  image.alt = 'Illustration of the round Waveshare AMOLED 1.75C'
+  document.querySelector('.spec strong').textContent = 'Waveshare S3-175C'
+  document.querySelector('.spec span').textContent = '466 × 466 AMOLED · 32 MiB flash'
+  $('target').textContent = 'S3-175C'
+  $('marking').textContent = 'My board is the round 1.75C with 32 MiB flash.'
+  $('pairedModel').textContent = '1.75C'
+  for (const label of document.querySelectorAll('.capacity')) label.textContent = '32'
+  $('preview').querySelector('strong').textContent = 'Untested on physical 1.75C hardware'
+}
 const supported = window.isSecureContext && navigator.serial && window.showSaveFilePicker
 const reinstallOnly = location.hash === '#reinstall'
 const readOnly = location.hash === '#verify'
@@ -44,10 +73,11 @@ function warn(message) {
   $('error').hidden = false
 }
 function buttons() {
-  $('avatars').disabled = $('afterPair').disabled = busy || !navigator.serial
+  for (const model of models) model.disabled = busy || !Object.hasOwn(profiles, model.dataset.board)
+  $('avatars').disabled = $('afterPair').disabled = busy || !available || !navigator.serial
   for (const id of ['save','reuse','send','done','exit','revision','confirm','token','retry']) $(id).disabled = busy
   $('cancel').disabled = busy && !controller
-  $('connect').disabled = busy || !supported || !$('revision').checked
+  $('connect').disabled = busy || !available || !supported || !$('revision').checked
   $('write').disabled = busy || !$('confirm').checked || board?.state !== 'saved'
 }
 function progress(text, fraction) {
@@ -114,7 +144,7 @@ $('connect').onclick = () => run(async () => {
 })
 $('save').onclick = () => run(async () => {
   const handle = await window.showSaveFilePicker({
-    suggestedName: 'private-s3-18-' + Date.now() + '.bin',
+    suggestedName: 'private-' + manifest.board + '-' + Date.now() + '.bin',
     types: [{ description: 'Private flash backup', accept: { 'application/octet-stream': ['.bin'] } }]
   })
   controller = new AbortController()
@@ -216,8 +246,9 @@ navigator.serial?.addEventListener('disconnect', event => {
 window.addEventListener('beforeunload', event => {
   if (busy || board) { event.preventDefault(); event.returnValue = true }
 })
-avatarSetup(() => show(4), () => show(0))
+avatarSetup(() => show(4), () => show(0), expectedBoard)
 show(0)
 buttons()
 if (location.hash === '#avatars' && navigator.serial) $('avatars').click()
-if (!supported) warn('Use desktop Chrome or Edge on localhost or HTTPS for Web Serial and local backup access.')
+if (!available) warn('This board is unavailable. Select a supported model above.')
+else if (!supported) warn('Use desktop Chrome or Edge on localhost or HTTPS for Web Serial and local backup access.')

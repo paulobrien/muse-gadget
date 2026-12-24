@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 470" fill="none">
+<view id="round" viewBox="460 0 460 470"/>
 <defs>
   <linearGradient id="edge" x1="0" x2=".85" y2=".8"><stop stop-color="#19192c"/><stop offset=".2" stop-color="#666479"/><stop offset=".35" stop-color="#1c1c2d"/><stop offset=".66" stop-color="#353244"/><stop offset="1" stop-color="#131325"/></linearGradient>
   <linearGradient id="glass" x2=".48" y2="1"><stop stop-color="#49495b"/><stop offset=".3" stop-color="#171622"/><stop offset=".95" stop-color="#0d0d1b"/></linearGradient>
@@ -17,6 +18,7 @@
  <rect x="-120" y="-146" width="241" height="295" rx="53" stroke="url(#rim)" stroke-width="1.5"/>
  <rect x="-108" y="-134" width="216" height="270" rx="42" fill="url(#screen)" stroke="#04030e" stroke-width="3"/>
  <path d="M-104 -65V-88Q-104 -130 -64 -130H68Q92 -130 101 -108Z" fill="#fff" opacity=".042"/>
+ <g id="display">
  <circle r="80" stroke="#8351ff" stroke-width="1.6" opacity=".66"/>
  <circle r="63" fill="#9061ff" opacity=".3" filter="url(#shadow)"/>
  <g fill="none" stroke="#e0dbff" stroke-width="2.5" stroke-linecap="round">
@@ -32,9 +34,25 @@
  </g>
  <use href="#spark" x="-67" y="-44" color="#fff"/><use href="#spark" x="68" y="38" color="#ffc9ed"/>
  <g fill="#f2edff"><circle cy="111" r="3"/><circle cx="12" cy="111" r="2.5" opacity=".4"/></g>
+ </g>
  <rect x="-23" y="151" width="53" height="6" rx="3" fill="#060617" stroke="#484359"/>
 </g>
 <use href="#spark" transform="translate(385 105) scale(1.6)" color="#8053ea"/>
 <use href="#spark" transform="translate(403 127) scale(.8)" color="white"/>
 <use href="#spark" transform="translate(59 306) scale(1.35)" color="white"/>
+<g transform="translate(690 227) rotate(-10)">
+ <ellipse cy="154" rx="126" ry="21" opacity=".28" filter="url(#shadow)" fill="#34149e"/>
+ <circle cx="5" cy="7" r="152" fill="url(#edge)" stroke="#222138"/>
+ <g fill="url(#rim)" stroke="#131126" stroke-width="2">
+  <rect transform="rotate(-25)" x="147" y="-22" width="13" height="44" rx="6"/>
+  <rect transform="rotate(25)" x="147" y="-22" width="13" height="44" rx="6"/>
+ </g>
+ <circle r="151" fill="url(#glass)" stroke="url(#rim)" stroke-width="3"/>
+ <circle r="135" fill="url(#screen)" stroke="#04030e" stroke-width="3"/>
+ <circle r="142" stroke="#a8a2c1" stroke-opacity=".45" stroke-dasharray="2 12"/>
+ <use href="#display"/>
+ <use href="#spark" transform="translate(192 -93) scale(1.5)" color="#8053ea"/>
+ <use href="#spark" transform="translate(200 -71) scale(.8)" color="white"/>
+ <use href="#spark" transform="translate(-180 57) scale(1.3)" color="white"/>
+</g>
 </svg>

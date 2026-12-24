@@ -3,6 +3,8 @@ import argparse
 import hashlib
 import json
 import re
+import time
+from http.client import IncompleteRead
 from pathlib import Path
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
@@ -33,7 +35,7 @@ HEADERS = f"""/*
 
 
 def notices():
-    yield "Community Wi-Fi preview. Modified for S3-18 V2. Source https://github.com/paulobrien/muse-gadget"
+    yield "Community Wi-Fi preview. Modified for S3-18 V2 and S3-175C. Source https://github.com/paulobrien/muse-gadget"
     for folder in [PROJECT / "licenses", PROJECT / "managed_components"]:
         for file in sorted(folder.glob("*.txt" if folder.name == "licenses" else "*/*")):
             if not file.is_file() or (folder.name == "managed_components" and
@@ -46,26 +48,34 @@ def notices():
         yield "ESP-IDF " + name + "\n" + (Path.home() / "esp/idf603" / name).read_text(encoding="utf-8")
 
 
-def finish(site, manifest):
+def finish(site, profiles):
     (site / "_headers").write_text(HEADERS, encoding="utf-8")
     (site / "404.html").write_text('<!doctype html><title>Not found</title><a href="/">Return to installer</a>', encoding="utf-8")
     with (site / "notices.txt").open("a", encoding="utf-8") as out:
         out.write("\n\n" + "\n\n".join(notices()) + "\n")
-    check(site, manifest)
+    check(site, profiles)
 
 
-def check(site, manifest):
-    if (manifest["channel"] != "community-preview" or manifest["board"] != "s3-18" or
-            manifest["flash_mb"] != 16 or manifest["profile"] != "wifi-conversation" or
-            [p["offset"] for p in manifest["parts"]] != [0, 0x10000, 0x1d000, 0x20000]):
-        raise SystemExit("Wrong release profile")
+def check(site, profiles):
+    targets = {"s3-18": 16, "s3-175c": 32}
+    if set(profiles) != set(targets):
+        raise SystemExit("Unexpected public board list")
     files = {"index.html", "installer.js", "redeem.js", "device.svg", "style.css", "notices.txt", "404.html", "_headers"}
-    for part in manifest["parts"]:
-        name = part["path"]
-        if (not re.fullmatch(r"[0-9a-f]{64}\.bin", name) or name in files or
-                name != part["sha256"] + ".bin" or (site / name).stat().st_size != part["size"]):
-            raise SystemExit("Invalid public firmware part")
-        files.add(name)
+    for board, size in targets.items():
+        manifest = profiles[board]
+        if (manifest["channel"] != "community-preview" or manifest["board"] != board or
+                manifest["flash_mb"] != size or manifest["profile"] != "wifi-conversation" or
+                [p["offset"] for p in manifest["parts"]] != [0, 0x10000, 0x1d000, 0x20000]):
+            raise SystemExit("Wrong release profile")
+        # The partition table and empty OTA data are shared by both builds.
+        seen = set()
+        for part in manifest["parts"]:
+            name = part["path"]
+            if (not re.fullmatch(r"[0-9a-f]{64}\.bin", name) or name in seen or
+                    name != part["sha256"] + ".bin" or (site / name).stat().st_size != part["size"]):
+                raise SystemExit("Invalid public firmware part")
+            seen.add(name)
+            files.add(name)
     if site.is_symlink() or {f.name for f in site.iterdir()} != files:
         raise SystemExit("Unexpected deployment directory contents")
     if (site / "_headers").read_text(encoding="utf-8") != HEADERS:
@@ -98,25 +108,35 @@ def verify(site, base):
             "Accept-Encoding": "identity",
             "User-Agent": "Muse-Gadget-Preview-Check/1.0 (+https://github.com/paulobrien/muse-gadget)",
         })
-        return urlopen(request, timeout=45)
+        for attempt in range(3):
+            try:
+                with urlopen(request, timeout=45) as response:
+                    return response.read(), response.headers
+            except HTTPError as error:
+                if error.code < 500 or attempt == 2:
+                    raise
+            except (OSError, IncompleteRead):
+                if attempt == 2:
+                    raise
+            print("Retrying hosted check", route or "/", flush=True)
+            time.sleep(2 ** attempt)
 
     for path in sorted(site.iterdir()):
         if path.name == "_headers":
             continue
         route = "" if path.name == "index.html" else path.name
-        with get(route) as response:
-            if response.read() != path.read_bytes():
-                raise SystemExit("Hosted file differs: " + path.name)
-            headers = response.headers
-            if headers.get("Permissions-Policy") != "serial=(self)" or "no-store" not in headers.get("Cache-Control", ""):
-                raise SystemExit("Missing response policy on " + path.name)
-            expected = {"index.html": MAIN_CSP, "redeem.js": INVITE_CSP}.get(path.name)
-            if expected and headers.get("Content-Security-Policy") != expected:
-                raise SystemExit("Wrong content security policy on " + path.name)
-    for path in [".git/config", "worker.json", "manifest.json", ".stage/manifest.json", "_headers"]:
+        data, headers = get(route)
+        if data != path.read_bytes():
+            raise SystemExit("Hosted file differs: " + path.name)
+        if headers.get("Permissions-Policy") != "serial=(self)" or "no-store" not in headers.get("Cache-Control", ""):
+            raise SystemExit("Missing response policy on " + path.name)
+        expected = {"index.html": MAIN_CSP, "redeem.js": INVITE_CSP}.get(path.name)
+        if expected and headers.get("Content-Security-Policy") != expected:
+            raise SystemExit("Wrong content security policy on " + path.name)
+    for path in [".git/config", "worker.json", "manifest.json", "profiles.json", ".stage/profiles.json", "_headers"]:
         try:
-            with get(path):
-                raise SystemExit("Unexpected route: " + path)
+            get(path)
+            raise SystemExit("Unexpected route: " + path)
         except HTTPError as error:
             if error.code != 404:
                 raise
@@ -127,6 +147,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--verify", action="store_true")
     args = parser.parse_args()
-    check(STAGE / "site", json.loads((STAGE / "manifest.json").read_text()))
+    check(STAGE / "site", json.loads((STAGE / "profiles.json").read_text()))
     if args.verify:
         verify(STAGE / "site", BASE)
