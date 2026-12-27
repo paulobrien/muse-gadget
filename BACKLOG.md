@@ -48,7 +48,9 @@ The daily target is the Waveshare S3-18 using Wi-Fi. The two round targets are d
 - [x] Implement a signed per-board preview feed and manual checks in About, with physical confirmation, power and idle checks, progress and inactive-slot installation.
 - [ ] Validate an encrypted backup and recovery of the signing identity on a spare system. Plan a key rollover before any stable release.
 - [ ] Decide when to split preview and stable feeds. Add minimum source versions for migrations, release notes and optional notifications.
-- [ ] Practise bad signatures, stale manifests, loss of power or Wi-Fi, failed boots, rollback and USB rescue. Verify pairing and settings survive a successful update.
+- [x] Verify [a signed Wi-Fi update on the 1.8 V2](docs/firmware-distribution.md#hardware-test) preserves pairing and settings.
+- [ ] Repeat the signed update on the 32 MiB S3-175C. Check pairing and settings after reboot.
+- [ ] Practise bad signatures, stale manifests, loss of power or Wi-Fi, failed boots, rollback and USB rescue on spare hardware.
 
 ## Shared animation service
 

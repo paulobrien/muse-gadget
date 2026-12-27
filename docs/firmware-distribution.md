@@ -39,6 +39,12 @@ The signed payload is the exact policy string in [community_manifest.h](../sdk/e
 
 The SDK writes the inactive 4 MiB slot at `0x20000` or `0x420000`. It verifies the downloaded file by readback and uses ESP-IDF's RSA-3072 signed-app check before switching slots. The update leaves the bootloader, partition table, pairing and note storage in place. The SDK uses its own OTA metadata and health record. This is software update verification. Hardware secure boot, flash encryption and irreversible eFuse changes are outside this workflow. Someone with physical access can still replace firmware over USB.
 
+### Hardware test
+
+On 27 December 2026 a Waveshare S3-18 V2 upgraded over Wi-Fi from 1.1.0 to 1.1.1. An earlier check failed for an undetermined reason. The successful check took about five seconds. From tapping **Install and restart**, it took about 29 seconds to boot the second slot at `0x420000` and 42 seconds in total to report **Online**. The new slot was marked valid. Pairing, speaker state, volume, microphone gain, brightness and sleep timeout matched the pre-update readings.
+
+The voice note area was empty before and after this test. Preserving a saved recording, exercising rollback and updating a physical S3-175C remain untested.
+
 ### Signing and recovery
 
 The publisher keeps the app and manifest private keys encrypted using Windows DPAPI for the current user outside the checkout. Cloudflare receives only public files. The SDK pins the manifest public key and records the application signing fingerprint. The running signed app supplies the RSA trust anchor. A matching Windows identity is required for signing. Never upload the key store, unsigned IDF output, device dumps or the entire staging tree. Preserve a recoverable backup of the Windows signing identity and protected key store separately from the published site. A copy of the encrypted file alone may be insufficient on a replacement PC.
