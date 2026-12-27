@@ -16,7 +16,7 @@ def digest(data):
 
 
 def check_image(data, flash_mb, application):
-    # The SDK appends a 4 KiB development signature sector to the app only.
+    # The SDK's app signature occupies one 4 KiB sector.
     # Check the ordinary ESP image digest. This does not establish release trust.
     if application:
         if data[-4096:-4094] != b"\xe7\x02":
@@ -28,7 +28,7 @@ def check_image(data, flash_mb, application):
         raise SystemExit("ESP32-S3 image header, flash size or digest mismatch.")
 
 
-def payload(board, build, revision):
+def payload(board, build, revision, *, signed_app=None):
     config = (build / "sdkconfig").read_text(encoding="utf-8").splitlines()
     verify_conversation(config)
     verify_layout(build, config, board)
@@ -37,6 +37,11 @@ def payload(board, build, revision):
         raise SystemExit("Unexpected partition table.")
     if files["ota_data_initial.bin"] != b"\xff" * 8192:
         raise SystemExit("Expected empty OTA selection data.")
+    if signed_app is not None:
+        if ("CONFIG_MUSE_COMMUNITY_OTA=y" not in config or len(signed_app) > 0x400000
+                or signed_app[:-4096] != files["muse-gadget.bin"]):
+            raise SystemExit("Signed app does not match this release build.")
+        files["muse-gadget.bin"] = signed_app
     app = files["muse-gadget.bin"]
     check_image(app, FLASH_MB[board], True)
     check_image(files["bootloader/bootloader.bin"], FLASH_MB[board], False)

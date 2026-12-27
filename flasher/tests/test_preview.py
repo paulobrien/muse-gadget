@@ -28,10 +28,21 @@ class PreviewTest(TestCase):
             name = digest + ".bin"
             parts.append(dict(path=name, offset=offset, size=len(data), sha256=digest))
             (self.site / name).write_bytes(data)
-        self.manifest = dict(channel="community-preview", board="s3-18", profile="wifi-conversation",
+        verifier = patch("release.validate_release")
+        self.verifier = verifier.start()
+        self.addCleanup(verifier.stop)
+        for board in ("s3-18", "s3-175c"):
+            (self.site / (board + ".ota")).write_bytes(b"feed")
+        self.manifest = dict(channel="community-preview", board="s3-18", profile="wifi-conversation", version="test",
                              flash_mb=16, parts=parts)
         self.profiles = {"s3-18": self.manifest, "s3-175c": dict(self.manifest, board="s3-175c", flash_mb=32)}
         check(self.site, self.profiles)
+        self.assertEqual(self.verifier.call_count, 2)
+
+    def test_invalid_release_blocks_site(self):
+        self.verifier.side_effect = ValueError("Invalid signature")
+        with self.assertRaises(ValueError):
+            check(self.site, self.profiles)
 
     def test_round_size_must_match(self):
         self.profiles["s3-175c"]["flash_mb"] = 16

@@ -11,7 +11,7 @@ Choose the exact model marked on the PCB. Check the vendor photos if in doubt. A
 
 The 16 MiB round 1.75 has different wiring and stays disabled. Changing model reloads the installer and clears confirmation. The 1.75C uses the common partition map in the lower 16 MiB. The installer backs up all 32 MiB, rejects identical halves because they can indicate repeated reads, and checks the upper half again after installation.
 
-This is a development-signed Wi-Fi preview. A fresh install can replace existing data and still needs validation on factory hardware. Keep the backup private. The hosted image is rebuilt separately and cannot replace a different local build in identical-app mode.
+The hosted Wi-Fi preview uses a dedicated community release key. After the initial USB installation, see [Wi-Fi updates](../docs/firmware-distribution.md#wi-fi-updates). A fresh install can replace existing data and still needs validation on factory hardware. Keep the backup private. The hosted image is rebuilt separately and cannot replace a different local build in identical-app mode.
 
 ## Run locally on Windows
 
@@ -73,22 +73,28 @@ For a read-only diagnostic, open [Check USB](http://127.0.0.1:8765/#verify) in a
 - The browser checks the chip, flash capacity and protection flags. It refuses unknown security information and protected devices. A nonempty audio queue on a matching layout blocks a normal installation.
 - A full backup, device checksum, saved file SHA-256 and explicit consent are required for each session. The browser checks the flash contents and chip identity again before writing. Each firmware part is validated against its bundled SHA-256. These checks detect corruption. They cannot authenticate a compromised installer.
 - A normal install writes the application at `0x20000`, initial OTA data at `0x1d000`, partition table at `0x10000` and bootloader at `0x0`. Each region is checked through the loader. There is no whole-chip erase. This is a USB reinstall, with no inactive-slot update or rollback guarantee.
-- The token goes directly over USB. The main page can only fetch from its own origin. The separate invitation script can contact the redemption route on workers.dev. The installer uses no analytics, external scripts or persistent browser storage. Both builds use the SDK development signing setup.
+- The token goes directly over USB. The main page can only fetch from its own origin. The separate invitation script can contact the redemption route on workers.dev. The installer uses no analytics, external scripts or persistent browser storage. Local experimental builds still use the SDK development key. The public installer verifies a separate release signature and serves the same application as the OTA feed.
 
 ## Publish the Pages preview
 
-Use the same prerequisites as the local build. The staged browser test loads files directly without a loopback server. The preview keeps its build under the SDK source root so IDF can remap compiler paths. Build both boards in sequence. Leave the local `b18exp` image and `flasher/dist` in place for identical-app tests.
+Publishing requires the matching Windows release identity. Use the same prerequisites as the local build. The staged browser test loads files directly without a loopback server. The preview keeps its build under the SDK source root so IDF can remap compiler paths. Build both boards in sequence. Leave the local `b18exp` image and `flasher/dist` in place for identical-app tests.
 
 ```powershell
-pwsh -NoProfile -File .\Build-Muse.ps1 -Board s3-18 -Experimental -PublicPreview
-pwsh -NoProfile -File .\Build-Muse.ps1 -Board s3-175c -Experimental -PublicPreview
+$release = '1.1.1'  # Increase this for every new release.
+foreach ($board in 's3-18','s3-175c') {
+    pwsh -NoProfile -File .\Build-Muse.ps1 -Board $board -Experimental -PublicPreview -ReleaseVersion $release
+    if ($LASTEXITCODE) { throw 'Build failed' }
+    .\.venv\Scripts\python.exe -B flasher/release.py $board $release
+    if ($LASTEXITCODE) { throw 'Signature check failed' }
+}
+.\.venv\Scripts\python.exe -B flasher/tests/test_release.py
 .\.venv\Scripts\python.exe flasher/prepare.py --public
 $env:MUSE_TEST_PREVIEW = '1'
 npm --prefix flasher test
 Remove-Item Env:MUSE_TEST_PREVIEW
 python flasher/tests/browser.py --preview
-python flasher/tests/test_preview.py
-python flasher/preview.py
+.\.venv\Scripts\python.exe -B flasher/tests/test_preview.py
+.\.venv\Scripts\python.exe -B flasher/preview.py
 ```
 
 Stop if any check fails. Review the notices and use the pinned Wrangler installation from the [animation service](../services/animation-creator/README.md#deployment). Confirm the account and project before publishing. Upload only the checked site directory. The Pages `--force` flag selects Pages in the agent CLI.
@@ -97,7 +103,7 @@ Stop if any check fails. Review the notices and use the pinned Wrangler installa
 $wrangler = '.\services\animation-creator\node_modules\.bin\wrangler.cmd'
 & $wrangler whoami
 & $wrangler pages deploy flasher/.stage/preview/site --project-name muse-gadget-flasher --branch main --force
-python flasher/preview.py --verify
+.\.venv\Scripts\python.exe -B flasher/preview.py --verify
 python flasher/tests/browser.py --hosted
 ```
 

@@ -44,9 +44,10 @@ The daily target is the Waveshare S3-18 using Wi-Fi. The two round targets are d
 
 ## Signed Wi-Fi updates
 
-- [ ] Establish a dedicated offline release key and an initial trusted USB install. Keep a recovery and key rotation plan. Never use the SDK development key as the public trust anchor.
-- [ ] Serve signed per-model stable and beta metadata and applications from our servers. Check model, layout, channel, minimum version, profile and signature. Refuse missing or mismatched metadata and downgrades.
-- [ ] Add manual update checks, optional notifications, release notes, explicit install confirmation and progress. Update only while idle with suitable power and Wi-Fi. Write the inactive slot and require a healthy boot before confirming it.
+- [x] Establish separate protected release keys and a trusted USB installation on the 1.8 V2. Document [recovery and signing](docs/firmware-distribution.md#signing-and-recovery).
+- [x] Implement a signed per-board preview feed and manual checks in About, with physical confirmation, power and idle checks, progress and inactive-slot installation.
+- [ ] Validate an encrypted backup and recovery of the signing identity on a spare system. Plan a key rollover before any stable release.
+- [ ] Decide when to split preview and stable feeds. Add minimum source versions for migrations, release notes and optional notifications.
 - [ ] Practise bad signatures, stale manifests, loss of power or Wi-Fi, failed boots, rollback and USB rescue. Verify pairing and settings survive a successful update.
 
 ## Shared animation service

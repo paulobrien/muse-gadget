@@ -28,11 +28,16 @@ def prepare(public=False):
     stage.mkdir(parents=True, exist_ok=True)
     profiles = {}
     for board, build in builds.items():
-        files = payload(board, build, rev)
+        signed = (build / "community.bin").read_bytes() if public else None
+        files = payload(board, build, rev, signed_app=signed)
         info = json.loads(files["manifest.json"])
         if f"muse-gadget-waveshare-{board}\0".encode() not in files["muse-gadget.bin"]:
             raise SystemExit(f"Application does not identify as {board}.")
         if public:
+            from release import validate_release
+            feed = (build / "community.ota").read_bytes()
+            validate_release(board, info["version"], signed, feed)
+            (stage / f"{board}.ota").write_bytes(feed)
             info["channel"] = "community-preview"
         for part in info["parts"]:
             data = files[part["path"]]

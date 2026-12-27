@@ -57,6 +57,7 @@ def finish(site, profiles):
 
 
 def check(site, profiles):
+    from release import validate_release
     targets = {"s3-18": 16, "s3-175c": 32}
     if set(profiles) != set(targets):
         raise SystemExit("Unexpected public board list")
@@ -76,6 +77,10 @@ def check(site, profiles):
                 raise SystemExit("Invalid public firmware part")
             seen.add(name)
             files.add(name)
+        feed = board + ".ota"
+        files.add(feed)
+        app = site / manifest["parts"][-1]["path"]
+        validate_release(board, manifest["version"], app.read_bytes(), (site / feed).read_bytes())
     if site.is_symlink() or {f.name for f in site.iterdir()} != files:
         raise SystemExit("Unexpected deployment directory contents")
     if (site / "_headers").read_text(encoding="utf-8") != HEADERS:

@@ -15,6 +15,9 @@ await mkdir(out, { recursive: true })
 for (const name of await readdir(out)) {
   if (/^[a-f0-9]{64}\.bin$/.test(name)) await unlink(out + '/' + name)
 }
+if (preview) {
+  for (const board of expected) await copyFile(stage + '/' + board + '.ota', out + '/' + board + '.ota')
+}
 for (const part of Object.values(profiles).flatMap(profile => profile.parts)) {
   if (!/^[a-f0-9]{64}\.bin$/.test(part.path)) throw Error('Unexpected image name')
   const data = await readFile(stage + '/' + part.path)

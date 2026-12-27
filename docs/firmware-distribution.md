@@ -2,7 +2,7 @@
 
 ## Chrome and Edge
 
-The [community USB installer](https://muse-gadget-flasher.pages.dev/) offers a development-signed Wi-Fi preview for a spare S3-18 V2 or [S3-175C](https://muse-gadget-flasher.pages.dev/?board=s3-175c). The 32 MiB round build has simulated USB coverage and awaits hardware testing. It uses pinned esptool-js for backup and flashing, and the SDK's version and token helpers. The [installer guide](../flasher/README.md) explains the separate local and hosted builds. A real V2 passed the local backup and identical-app reinstall. The four-region factory install still needs physical testing.
+The [community USB installer](https://muse-gadget-flasher.pages.dev/) offers a signed Wi-Fi preview for a spare S3-18 V2 or [S3-175C](https://muse-gadget-flasher.pages.dev/?board=s3-175c). The 32 MiB round build has simulated USB coverage and awaits hardware testing. It uses pinned esptool-js for backup and flashing, and the SDK's version and token helpers. The [installer guide](../flasher/README.md) explains the separate local and hosted builds. A real V2 passed the local backup and identical-app reinstall. The four-region factory install still needs physical testing.
 
 On 19 December 2026, the [live board list](https://meta.github.io/muse-gadget-sdk/boards.json) omitted the S3-18. The [ESP32 workflow](https://github.com/meta/muse-gadget-sdk/blob/8dc5508a/.github/workflows/esp32.yml) already builds `muse-waveshare-s3-18`. The [site job](https://github.com/meta/muse-gadget-sdk/tree/8dc5508a/web-flasher#adding-a-board) packages only boards in its catalogue.
 
@@ -22,10 +22,25 @@ For our build, use a separate HTTPS site with a clearly labelled community profi
 
 ## Wi-Fi updates
 
-**Boards installed with the community Chrome flasher still need USB for updates.** The public preview uses the SDK development key. Plan for a USB upgrade to establish the release key before the first community OTA release.
+The hosted installer provides the community preview channel for S3-18 V2 (16 MiB) and S3-175C (32 MiB). A 16 MiB S3-175 is a different device. Local experimental builds and older versions without **Check for updates** need a [USB installation](../flasher/README.md#install) first. Save the full backup privately. If the installer detects a saved note, review and export or send it before deciding whether to delete it. Never erase a note to troubleshoot a Wi-Fi update.
 
-The December Wi-Fi build enables `CONFIG_HOMEHUB_OTA_ENABLED` and bootloader rollback. The two 4 MiB application slots are at `0x20000` and `0x420000`. The SDK has an HTTPS installer and a local Bluetooth setup command. It does not provide our release channel or a user-facing check for our builds. See [product integration](../sdk/esp32/docs/product-integration.md) and [ESP-IDF rollback](https://docs.espressif.com/projects/esp-idf/en/stable/esp32s3/api-reference/system/ota.html).
+1. Connect USB power, wait for Muse to be online and finish any call or recording.
+2. Open **Settings → About → Check for updates**. You can leave without installing. The offer is valid for two minutes.
+3. Review the version and tap **Install and restart**. Keep USB connected. The app downloads over Wi-Fi, verifies and reboots automatically.
+4. Check the FW row and confirm Muse reconnects. A second check should report **Up to date**.
 
-Before offering updates, establish a dedicated signing key using a reviewed USB installation. The SDK development key is public. Keep release signing material outside Git and the download service. Require the exact model, Wi-Fi profile, partition layout and an increasing release number. Older images can omit model metadata, so explicitly reject missing metadata for this channel.
+If the check or download fails, the running slot stays selected. Retry after checking power and connectivity. A new image must connect to the Muse control service within five minutes of boot. If it fails, the SDK attempts rollback to the previous valid slot. If the old version reappears, check connectivity before retrying. For a boot loop, keep the backup and follow [USB recovery](windows.md). Do not run a factory install merely to check an update. The wired console's `>update.status` reports phase, progress, slot address, validity and USB power without returning credentials.
 
-Start with a manual check while plugged in and idle. Show the proposed version, require confirmation, then use the SDK update gate and write only the signed application to the inactive slot. Keep USB recovery available. Test wrong model, invalid signature, interrupted download, failed first boot, rollback and successful reboot with pairing preserved on spare hardware.
+### Release design
+
+Cloudflare Pages hosts two signed binary manifests and content-addressed applications alongside the [USB installer](../flasher/README.md#publish-the-pages-preview). Checks are manual. There is no device registration, telemetry upload or scheduled Worker. Releases use one preview channel. Publish a strictly larger numeric X.Y.Z for every new build, even if only the commit suffix differs. Keep the signed installer and manifests together in a single deployment.
+
+The signed payload is the exact policy string in [community_manifest.h](../sdk/esp32/main/community_manifest.h) followed by a zero-padded 32-byte ASCII version, unsigned little-endian file length, SHA-256 of the entire signed file and a 64-byte P-256 ECDSA signature over the preceding bytes. The policy binds the channel, board, voice profile and expected partition-table digest. The device also checks the running and target slot addresses and sizes, flash capacity and application board and model metadata. The URL comes from the verified digest on a fixed HTTPS origin. The updater rejects redirects, unsolicited URLs and forced installs.
+
+The SDK writes the inactive 4 MiB slot at `0x20000` or `0x420000`. It verifies the downloaded file by readback and uses ESP-IDF's RSA-3072 signed-app check before switching slots. The update leaves the bootloader, partition table, pairing and note storage in place. The SDK uses its own OTA metadata and health record. This is software update verification. Hardware secure boot, flash encryption and irreversible eFuse changes are outside this workflow. Someone with physical access can still replace firmware over USB.
+
+### Signing and recovery
+
+The publisher keeps the app and manifest private keys encrypted using Windows DPAPI for the current user outside the checkout. Cloudflare receives only public files. The SDK pins the manifest public key and records the application signing fingerprint. The running signed app supplies the RSA trust anchor. A matching Windows identity is required for signing. Never upload the key store, unsigned IDF output, device dumps or the entire staging tree. Preserve a recoverable backup of the Windows signing identity and protected key store separately from the published site. A copy of the encrypted file alone may be insufficient on a replacement PC.
+
+For a fork, choose a separate HTTPS origin and establish an independent signing identity in a fresh checkout. Replace the public header via the explicit initialization step in `flasher/signing.py` before the first build. Key loss, a compromise, a channel change or an incompatible layout requires a new trusted USB installation. Withdrawing a release on Pages stops new offers. To repair an already installed release wirelessly, ship a higher version with the fix.

@@ -4,6 +4,7 @@ param(
     [switch]$LiveVoice,
     [switch]$Experimental,
     [switch]$PublicPreview,
+    [ValidatePattern('^(0|[1-9][0-9]{0,2})\.(0|[1-9][0-9]{0,2})\.(0|[1-9][0-9]{0,2})$')][string]$ReleaseVersion,
     [switch]$Hybrid,
     [switch]$MeasureEcho,
     [ValidateRange(1,10)][int]$AecDelayChunks,
@@ -68,7 +69,15 @@ if ($LiveVoice -or $Experimental) {
         if ($MeasureEcho -or $AecDelayChunks) { $log = Join-Path $PSScriptRoot "build-$profile.log" }
     }
 }
+$versionArg = @()
+if ($ReleaseVersion -and !$PublicPreview) { throw 'Use -ReleaseVersion only with -PublicPreview.' }
 if ($PublicPreview) {
+    if (!$ReleaseVersion) { throw 'Supply the reviewed numeric -ReleaseVersion X.Y.Z for OTA.' }
+    if (git -C "$PSScriptRoot/sdk" status --porcelain) { throw 'Commit SDK changes before a release.' }
+    $sha = git -C "$PSScriptRoot/sdk" rev-parse --short=8 HEAD
+    if ($LASTEXITCODE -ne 0 -or $sha -notmatch '^[0-9a-f]{8}$') { throw 'Invalid SDK revision.' }
+    $versionArg = @("-DPROJECT_VER=$ReleaseVersion+g$sha")
+    $defaults += ';' + (Join-Path $PSScriptRoot 'sdkconfig.community').Replace('\','/')
     if (!$Experimental -or $Board -notin 's3-18','s3-175c' -or $Hybrid -or $MeasureEcho -or $AecDelayChunks -or $LiveVoice) {
         throw 'Use -PublicPreview with -Experimental and board s3-18 or s3-175c.'
     }
@@ -92,6 +101,10 @@ if (($LiveVoice -or $Experimental) -and (Test-Path "$build/sdkconfig")) {
     $cfgPath = "$build/sdkconfig"
     $cfgText = [IO.File]::ReadAllText($cfgPath)
     $updated = $cfgText
+    if ($PublicPreview) {
+        $updated = $updated -replace '(?m)^(?:# )?CONFIG_(MUSE_COMMUNITY_OTA|SECURE_BOOT_BUILD_SIGNED_BINARIES|SECURE_BOOT_SIGNING_KEY)(?:=| ).*\n?', ''
+        $updated += "`nCONFIG_MUSE_COMMUNITY_OTA=y`n# CONFIG_SECURE_BOOT_BUILD_SIGNED_BINARIES is not set`n"
+    }
     $updated = $updated.Replace('# CONFIG_MUSE_ENHANCED_UI is not set', 'CONFIG_MUSE_ENHANCED_UI=y')
     if (!$Hybrid) { $updated = $updated.Replace('# CONFIG_MUSE_TAP_TO_INTERRUPT is not set', 'CONFIG_MUSE_TAP_TO_INTERRUPT=y') }
     if ($Experimental) { $updated = $updated.Replace('# CONFIG_LV_USE_QRCODE is not set', 'CONFIG_LV_USE_QRCODE=y') }
@@ -117,12 +130,17 @@ try {
     }
     . "$idf\export.ps1"
     if (!$env:IDF_PATH) { throw 'ESP-IDF activation failed' }
-    python "$idf\tools\idf.py" -B $build -DIDF_TARGET=esp32s3 "-DSDKCONFIG=$build/sdkconfig" "-DSDKCONFIG_DEFAULTS=$defaults" @actions *> $log
+    python "$idf\tools\idf.py" -B $build -DIDF_TARGET=esp32s3 "-DSDKCONFIG=$build/sdkconfig" "-DSDKCONFIG_DEFAULTS=$defaults" @versionArg @actions *> $log
     $rc = $LASTEXITCODE
     Get-Content $log -Tail 15
     if ($rc) { throw "Build failed ($rc). See $log" }
     if ((Get-Content 'dependencies.lock') -notcontains "- $bsp") { throw "Missing board support package for $Board" }
     $cfg = Get-Content "$build/sdkconfig"
+    if ($PublicPreview -and ($cfg -notcontains 'CONFIG_MUSE_COMMUNITY_OTA=y' -or
+        $cfg -contains 'CONFIG_SECURE_BOOT_BUILD_SIGNED_BINARIES=y' -or
+        (Get-Content "$build/project_description.json" -Raw | ConvertFrom-Json).project_version -ne "$ReleaseVersion+g$sha")) {
+        throw 'Unexpected release configuration or version. Do not sign.'
+    }
     if ($cfg -notcontains $model -or $cfg -notcontains "CONFIG_ESPTOOLPY_FLASHSIZE=`"$flash`"" -or
         $cfg -notcontains "CONFIG_MUSE_BOARD_WAVESHARE_S3_$($suffix.ToUpperInvariant())=y") {
         throw "Unexpected model or flash size for $Board."

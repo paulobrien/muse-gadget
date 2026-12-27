@@ -1,5 +1,7 @@
 # Muse Gadget for Waveshare S3 AMOLED
 
+[Install the signed Wi-Fi preview over USB](https://muse-gadget-flasher.pages.dev/) on the 1.8 V2 or [32 MiB 1.75C](https://muse-gadget-flasher.pages.dev/?board=s3-175c). For subsequent updates, connect USB power and open **Settings → About → Check for updates**. See [upgrading and recovery](docs/firmware-distribution.md#wi-fi-updates) before switching from a local build.
+
 The Waveshare ESP32-S3-Touch-AMOLED-1.8 is the default. The [1.75 and 1.75C builds](docs/boards.md) await physical testing. The experimental Wi-Fi build supports live voice, an opening greeting, personal avatars, pixel art and up to six personal animation clips. The progress ring sits behind cut-out avatars and stays visible over opaque, brightly coloured backgrounds. Tap the avatar during a hands-free reply to interrupt. The board's talk button ends the call. See [call controls and echo testing](docs/windows.md#interrupting-a-live-reply).
 
 ## Project layout
