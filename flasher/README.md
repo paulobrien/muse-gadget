@@ -100,9 +100,15 @@ python flasher/tests/browser.py --preview
 Stop if any check fails. Review the notices and use the pinned Wrangler installation from the [animation service](../services/animation-creator/README.md#deployment). Confirm the account and project before publishing. Upload only the checked site directory. The Pages `--force` flag selects Pages in the agent CLI.
 
 ```powershell
-$wrangler = '.\services\animation-creator\node_modules\.bin\wrangler.cmd'
-& $wrangler whoami
-& $wrangler pages deploy flasher/.stage/preview/site --project-name muse-gadget-flasher --branch main --force
+$wrangler = (Resolve-Path '.\services\animation-creator\node_modules\.bin\wrangler.cmd').Path
+# Keep Wrangler's temporary files under this package, even with a package.json in a parent directory.
+Push-Location -LiteralPath .\flasher
+try {
+    & $wrangler whoami
+    if ($LASTEXITCODE) { throw 'Check Cloudflare login' }
+    & $wrangler pages deploy .stage/preview/site --project-name muse-gadget-flasher --branch main --force
+    if ($LASTEXITCODE) { throw 'Publish failed' }
+} finally { Pop-Location }
 .\.venv\Scripts\python.exe -B flasher/preview.py --verify
 python flasher/tests/browser.py --hosted
 ```
