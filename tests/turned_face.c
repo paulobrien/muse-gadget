@@ -1,0 +1,131 @@
+// SPDX-License-Identifier: Apache-2.0
+/* Run the actual orientation code on a face tile offset by a swipe to Settings. */
+#include <assert.h>
+#include <stddef.h>
+#include <stdlib.h>
+#include <string.h>
+#include "muse_face_controls.h"
+#include "muse_rotation.h"
+
+#define CONFIG_MUSE_ENHANCED_UI 1
+#define CONFIG_MUSE_GADGET_BLE_AUDIO 1
+#define CONFIG_MUSE_GADGET_BLE_LIVE_CALL 1
+#define MUSE_PHONE_PORTAL 1
+enum { LV_ALIGN_CENTER, LV_ALIGN_LEFT_MID, LV_ALIGN_RIGHT_MID };
+enum { ANSWER_READ, ANSWER_HEARD };
+typedef struct { int x1, y1, x2, y2; } lv_area_t;
+typedef struct { int align, x, y; } muse_button_hint_t;
+typedef struct { int x, y, w, h; } lv_obj_t;
+typedef struct { int w, h, top; lv_obj_t *hides[4]; } answer_layout_t;
+static struct { bool round; muse_button_hint_t talk_hint, aux_hint; } board, *muse_board = &board;
+static answer_layout_t s_answers[2];
+static lv_obj_t tile, mic, aux, speaker, badge, charge, caption, card;
+static lv_obj_t *s_mic_icon = &mic, *s_aux_icon = &aux, *s_speaker = &speaker;
+static lv_obj_t *s_charge_icon = &charge, *s_caption_lbl = &caption, *s_pair = &card;
+static int s_w, s_h, s_ring_in, s_read_art, s_read_top, s_spk_x, s_spk_y, s_name_space;
+static int s_read_size, s_page_for, s_answer = -1, edge;
+static unsigned turn;
+static bool s_dark, s_small, s_home, s_indev, s_volume_swiping, s_touch_talk_down;
+static bool asleep, voice, busy, confirm, keypad, update, live, portal, hidden = true;
+#define muse_state_asleep() asleep
+#define muse_voice_in_call() voice
+#define muse_state_mode(arg) busy
+#define MUSE_MODE_IDLE 0
+#define lv_indev_get_state(arg) s_indev
+#define LV_INDEV_STATE_PRESSED 1
+#define muse_link_state() confirm
+#define MUSE_LINK_CONFIRM 1
+#define lv_obj_has_flag(obj,flag) hidden
+#define muse_passcode_ui_covering() keypad
+#define muse_local_press_prompting() update
+#define muse_call_active() live
+#define muse_portal_active() portal
+#define muse_motion_edge() edge
+#define muse_settings_upright() 0
+#define muse_settings_rotation() MUSE_ROTATE_AUTO
+#define muse_display_turn() turn
+#define muse_display_set_turn(q) (turn = (q))
+#define lv_obj_update_layout(o) ((void)0)
+#define lv_obj_invalidate(o) ((void)0)
+#define lv_obj_set_width(o,width) ((o)->w = (width))
+#define layout_read(size) assert((size) == 0)
+static lv_obj_t *lv_obj_get_parent(lv_obj_t *o) { return o == &charge ? &badge : &tile; }
+static void lv_area_move(lv_area_t *a, int x, int y)
+{
+    a->x1 += x; a->x2 += x; a->y1 += y; a->y2 += y;
+}
+static void lv_obj_get_coords(lv_obj_t *o, lv_area_t *a)
+{
+    *a = (lv_area_t){o->x, o->y, o->x+o->w-1, o->y+o->h-1};
+    if (o != &tile) lv_area_move(a, tile.x+s_w/2-o->w/2, tile.y+s_h/2-o->h/2);
+}
+static void lv_obj_align(lv_obj_t *o, int align, int x, int y)
+{
+    o->x = x + (align == LV_ALIGN_CENTER ? 0 :
+                (s_w-o->w)/2 * (align == LV_ALIGN_LEFT_MID ? -1 : 1));
+    o->y = y;
+}
+#include "turned_face.h"
+
+static void check_face(bool round, bool swapped)
+{
+    board.round = round;
+    s_w = round ? 466 : 368;
+    s_h = round ? 466 : 448;
+    board.talk_hint = round ? (muse_button_hint_t){LV_ALIGN_CENTER,153,swapped ? 129 : -129}
+                            : (muse_button_hint_t){LV_ALIGN_RIGHT_MID,-10,-124};
+    board.aux_hint = round ? (muse_button_hint_t){LV_ALIGN_CENTER,153,swapped ? -129 : 129}
+                           : (muse_button_hint_t){LV_ALIGN_RIGHT_MID,-10,126};
+    mic.w = mic.h = 26;
+    aux.w = 28; aux.h = 32;
+    tile.x = -s_w;
+    caption.y = 161; caption.h = 36;
+    s_answers[ANSWER_HEARD] = (answer_layout_t){308,60,110,{0}};
+    s_read_art = -90;
+    s_ring_in = s_w/2-10;
+    muse_control_pos_t pos = muse_speaker_position(s_w,s_h,round,s_ring_in,36,true);
+    s_spk_x = pos.x; s_spk_y = pos.y;
+    turn = 0;
+    const int step = round ? 1 : 2;
+    for (int i = step; i <= 4; i += step) {
+        edge = i % 4;
+        s_page_for = ANSWER_READ;
+        int before = s_read_top;
+        orient_screen();
+        assert(turn == (unsigned)edge);
+        assert(badge.x == -speaker.x && badge.y == speaker.y && speaker.x < -48);
+        if (round) assert(hypot(speaker.x,speaker.y) + 36 <= s_ring_in);
+        assert(s_read_top >= speaker.y + 44 && s_read_top >= s_read_art + 8);
+        if (before != s_read_top) assert(s_page_for == -1);
+        lv_obj_t *hints[] = { &mic, &aux };
+        for (int j = 0; j < 2; j++) {
+            lv_obj_t *hint = hints[j];
+            muse_xy_t native = muse_inverse_vector(hint->x, hint->y, (4-turn)%4);
+            assert(native.x == (round ? 153 : s_w/2-10-hint->w/2));
+            assert(native.y == (j ? board.aux_hint.y : board.talk_hint.y));
+            int dx = abs(hint->x) - abs(speaker.x), dy = hint->y - speaker.y;
+            assert(abs(dx) >= 48+hint->w/2 || abs(dy) >= 48+hint->h/2);
+            lv_obj_t **hides = s_answers[ANSWER_HEARD].hides;
+            bool overlap = hint->y > 0 && abs(hint->x)-hint->w/2 < 154;
+            assert((hides[0] == hint || hides[1] == hint) == overlap);
+        }
+        if (round && edge == 3) assert(caption.w <= 224 && caption.w > 0);
+        else assert(caption.w == CAPTION_W);
+    }
+}
+
+int main(void)
+{
+    check_face(false,false);
+    check_face(true,false);
+    check_face(true,true);
+    bool *holds[] = { &s_dark,&asleep,&voice,&busy,&s_indev,&s_volume_swiping,&s_touch_talk_down,
+                      &confirm,&keypad,&update,&live,&portal };
+    edge = 2;
+    for (size_t i = 0; i < sizeof(holds)/sizeof(*holds); ++i) {
+        *holds[i] = true; orient_screen(); assert(turn == 0); *holds[i] = false;
+    }
+    hidden = false; orient_screen(); assert(turn == 0); hidden = true;
+    s_answer = ANSWER_READ; orient_screen(); assert(turn == 0); s_answer = -1;
+    orient_screen(); assert(turn == 2);
+}

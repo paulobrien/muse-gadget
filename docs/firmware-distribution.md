@@ -22,6 +22,8 @@ For our build, use a separate HTTPS site with a clearly labelled community profi
 
 ## Wi-Fi updates
 
+**Boards installed with the community Chrome flasher still need USB for updates.** The public preview uses the SDK development key. Plan for a USB upgrade to establish the release key before the first community OTA release.
+
 The December Wi-Fi build enables `CONFIG_HOMEHUB_OTA_ENABLED` and bootloader rollback. The two 4 MiB application slots are at `0x20000` and `0x420000`. The SDK has an HTTPS installer and a local Bluetooth setup command. It does not provide our release channel or a user-facing check for our builds. See [product integration](../sdk/esp32/docs/product-integration.md) and [ESP-IDF rollback](https://docs.espressif.com/projects/esp-idf/en/stable/esp32s3/api-reference/system/ota.html).
 
 Before offering updates, establish a dedicated signing key using a reviewed USB installation. The SDK development key is public. Keep release signing material outside Git and the download service. Require the exact model, Wi-Fi profile, partition layout and an increasing release number. Older images can omit model metadata, so explicitly reject missing metadata for this channel.

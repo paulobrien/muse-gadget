@@ -36,13 +36,17 @@ The offline packager checks the board IDs in the configuration and application, 
 
 Open **Settings → Display**. On the Wi-Fi conversation build, **Orientation** starts at **Auto** and **Lift to wake** starts on. Tap the orientation row to cycle through the fixed choices and back to Auto. Upright and 180° work on the 1.8. The round profiles also offer 90° and 270°. The physical talk and power keys keep their functions. Their icons follow the keys while taps and swipes follow the picture.
 
-Auto waits for half a second of steady tilt. Laying the gadget flat or holding it diagonally keeps the previous angle. A call, an active touch or a reply on screen delays the switch. If the axes differ on a particular PCB, choose Auto, hold the gadget vertically with the buttons on the right for a second, then tap **Set upright**. The orientation choice and calibration survive a restart.
+Auto waits for half a second of steady tilt. Laying the gadget flat or holding it diagonally keeps the previous angle. The screen holds its angle during calls, replies, touches, confirmation cards, passcode entry and phone Wi-Fi setup. Once the screen is free, the current tilt or fixed setting applies. The speaker and battery stay opposite each other and clear of the button hints. Captions and reply pages adjust to the remaining space.
+
+If the axes differ on a particular PCB, choose Auto, hold the gadget vertically with the buttons on the right for a second, then tap **Set upright**. The orientation choice and calibration survive a restart. After a sensor fault, switch from Auto to a fixed angle and back to retry. You can also switch off both gestures and re-enable one.
 
 To check lift, let the screen sleep face up, then pick the gadget up and tilt it towards you. It cannot wake after power-off. Lift uses the low-power accelerometer with the gyroscope off. It polls during sleep, so compare overnight battery use with lift on and off. With lift and face-down quiet disabled, Auto uses the accelerometer only while awake.
 
 Over USB, the existing `>motion` command reports acceleration in milli-g, the stable upper edge, current angle, wake count, sleep status and preferences. Edge -1 means the direction is unsettled or too flat. `>motion.upright` stores the current stable edge as upright. The display uses the existing DMA buffers for rotation and retains the direct copy path when upright.
 
 ## Regression record
+
+The [rotation backport](https://github.com/meta/muse-gadget-sdk/pull/910) at `a2bd63f9` adapts the upstream layout to the mirrored battery badge. The [host layout test](../tests/turned_face.c) exercises the firmware with simulated LVGL objects, including a face scrolled off screen in Settings, both round button arrangements and the rectangular display. It checks control clearance, caption width, reply visibility and rotation holds. The SDK motion tests exercise recovery after a sensor fault. These tests leave physical display and touch checks outstanding for this revision.
 
 The 1.8 V2 logged a lift wake after 51 ms and then rotated from 0° to 180° in the physical test. It retained 180° when laid flat and returned to sleep after 60 seconds. The first pickup after the axis correction did not register a lift, so sensitivity still needs testing. See the separate [Voice Notes test record](voice-notes.md#verification) for the later 1.8 build.
 

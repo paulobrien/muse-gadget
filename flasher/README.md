@@ -101,6 +101,8 @@ python flasher/preview.py --verify
 python flasher/tests/browser.py --hosted
 ```
 
+If Chrome shows `ERR_NAME_NOT_RESOLVED` or verification reports `getaddrinfo failed`, check DNS before redeploying. On Windows, run `Resolve-DnsName muse-gadget-flasher.pages.dev -Type A` and compare with [Google Public DNS](https://dns.google/resolve?name=muse-gadget-flasher.pages.dev&type=A) or another network. A resolver can fail intermittently even after the installer page loads. Retry both hosted checks after resolution returns. Keep the HTTPS hostname and certificate checks intact.
+
 ## Tests
 
 Run after preparation. Keep the loopback server running for the browser test. The latter requires Python Playwright and installed Chrome.
