@@ -154,6 +154,9 @@ try {
         if ($Hybrid -and $cfg -match '^CONFIG_MUSE_(GADGET_BLE_STANDALONE|TAP_TO_INTERRUPT)=y$') { throw 'Unexpected hybrid configuration' }
         if ($Experimental -and !$Hybrid -and ($cfg -notcontains 'CONFIG_MUSE_S3_CONVERSATION=y' -or $cfg -contains 'CONFIG_MUSE_GADGET_BLE_AUDIO=y')) { throw 'Expected Wi-Fi conversation firmware' }
         if ($Experimental -and !$Hybrid -and ($cfg -notcontains 'CONFIG_MUSE_SCREEN_ROTATION=y' -or $cfg -notcontains 'CONFIG_MUSE_MOTION_GESTURES=y')) { throw 'Expected rotation and motion controls' }
+        if ($Experimental -and !$Hybrid -and $Board -in 's3-18','s3-175c' -and $cfg -notcontains 'CONFIG_MUSE_LATEST_REPLY=y') {
+            throw 'Expected the Latest Reply screen in the Wi-Fi build'
+        }
         if ($Experimental) { $settings += Get-Content "$PSScriptRoot/sdkconfig.avatars" }
         if (($cfg -contains 'CONFIG_MUSE_VOICE_ECHO_PROBE=y') -ne [bool]$MeasureEcho) { throw 'Unexpected echo probe config' }
         foreach ($item in $settings) {

@@ -89,6 +89,11 @@ static void check_face(bool round, bool swapped)
     muse_control_pos_t pos = muse_speaker_position(s_w,s_h,round,s_ring_in,r,true);
     s_spk_x = pos.x; s_spk_y = pos.y;
     turn = MUSE_PANEL_UPRIGHT;
+    orient_controls();
+    if (round && MUSE_PANEL_UPRIGHT && !swapped) {
+        assert(mic.x == -129 && mic.y == -153);
+        assert(aux.x == 129 && aux.y == -153);
+    }
     const int step = round ? 1 : 2;
     for (int i = step; i <= 4; i += step) {
         edge = (i + MUSE_DEFAULT_UPRIGHT + MUSE_PANEL_UPRIGHT) % 4;
@@ -111,7 +116,7 @@ static void check_face(bool round, bool swapped)
         lv_obj_t *hints[] = { &mic, &aux };
         for (int j = 0; j < 2; j++) {
             lv_obj_t *hint = hints[j];
-            muse_xy_t native = muse_inverse_vector(hint->x, hint->y, (4-muse_case_turn(turn))%4);
+            muse_xy_t native = muse_inverse_vector(hint->x, hint->y, (4-turn)%4);
             assert(native.x == (round ? 153 : s_w/2-14-hint->w/2));
             assert(native.y == (j ? board.aux_hint.y : board.talk_hint.y));
             int dx = abs(hint->x) - abs(speaker.x), dy = hint->y - speaker.y;
@@ -120,7 +125,7 @@ static void check_face(bool round, bool swapped)
             bool overlap = hint->y > 0 && abs(hint->x)-hint->w/2 < 154;
             assert((hides[0] == hint || hides[1] == hint) == overlap);
         }
-        if (round && muse_case_turn(turn) == 3) assert(caption.w <= 224 && caption.w > 0);
+        if (round && turn == 3) assert(caption.w <= 224 && caption.w > 0);
         else assert(caption.w == CAPTION_W);
     }
 }
@@ -130,7 +135,7 @@ int main(void)
     if (!MUSE_PANEL_UPRIGHT) check_face(false,false);
     else {
         assert(MUSE_PANEL_UPRIGHT == 1 && MUSE_DEFAULT_UPRIGHT == 1);
-        assert(muse_case_turn(2) == 1); /* Set upright with buttons right */
+        assert(muse_case_turn(2) == 1); /* one quarter turn from upright */
         assert(muse_target_turn(2,1,4,true) == 1);
         assert(muse_target_turn(1,1,4,true) == 0);
         assert(muse_target_turn(0,1,4,true) == 3);

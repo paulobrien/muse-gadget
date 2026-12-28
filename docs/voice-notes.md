@@ -2,7 +2,7 @@
 
 ## Record, review and send
 
-1. Pair the device with Muse. On test builds from 1.1.3, **swipe right from Home** on either the 1.8 or the 1.75C. On the round 1.75C a second rightward swipe opens Latest Reply. **Settings → Voice Notes** still opens the same recorder on both boards, including earlier builds. It works with Conversation either on or off. The physical talk button still starts its normal short note or call outside the recorder.
+1. Pair the device with Muse. On test builds from 1.1.3, **swipe right from Home** on either the 1.8 or the 1.75C. Swipe right again for Latest Reply on the 1.75C and, from the local 1.1.6 trial, on the 1.8. **Settings → Voice Notes** still opens the same recorder on both boards, including earlier builds. It works with Conversation either on or off. The physical talk button still starts its normal short note or call outside the recorder.
 2. Tap **Record**. Watch the timer. The microphone records until you tap **Stop**, leave the page, or reach capacity. For the first test, use an ordinary sentence at the beginning, middle and end of a 90-second note. Avoid sensitive material.
 3. Tap **Play** to check the recording. Use **Stop** to end playback. The local copy survives a restart. Reconnecting Wi-Fi never sends it automatically.
 4. With Wi-Fi connected, tap **Send to Muse** and then **Confirm send** within six seconds. Stay on the page. Acknowledged parts are counted on screen. Look in the Muse app for the side conversation containing the note identifier. Muse determines the displayed chat title.
@@ -21,6 +21,12 @@ The SDK Linux client limits each WAV to 2 MiB. The recorder divides longer recor
 The 1.1.3 recorder starts with equal lengths. For example, it aims for three 30-second parts for a 90-second recording. It looks up to 1.5 seconds either side of each boundary for 200 ms of quiet, keeping every part within 40 seconds. It keeps all the audio and saves the chosen positions for retries. A noisy room, uninterrupted speech or a recovered partial recording can still lead to a mid-word cut. Existing notes keep their original boundaries. **Finish and delete any saved recording before a downgrade.** Earlier firmware cannot read the extended metadata for a recording with shifted boundaries.
 
 If sending stops, **Resume send** continues at the first unacknowledged part. If the last request may have reached Muse, check the chat before choosing **Retry part → Retry anyway**. Retrying can duplicate a part. If that part is already there, keep the local recording until you have verified the result. No automatic retry or deletion occurs. An already accepted part cannot be recalled by using Stop.
+
+### Could long notes appear as one message?
+
+The Wi-Fi link already sends a request in small pieces. The separate messages come from starting a new request for each WAV. A single request containing one Ogg Opus file would avoid those separate turns if Muse accepts it.
+
+An offline FFmpeg test encoded a synthetic 1,484.8-second signal as mono 16 kHz low-delay Opus with 20 ms frames, 10 kbps constant bitrate and one-second Ogg pages. The file decoded successfully. Its packets matched the recorder's 25-byte size and 0xB8 header. Including encoder padding, the file was 1,970,498 bytes, or 2,627,332 bytes after base64, before JSON. The Linux client's 2 MiB check applies to raw WAV data. Neither support for Ogg Opus nor the maximum encoded request size is established by that check. Test ingestion and transcription with a synthetic short clip first. The firmware still sends WAV.
 
 ## Storage and limitations
 

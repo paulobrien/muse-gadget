@@ -63,12 +63,18 @@ The [AMOLED layout update](boards.md#amoled-layout-in-114) followed on the same 
 
 ### Hosted 1.1.5 preview
 
-On 28 December 2026, we published version 1.1.5 for both boards through the Chrome installer and Wi-Fi feeds. The signed apps match the tested USB builds at SDK commit `2fbe2199`. Both gadgets returned online, kept their pairing and six animation clips, and passed the Appearance switch and redraw checks. These units already have 1.1.5 and should report **Up to date**. The upgrade from an older release over Wi-Fi still needs a hardware test for this version.
+On 28 December 2026, we published version 1.1.5 for both boards through the Chrome installer and Wi-Fi feeds. The signed apps match the tested USB builds at SDK commit `2fbe2199`. Both gadgets returned online, kept their pairing and six animation clips, and passed the Appearance switch and redraw checks. Devices running 1.1.5 against this feed should report **Up to date**. The upgrade from an older release over Wi-Fi still needs a hardware test for this version.
 
 | Board | Signed app SHA-256 |
 | --- | --- |
 | 1.8 V2 | `8b65ea4c10822af8705efbe8b728e579e221e2aa4359cb200a1a0591d6fd8b77` |
 | 1.75C | `66f483ac6a215c4290d54424a63d3a04b1d5c829b7ae81b9d11e8a04a5a5bc23` |
+
+### Local 1.1.6 trial
+
+Both Wi-Fi images were built and signature-verified at SDK commit `e340c4a3` for the [four-page layout and round key hints](boards.md#local-116-trial). The Chrome installer and OTA feeds remain on 1.1.5. A future OTA for the round trial unit needs a version higher than 1.1.6.
+
+Only the 1.75C received the trial over USB. The full 32 MiB protected backup was decrypted and verified before writing. The signed app in slot 1, selection data, settings, empty note area and complete flash checksum were verified before boot. Slot 0 keeps 1.1.5. The trial boot was marked valid and reconnected with six animation clips. A simulated swipe opened Voice Notes and the return swipe from the page to its left ran the readiness check again. No note was recorded. The motion sensor was inactive on that boot and reported face-up acceleration after a normal restart. Physical key alignment and pickup still need a hands-on check.
 
 ### Signing and recovery
 

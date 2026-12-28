@@ -34,7 +34,7 @@ The offline packager checks the board IDs in the configuration and application, 
 
 ## Everyday controls in the 1.1.3 test build
 
-From Home, swipe right for [Voice Notes](voice-notes.md) or left for Settings. On the 1.75C, swipe right again from Voice Notes for the most recent reply. Swipe back towards Home to leave the recorder. This stops an active recording and keeps the local copy. Sending and deleting each need a separate confirmation.
+From Home, swipe right for [Voice Notes](voice-notes.md) or left for Settings. On the 1.75C, swipe right again from Voice Notes for the most recent reply. The [local 1.1.6 trial](#local-116-trial) adds this page on the 1.8. Swipe back towards Home to leave the recorder. This stops an active recording and keeps the local copy. Sending and deleting each need a separate confirmation.
 
 **Settings → Display → Quiet hours** pauses speaker playback and lift wake. It starts disabled. Tap the start and end rows to advance by one hour. The suggested interval runs from 22:00 until 07:00 local time. A missing clock leaves quiet hours inactive. Check the local time shown under the hour rows.
 
@@ -56,17 +56,23 @@ The gadget samples a 24 × 24 grid from the portrait once per revision. It favou
 
 Both modes keep the background black. Recording, warnings and mute retain their status colours. The USB console command `>outfit?` reports the selected mode as `match` and the two sampled RGB colours as integers. Zeroes mean no usable pair. It does not export the picture.
 
+## Local 1.1.6 trial
+
+Both enhanced Wi-Fi builds have four pages. From left to right they are **Latest Reply**, **Voice Notes**, **Home** and **Settings**. From Home, swipe right twice for Latest Reply. Scroll vertically to read a long answer. The page holds the latest text reply in memory and starts empty after a restart. Voice calls may have no text reply.
+
+On the 1.75C, check the icons against the physical keys. With the keys across the top and the text upright, the microphone should be on the left and power on the right. Turn the device through each orientation and check that the icons follow the keys. This change leaves touch calibration and key functions alone.
+
 ## Rotation and lift to wake
 
-On the 32 MiB 1.75C, hold the display facing you with both buttons on the right. From 1.1.2, this is the default upright position, including when the board boots flat. If you previously saved a different calibration, hold it this way, choose **Auto** and tap **Set upright** once. Existing saved calibration takes precedence.
+On the 32 MiB 1.75C the default panel correction since 1.1.2 is 90°, including when the board boots flat. Existing saved calibration takes precedence. If text is already upright, leave the calibration alone.
 
-The test board reported edge 2 in this position and needed a 90° panel turn. Auto uses the stored reference of 1. Fixed orientation and the button icons use the enclosure as their reference. The USB console reports the absolute panel turn, so an upright 1.75C reads 90°. The 16 MiB round board retains its original defaults.
+During calibration the test board reported edge 2 and needed a 90° panel turn. Auto uses the stored reference of 1. Fixed orientation and the button icons use the enclosure as their reference. The USB console reports the absolute panel turn, so an upright 1.75C reads 90°. The 16 MiB round board retains its original defaults.
 
 Open **Settings → Display**. On the Wi-Fi conversation build, **Orientation** starts at **Auto** and **Lift to wake** starts on. Tap the orientation row to cycle through the fixed choices and back to Auto. Upright and 180° work on the 1.8. The round profiles also offer 90° and 270°. The physical talk and power keys keep their functions. Their icons follow the keys while taps and swipes follow the picture.
 
 Auto waits for half a second of steady tilt. Laying the gadget flat or holding it diagonally keeps the previous angle. The screen holds its angle during calls, replies, touches, confirmation cards, passcode entry and phone Wi-Fi setup. Once the screen is free, the current tilt or fixed setting applies. The speaker and battery stay opposite each other and clear of the button hints. Captions and reply pages adjust to the remaining space.
 
-If the axes differ on a particular PCB, choose Auto, hold the gadget vertically with the buttons on the right for a second, then tap **Set upright**. The orientation choice and calibration survive a restart. After a sensor fault, switch from Auto to a fixed angle and back to retry. You can also switch off both gestures and re-enable one.
+If the axes differ on a particular PCB, choose Auto, hold the gadget vertically in the desired upright position for a second, then tap **Set upright**. The orientation choice and calibration survive a restart. After a sensor fault, switch from Auto to a fixed angle and back to retry. You can also switch off both gestures and re-enable one.
 
 To check lift, let the screen sleep face up, then pick the gadget up and tilt it towards you. It cannot wake after power-off. Lift uses the low-power accelerometer with the gyroscope off. It polls during sleep, so compare overnight battery use with lift on and off. With lift and face-down quiet disabled, Auto uses the accelerometer only while awake.
 
