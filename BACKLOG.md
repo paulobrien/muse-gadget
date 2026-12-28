@@ -5,7 +5,8 @@ The daily target is the Waveshare S3-18 using Wi-Fi. The two round targets are d
 ## Shared firmware and hardware
 
 - [x] Share the Wi-Fi conversation, avatar, battery and phone setup features across the [three Waveshare profiles](docs/boards.md). Keep the BSP, physical buttons, motion, power and audio calibration specific to the hardware.
-- [ ] Identify the incoming board by PCB markings, revision, vendor pinout and flash size before writing anything. Keep a verified private factory backup for each physical unit.
+- [x] Identify the 32 MiB 1.75C and keep a verified private factory backup before the first USB installation.
+- [ ] For a first browser install, detect factory assets overlapping the 1.75C files and voice note partitions. Explain the effect, verify a full backup and require explicit consent before any cleanup. Preserve existing user files and notes.
 - [ ] Test the 1.75 and 1.75C separately. Check display edges, pairing suffix, touch alignment, physical buttons, speaker, both microphone paths, QR setup, calls, avatar packs, battery reporting, sleep, wake, motion gestures and charging. Record which revisions pass.
 - [ ] Measure free internal RAM and PSRAM during pairing, decoding and long calls on each model. Tune only where measurements show a need. Check the 4 MiB application budget for every build.
 - [ ] Keep a short compatibility table with tested PCB revisions, known issues, recovery instructions and a photo for each board. Add another model only after verifying its hardware.

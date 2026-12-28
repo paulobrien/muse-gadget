@@ -11,6 +11,8 @@ Choose the exact model marked on the PCB. Check the vendor photos if in doubt. A
 
 The 16 MiB round 1.75 has different wiring and stays disabled. Changing model reloads the installer and clears confirmation. The 1.75C uses the common partition map in the lower 16 MiB. The installer backs up all 32 MiB, rejects identical halves because they can indicate repeated reads, and checks the upper half again after installation.
 
+The factory demo on one 32 MiB 1.75C used the same flash area as Muse files and voice notes. The browser installer preserves that area. If a first install cannot save an avatar or a voice note, keep the full backup and report the factory version before attempting any cleanup.
+
 The hosted Wi-Fi preview uses a dedicated community release key. After the initial USB installation, see [Wi-Fi updates](../docs/firmware-distribution.md#wi-fi-updates). A fresh install can replace existing data and still needs validation on factory hardware. Keep the backup private. The hosted image is rebuilt separately and cannot replace a different local build in identical-app mode.
 
 ## Run locally on Windows
