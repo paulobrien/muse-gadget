@@ -19,7 +19,9 @@ The two daily Wi-Fi test boards are the Waveshare S3-18 V2 and the round 32 MiB 
 - [x] Prototype [Voice Notes](docs/voice-notes.md) on Wi-Fi with 10 kbps local recording, review, delete and confirmed multipart sending to one side chat. Preserve both OTA slots and refuse foreign queue data.
 - [ ] Verify offline capture, power interruption, recovery, deletion and unpairing on hardware. Check actual side-chat acknowledgements, continuity across parts, transcript quality and the final summary. Measure recording quality, codec speed, battery and flash wear on a full-length note.
 - [x] Put Voice Notes immediately left of Home on both Wi-Fi boards. Show Latest Reply one page further left on the 1.75C and, from the local 1.1.6 build, on the 1.8.
-- [ ] Test sending one voice note per chat turn. Package the existing 10 kbps frames as Ogg Opus without re-encoding. Check Muse ingestion, request size after base64, transcription of the beginning and end, one summary and safe retry after a lost acknowledgement. Start with synthetic audio. Keep WAV delivery available and never resend automatically after an ambiguous result.
+- [x] Verify [one Ogg Opus message](docs/voice-notes.md#could-long-notes-appear-as-one-message) over 40 seconds on the 1.8. Muse acknowledged a 47.8-second synthetic clip and transcribed words from the beginning, middle and end.
+- [x] Send 10 kbps recordings as one Ogg Opus file without re-encoding. At full capacity, the test returned all five spoken word pairs and a summary. Test lost acknowledgements, cancellation and legacy WAV resumption offline.
+- [ ] Try a long microphone recording in the regular Voice Notes chat. Check transcript completeness and summary quality, especially when Muse has to start a local transcription model.
 - [ ] Trial the [local "Hey Muse" detector](sdk/esp32/components/muse_wakeword/Kconfig) on both boards. First separate microphone ownership from the [build flag that disables long notes](sdk/esp32/components/muse/Kconfig#L939). Offer Off (default), Screen on, and Screen on or USB powered. Stop listening on unplug with a dark display. Respect mute, quiet hours and device lock. Show a listening indicator when lit. Hand the microphone to Voice Notes and calls, suspend detection during playback and check that each mode recovers. Measure power, false triggers and the audio sent after activation before considering a custom "Hey Molly" model.
 - [ ] Explore a wake-word trainer in the Chrome flasher. Guide phrase selection, sample capture and held-out tests in the browser. Keep training and export local to the PC, compare near misses and false wakes, and validate the model against the firmware before installation. Keep the firmware signing key private and allow reverting to the built-in model.
 - [x] Choose multipart boundaries near quiet pauses and retain them for retries. Verify duration, confirmation expiry and cancellation with synthetic inputs.
@@ -30,7 +32,10 @@ The two daily Wi-Fi test boards are the Waveshare S3-18 V2 and the round 32 MiB 
 ## Next hardware checks
 
 - [ ] Reproduce the 1.75C accelerometer failing to start on the first boot after USB installation. Check reset timing and I2C errors, then test a bounded automatic retry. A normal restart recovered readings in the 1.1.6 trial.
-- [ ] Install the signed 1.1.6 trial on the 1.8 when connected. Verify Latest Reply on glass, the New reply button and the four page dots. Confirm the round icon positions against the physical keys through all four turns.
+- [x] Back up and install the signed 1.1.6 trial on the 1.8. Verify both left pages by USB swipe and confirm motion and pairing.
+- [x] Lower the [round Wi-Fi avatar at idle](docs/boards.md#local-117-trial) by 16 px. Test transitions to captions, calls and replies on the host.
+- [ ] Check the top badges, page dots, all rotations and the transition to speaking on several outfits on the round screen.
+- [ ] Verify Latest Reply on glass, the New reply button and the four page dots. Confirm the round icon positions against the physical keys through all four turns.
 
 - [ ] Verify the [Wi-Fi conversation build](docs/wifi-conversation.md) on the board. Check greeting on and off, tap to interrupt, hold to speak, follow-ups and the return to voice notes. Restart and confirm both settings persist.
 - [ ] Test a new outfit with no idle clip. Verify the breathing portrait, available poses, later upgrade to idle and recovery after an interrupted download.
@@ -58,7 +63,7 @@ The two daily Wi-Fi test boards are the Waveshare S3-18 V2 and the round 32 MiB 
 - [x] Establish separate protected release keys and a trusted USB installation on the 1.8 V2. Document [recovery and signing](docs/firmware-distribution.md#signing-and-recovery).
 - [x] Implement a signed per-board preview feed and manual checks in About, with physical confirmation, power and idle checks, progress and inactive-slot installation.
 - [x] Add opt-in daily checks while awake and USB powered. Keep installation manual. Verify the scheduler on the host.
-- [ ] Test a daily notification against a newer signed feed and confirm the offer expires until checked again. The 1.8 is on 1.1.5 and the round trial unit is on 1.1.6.
+- [ ] Test a daily notification against a newer signed feed and confirm the offer expires until checked again. Use an OTA version higher than the signed trial on each board.
 - [ ] Validate an encrypted backup and recovery of the signing identity on a spare system. Plan a key rollover before any stable release.
 - [ ] Decide when to split preview and stable feeds. Add minimum source versions for migrations, release notes and optional notifications.
 - [x] Verify [a signed Wi-Fi update on the 1.8 V2](docs/firmware-distribution.md#hardware-test) preserves pairing and settings.

@@ -65,6 +65,13 @@ int main(void)
     assert(count == 3 && request == J_STOP);
     state.action = 0;
     state.frames = state.position;
+    state.parts = 1;
+    state.uncertain = true;
+    muse_notes_tile_tick();
+    assert(!strcmp(s_quick.label->text,"Retry send"));
+    state.uncertain = false;
+    muse_notes_tile_tick();
+    assert(!strcmp(s_quick.hint->text,"One voice note"));
     state.parts = 2;
     muse_notes_tile_tick();
     assert(!s_quick.play->hidden && !s_quick.delete_btn->hidden);

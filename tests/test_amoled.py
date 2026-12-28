@@ -35,6 +35,54 @@ class Amoled(unittest.TestCase):
                 if pixel != ("R" if painted else "."):
                     self.fail(f"wrong mic indicator at ({x}, {y}) on {w}x{h}")
 
+    def test_idle_avatar_position(self):
+        # Exercise the actual transition decision, including re-entry from a reply.
+        source = (MUSE / "muse_ui.c").read_text()
+        begin = source.index("    int face_y = s_big_y;")
+        code = source[begin:source.index("    if (fresh) {", begin)]
+        harness = r"""
+#include <assert.h>
+#include <stdbool.h>
+#define MUSE_MODE_IDLE 0
+#define AMOLED_FACE 1
+static int s_big_y = -25, s_to_y = -25, s_answer = -1, moves;
+static int s_canvas_px = 320;
+static bool s_home, call;
+bool muse_voice_in_call(void) { return call; }
+void move_muse(int size, int y) { assert(size==320); s_to_y=y; moves++; }
+void set_answer(int a, int y) { s_answer=a; move_muse(s_canvas_px,a<0?y:-60); }
+void tick(int mode,const char *shown,int answer) {
+    bool relaid=false,fresh=false;
+    /* TRANSITION */
+    (void)fresh;
+}
+int main(void) {
+    int idle = EXPECTED;
+    tick(0,"",-1); assert(s_to_y==idle);
+    int count=moves;
+    tick(0,"",-1); assert(moves==count);
+    tick(0,"Caption",-1); assert(s_to_y==-25);
+    tick(0,"",-1); assert(s_to_y==idle);
+    call=true; tick(0,"",-1); assert(s_to_y==-25);
+    call=false; tick(0,"",-1); assert(s_to_y==idle);
+    tick(1,"",-1); assert(s_to_y==-25);
+    tick(2,"Reply",0); assert(s_to_y==-60);
+    tick(0,"",-1); assert(s_to_y==idle);
+    s_home=true; s_to_y=-25; tick(0,"",-1); assert(s_to_y==-25);
+}
+""".replace("/* TRANSITION */", code)
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder)
+            fixture = path / "layout.c"
+            fixture.write_text(harness)
+            for board, idle in (("175C", -9), ("175", -9), ("18", -25)):
+                with self.subTest(board=board):
+                    binary = path / "layout"
+                    subprocess.run(["cc", "-std=c11", "-Werror", f"-DEXPECTED={idle}",
+                                    f"-DCONFIG_MUSE_BOARD_WAVESHARE_S3_{board}=1",
+                                    fixture, "-o", binary], check=True)
+                    subprocess.run([binary], check=True, timeout=10)
+
     def test_capture_outline(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder)

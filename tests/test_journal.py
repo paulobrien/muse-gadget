@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import re
+import struct
 import subprocess
 import tempfile
 import unittest
@@ -66,6 +67,68 @@ def opus_flags(src):
 
 
 class Journal(unittest.TestCase):
+    def check_ogg(self, body, frames, real):
+        self.assertEqual(body["session_id"], "07070707-0707-4707-8707-070707070707")
+        self.assertEqual(body["device_id"], "gadget-test")
+        self.assertEqual(body["output_modality"], "text")
+        text, audio = body["items"]
+        self.assertEqual(text, {"type": "text", "text": body["message"]})
+        self.assertIn("transcript", text["text"])
+        self.assertIn("summar", text["text"])
+        self.assertNotIn("part ", text["text"])
+        self.assertEqual(audio["type"], "file")
+        self.assertEqual(audio["filename"], "voice_note.ogg")
+        self.assertEqual(audio["mime_type"], "audio/ogg")
+        blob = base64.b64decode(audio["data_base64"], validate=True)
+        self.assertLess(len(blob), 2 * 1024 * 1024)
+        # Independent Ogg checksum table and page parser.
+        table = []
+        for i in range(256):
+            x = i << 24
+            for _ in range(8):
+                x = ((x << 1) ^ (0x04c11db7 if x >> 31 else 0)) & 0xffffffff
+            table.append(x)
+        offset = count = 0
+        for page in range(2 + (frames + 49) // 50):
+            sig, version, flags, granule, serial, seq, crc, n = struct.unpack_from(
+                "<4sBBQIIIB", blob, offset)
+            self.assertEqual((sig, version, seq), (b"OggS", 0, page))
+            if not page:
+                stream = serial
+            self.assertEqual(serial, stream)
+            lengths = blob[offset+27:offset+27+n]
+            end = offset + 27 + n + sum(lengths)
+            payload = blob[offset+27+n:end]
+            self.assertEqual(len(payload), sum(lengths))
+            check = 0
+            for b in blob[offset:offset+22] + bytes(4) + blob[offset+26:end]:
+                check = ((check << 8) & 0xffffffff) ^ table[(check >> 24) ^ b]
+            self.assertEqual(check, crc)
+            if page == 0:
+                self.assertEqual(payload, struct.pack("<8sBBHIhB", b"OpusHead", 1, 1, 0, 16000, 0, 0))
+            elif page == 1:
+                self.assertTrue(payload.startswith(b"OpusTags"))
+            else:
+                size = min(frames-count, 50)
+                self.assertEqual(lengths, bytes([25])*size)
+                self.assertEqual(payload[::25], bytes([0xb8])*size)
+                if not real:
+                    self.assertEqual(payload, (b"\xb8"+bytes([9])*24)*size)
+                count += n
+            self.assertEqual(flags, 2 if page == 0 else 4 if count == frames else 0)
+            self.assertEqual(granule, count * 960)
+            offset = end
+        self.assertEqual((offset, count), (len(blob), frames))
+        if frames == 74240:
+            self.assertEqual(len(blob), 1970430)
+            if real and os.getenv("MUSE_TEST_FULL_NOTE"):
+                decoded = subprocess.run(
+                    ["ffmpeg", "-v", "error", "-xerror", "-i", "pipe:0", "-ac", "1",
+                     "-ar", "16000", "-f", "s16le", "pipe:1"],
+                    input=blob, stdout=subprocess.PIPE, check=True, timeout=90).stdout
+                self.assertEqual(len(decoded), frames * 320 * 2)
+                self.assertTrue(any(decoded[-640:]))
+
     def test_swipe_page_controls(self):
         with tempfile.TemporaryDirectory() as tmp:
             source = Path(tmp) / "controls.c"
@@ -84,7 +147,10 @@ class Journal(unittest.TestCase):
             subprocess.run(["cc", "-std=gnu11", "-O2", "-I", M, source, "-o", exe, *flags],
                            check=True, timeout=180)
             parts = subprocess.check_output([exe], timeout=120).splitlines()
-        self.assertEqual(len(parts), 4)
+        self.assertEqual(len(parts), 6)
+        self.check_ogg(json.loads(parts.pop(0)), 6501, real)
+        full = not real or os.getenv("MUSE_TEST_FULL_NOTE")
+        self.check_ogg(json.loads(parts.pop()), 74240 if full else 51, real)
         frames = 0
         for n, line in enumerate(parts, 1):
             body = json.loads(line)

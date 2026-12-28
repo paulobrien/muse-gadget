@@ -56,6 +56,10 @@ The gadget samples a 24 × 24 grid from the portrait once per revision. It favou
 
 Both modes keep the background black. Recording, warnings and mute retain their status colours. The USB console command `>outfit?` reports the selected mode as `match` and the two sampled RGB colours as integers. Zeroes mean no usable pair. It does not export the picture.
 
+## Local 1.1.7 trial
+
+The round Wi-Fi avatar moves down 16 pixels at idle. On a 466 px screen its 320 px frame is centred at y=224, nine pixels above the ring centre. The rendered artwork has some space above the head. Keeping a small offset leaves the bottom clear of the page dots. The meter, calls, captions and reply layouts retain their earlier positions. Check a transition from idle into listening and back, a temporary status caption and the return from a long reply. The rectangular layout is unchanged.
+
 ## Local 1.1.6 trial
 
 Both enhanced Wi-Fi builds have four pages. From left to right they are **Latest Reply**, **Voice Notes**, **Home** and **Settings**. From Home, swipe right twice for Latest Reply. Scroll vertically to read a long answer. The page holds the latest text reply in memory and starts empty after a restart. Voice calls may have no text reply.
@@ -90,6 +94,8 @@ python3 -m unittest test_outfit test_amoled test_rotation test_journal.Journal.t
 ```
 
 The 1.8 V2 logged a lift wake after 51 ms and then rotated from 0° to 180° in the physical test. It retained 180° when laid flat and returned to sleep after 60 seconds. The first pickup after the axis correction did not register a lift, so sensitivity still needs testing. See the separate [Voice Notes test record](voice-notes.md#verification) for the later 1.8 build.
+
+After the 1.75C trial restart, the owner confirmed pickup worked. With both devices reconnected, the 1.75C on 1.1.6 reported three lift wakes and the 1.8 on 1.1.5 reported two. The latest motion detections took 51 ms and 53 ms respectively. These counters measure motion detection while asleep, not time until the display lights up. Both sensors stayed active while the displays were asleep.
 
 The rotation builds passed the package, board and partition checks on 19 December 2026. Both round builds used `f560d4b0` and were untested on hardware at that point. The 1.8 uses `bf7b84b4`, which adds only the 1.8 sensor correction to that revision. Both USB installs on the 1.8 had a matching full encrypted backup and all four flash regions verified. The final build retained pairing, reached Muse Online, reported 16,139 Hz capture and 16,159 Hz playback, and identified face-up while awake and asleep.
 

@@ -11,6 +11,7 @@
 #include <string.h>
 #include "muse_journal.h"
 #include "muse_journal_wire.h"
+#include "muse_journal_ogg.h"
 
 #define MUSE_AUDIO_CHUNK 320
 #define MUSE_AUDIO_RATE 16000
@@ -31,7 +32,8 @@ static esp_partition_t flash = { J_SECTORS * 4096, 0xe30000 };
 static uint8_t data[J_SECTORS*4096], meta[128], chat[16];
 static size_t meta_n, chat_n;
 static unsigned reads, plays, posts, target;
-static bool connected, ack_ok, synthetic;
+static bool connected, ack_ok, synthetic, cancel_body;
+static unsigned finished;
 #define esp_partition_find_first(t,s,n) (&flash)
 static int esp_partition_read(const esp_partition_t *p, unsigned off, void *dest, size_t n)
 {
@@ -110,6 +112,8 @@ bool muse_journal_chunk(const char *d, size_t n, const char *start, bool last)
         ++posts;
         assert(!strcmp(start, "07070707-0707-4707-8707-070707070707"));
     }
+    if (cancel_body && !start && !last) muse_journal_leave();
+    if (last) ++finished;
     if (synthetic) fwrite(d,1,n,stdout);
     if (synthetic && last) putchar('\n');
     return true;
@@ -123,9 +127,9 @@ typedef int mg_opus_enc_t, mg_opus_dec_t;
 static bool mg_opus_enc_init(int *p) { return true; }
 static bool mg_opus_dec_init(int *p) { return true; }
 static size_t mg_opus_encode_note(int *e, int16_t *in, uint8_t *out)
-{ memset(out, 9, 25); return 25; }
+{ memset(out, 9, 25); out[0]=0xb8; return 25; }
 static int mg_opus_decode(int *d, uint8_t *p, size_t n, int16_t *out, unsigned cap)
-{ assert(n == 25 && p[0] == 9); memset(out, 0, 640); return 320; }
+{ assert(n == 25 && p[0] == 0xb8); memset(out, 0, 640); return 320; }
 #endif
 /* RECORDER */
 static journal_view_t action(journal_action_t a)
@@ -141,8 +145,8 @@ int main(void)
 {
     assert(J_PACKET*8*J_HZ == 10000 && J_MAX == 74240);
     char head[2048];
-    assert(!journal_head(head,sizeof(head),"a","","12345678",1,1));
-    assert(!journal_head(head,sizeof(head),"a\"","07070707-0707-4707-8707-070707070707","12345678",1,1));
+    assert(!journal_head(head,sizeof(head),"a","","12345678",1,1,true));
+    assert(!journal_head(head,sizeof(head),"a\"","07070707-0707-4707-8707-070707070707","12345678",1,1,false));
     for (unsigned n=1;n<=J_MAX;n++) {
         unsigned k=journal_parts(n);
         assert(journal_boundary(n,k)==n);
@@ -162,7 +166,7 @@ int main(void)
     assert(action(J_CHECK).ready);
     target=6501; /* 130.02 s, ending in a partial sector */
     journal_view_t v=action(J_RECORD);
-    assert(v.frames==target && v.parts==4 && !posts);
+    assert(v.frames==target && v.parts==1 && !posts);
     assert(meta_n==sizeof(meta_t));
     meta_t saved;
     memcpy(&saved,meta,sizeof(saved));
@@ -175,15 +179,34 @@ int main(void)
     assert(!posts);
     connected=true;
     v=action(J_SEND);
-    assert(posts==1 && v.uncertain && !v.sent);
+    assert(posts==1 && v.uncertain && !v.sent && finished==1);
+    meta_t pending;
+    memcpy(&pending,meta,sizeof(pending));
+    assert(pending.pending==J_WHOLE);
     v=action(J_CHECK);
     assert(v.uncertain && posts==1);
     ack_ok=true; synthetic=true;
     v=action(J_SEND);
-    assert(v.sent==4 && posts==5 && !v.uncertain);
+    assert(v.sent==1 && v.parts==1 && posts==2 && !v.uncertain);
     synthetic=false;
     action(J_SEND);
-    assert(posts==5);
+    assert(posts==2);
+    /* A 1.1.6 pending first WAV must resume as WAV instead of duplicating audio. */
+    saved.pending=1;
+    memcpy(meta,&saved,sizeof(saved));
+    assert(action(J_CHECK).uncertain);
+    synthetic=true;
+    v=action(J_SEND);
+    assert(v.sent==1 && v.parts==1 && posts==6 && !v.uncertain);
+    synthetic=false;
+    action(J_SEND);
+    assert(posts==6);
+    saved.sent=2; saved.pending=0;
+    memcpy(meta,&saved,sizeof(saved));
+    v=action(J_CHECK);
+    assert(v.parts==4 && v.sent==2);
+    v=action(J_SEND);
+    assert(posts==8 && v.sent==1);
     action(J_DELETE);
     assert(!meta_n && chat_n && !action(J_CHECK).frames);
     /* Simulate power loss before seal, followed by a torn final sector. */
@@ -195,7 +218,28 @@ int main(void)
     v=action(J_CHECK);
     assert(v.frames==320 && v.recovered);
     action(J_DELETE);
-    assert(!meta_n && posts==5);
+    assert(!meta_n && posts==8);
+    reads=0; target=300;
+    assert(action(J_RECORD).frames==300);
+    cancel_body=true;
+    v=action(J_SEND);
+    assert(posts==9 && finished==8 && !v.sent && !v.uncertain);
+    cancel_body=false;
+    assert(action(J_CHECK).frames==300);
+    action(J_DELETE);
+    reads=0;
+#ifdef REAL_OPUS
+    target=getenv("MUSE_TEST_FULL_NOTE") ? J_MAX : 51;
+#else
+    target=J_MAX;
+#endif
+    v=action(J_RECORD);
+    assert(v.frames==target && v.parts==1);
+    synthetic=true;
+    v=action(J_SEND);
+    assert(posts==10 && finished==9 && v.sent==1);
+    synthetic=false;
+    action(J_DELETE);
     muse_journal_forget();
     assert(!action(J_RECORD).ready && !meta_n);
     return 0;
