@@ -18,7 +18,7 @@ BASELINE = Path(__file__).resolve().parent / "baseline-6a1630e3"
 PARTITION_SHA256 = "4294c3a9a4ee2882eeb99ef3a01bed674130eb8fdacac390ef4c5e4576a3afe7"
 
 
-def verify_voice_profile(build, config):
+def verify_voice_profile(build, config, *, wake_word=False):
     """The half-duplex, diagnostic and open-mic profiles must never be interchanged."""
     delay = next((n for n, path in AEC.items() if path == build), None)
     if build not in (LIVE, EXPERIMENTAL, PROBE) and delay is None:
@@ -26,6 +26,14 @@ def verify_voice_profile(build, config):
     settings = Path(__file__).with_name("sdkconfig.live-voice").read_text().splitlines()
     if build != LIVE:
         settings += Path(__file__).with_name("sdkconfig.avatars").read_text().splitlines()
+    if ("CONFIG_MUSE_WAKEWORD_ENABLE=y" in config) != wake_word:
+        raise SystemExit("Wake word profile mismatch.")
+    if wake_word:
+        if build != EXPERIMENTAL or "CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL=1024" in config:
+            raise SystemExit("Invalid wake word profile.")
+        settings.remove("CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL=1024")
+        settings += ["CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL=64", "CONFIG_MUSE_LONG_NOTES=y",
+                     'CONFIG_MUSE_WAKEWORD_EXECUTORCH="y"', "CONFIG_MUSE_COMMUNITY_OTA=y"]
     if delay is not None:
         settings.remove("# CONFIG_MUSE_VOICE_SOFTWARE_AEC is not set")
         settings += ["CONFIG_MUSE_VOICE_SOFTWARE_AEC=y", f"CONFIG_MUSE_VOICE_AEC_REF_DELAY_CHUNKS={delay}"]
@@ -69,8 +77,8 @@ REGIONS = {0: ("bootloader/bootloader.bin", 0x10000),
            0x20000: ("muse-gadget.bin", 0x400000)}
 
 
-def verify_conversation(config):
-    verify_voice_profile(EXPERIMENTAL, config)
+def verify_conversation(config, *, wake_word=False):
+    verify_voice_profile(EXPERIMENTAL, config, wake_word=wake_word)
     required = {'CONFIG_MUSE_S3_CONVERSATION=y', 'CONFIG_GADGET_SDK_TOKEN=""',
                 'CONFIG_MUSE_AVATAR_ANIMATIONS_PACK=""', 'CONFIG_HOMEHUB_OTA_ENABLED=y',
                 'CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y'}

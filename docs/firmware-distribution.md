@@ -82,7 +82,7 @@ The 1.8 subsequently ran a local [Ogg Opus delivery test](voice-notes.md#could-l
 
 ### Hosted 1.1.7 preview
 
-The signed Wi-Fi builds at `1.1.7+gca870ffa` introduce [single-message Voice Notes](voice-notes.md#delivery) and [lower the round idle avatar](boards.md#local-117-trial). On 28 December 2026 we published both boards together. The hosted files match the tested images byte for byte. Both test units already run this version from USB. An upgrade from an earlier version over Wi-Fi still needs a physical test.
+The signed Wi-Fi builds at `1.1.7+gca870ffa` introduce [single-message Voice Notes](voice-notes.md#delivery) and [lower the round idle avatar](boards.md#local-117-trial). On 28 December 2026 we published both boards together. The hosted files match the tested images byte for byte. Both test units ran this version from USB before publication. An upgrade from an earlier version over Wi-Fi still needs a physical test.
 
 | Board | Signed app SHA-256 |
 | --- | --- |
@@ -90,6 +90,21 @@ The signed Wi-Fi builds at `1.1.7+gca870ffa` introduce [single-message Voice Not
 | 1.8 V2, 16 MiB | `61056c181abac25f0a86fbde0333ae0302f807f212b97189827ba2071d2fce90` |
 
 We verified full protected backups before installing over USB. Both boards passed the full flash checksum after writing slot 0 and updating the boot selection. Slot 1 retains 1.1.6. Both marked 1.1.7 valid, reconnected with their original pairing, preferences and six clips, and reported active motion sensors. Simulated swipes opened Voice Notes from Home and again from Latest Reply. The in-memory readiness checks passed with zero recorded frames. The full-length Muse delivery test used the separate 1.8 test image described in [Voice Notes](voice-notes.md#could-long-notes-appear-as-one-message).
+
+### Local 1.1.8 Hey Muse trial
+
+This [opt-in build](boards.md#hey-muse-in-the-local-118-trial) includes the local wake detector and the full Voice Notes recorder on both AMOLED boards. The public installer and OTA feeds remain on 1.1.7. The trial uses the same partition layout and signing keys.
+
+On the 1.8, the first two memory profiles left about 36 and 42 KiB of DMA-capable RAM free while online. Both were below the 48 KiB required to start the animation task. The combined profile at SDK revision `6ba734e4` prefers PSRAM for model buffers, sends display bands in four-row pieces, and caps the permanent Wi-Fi pool at four transmit and six receive buffers. The decoder keeps its safety margin. Check that frames advance after boot. Compare the coverage mask with the poses actually available for this outfit.
+
+On 28 December 2026 both boards passed protected full-flash backup and post-write verification. Slot 1 holds the signed 1.1.8 trial and slot 0 retains 1.1.7. Pairing, settings and the empty note store were preserved. Both devices marked the image valid and came online with motion active and the detector ready in Off mode.
+
+| Board | Signed app SHA-256 |
+| --- | --- |
+| 1.8 | `97e499ffd1939074a1dad14256732522ea9157e6c1a8345238fa12d5ff1de741` |
+| 1.75C | `9adb14cc3eff442c66f004534b08d62aa89aae3efacb34a3846e8243c15c1e58` |
+
+The automatic check expected all six poses. It timed out while the gadgets refreshed their packs. Both subsequently showed five poses (mask 31, no celebration), advancing Home frames and zero decoder errors. The Voice Notes readiness check ran on entry from Home and again from Latest Reply. On the round unit the first simulated swipes did not trigger the check until a normal restart. Retest with physical gestures. No microphone recording or live message was made. The full-length Ogg Opus regression used synthetic audio offline.
 
 ### Signing and recovery
 

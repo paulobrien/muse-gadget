@@ -6,7 +6,7 @@ The Waveshare ESP32-S3-Touch-AMOLED-1.8 is the default. The [round 1.75C](docs/b
 
 **Version 1.1.7 is live for both boards** through the USB installer and Wi-Fi update feeds. Swipe right from Home for [Voice Notes](docs/voice-notes.md) or twice for Latest Reply. A new recording of up to 24 minutes 44.8 seconds goes to Muse as one Ogg Opus attachment when you confirm sending. The round board also gets [corrected key hints and a lower idle avatar](docs/boards.md#local-117-trial). Open **Settings → Appearance → Theme** to switch between [Outfit and Purple](docs/boards.md#outfit-colours-in-115).
 
-Wake-word listening is disabled in this release. The [personal wake phrase experiment](experiments/wake-word/README.md) runs separately in a local browser.
+Wake-word listening is disabled in the public 1.1.7 release. The [local 1.1.8 trial](docs/boards.md#hey-muse-in-the-local-118-trial) adds three Hey Muse settings. The [personal wake phrase experiment](experiments/wake-word/README.md) runs separately in a local browser.
 
 ## Project layout
 

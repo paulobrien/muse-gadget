@@ -31,6 +31,18 @@ class VoiceProfiles(unittest.TestCase):
             with self.subTest(build=build), self.assertRaises(SystemExit):
                 flash.verify_voice_profile(build, cfg)
 
+    def test_wake_build_requires_explicit_selection_and_long_notes(self):
+        wake = [s for s in self.experimental if "ALWAYSINTERNAL" not in s]
+        wake += ["CONFIG_MUSE_WAKEWORD_ENABLE=y", "CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL=64",
+                 "CONFIG_MUSE_LONG_NOTES=y", 'CONFIG_MUSE_WAKEWORD_EXECUTORCH="y"',
+                 "CONFIG_MUSE_COMMUNITY_OTA=y"]
+        flash.verify_voice_profile(flash.EXPERIMENTAL, wake, wake_word=True)
+        with self.assertRaises(SystemExit):
+            flash.verify_voice_profile(flash.EXPERIMENTAL, wake)
+        for key in wake[-5:]:
+            with self.subTest(key=key), self.assertRaises(SystemExit):
+                flash.verify_voice_profile(flash.EXPERIMENTAL, [s for s in wake if s != key], wake_word=True)
+
 
 class FilteredEvents(unittest.TestCase):
     def test_echo_suggestion_needs_consistent_measurements(self):

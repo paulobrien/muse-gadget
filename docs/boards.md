@@ -56,6 +56,28 @@ The gadget samples a 24 × 24 grid from the portrait once per revision. It favou
 
 Both modes keep the background black. Recording, warnings and mute retain their status colours. The USB console command `>outfit?` reports the selected mode as `match` and the two sampled RGB colours as integers. Zeroes mean no usable pair. It does not export the picture.
 
+## Hey Muse in the local 1.1.8 trial
+
+On either Wi-Fi board, open **Settings → Sound**, scroll down and tap **Hey Muse** to cycle through three saved choices. Return to **Home** to use it. Try one gadget at a time so both do not send the same question.
+
+| Setting | Screen awake | Screen asleep on USB | Screen asleep on battery |
+| --- | --- | --- | --- |
+| Off (default) | No | No | No |
+| Screen on | Yes | No | No |
+| Screen or USB | Yes | Yes | No |
+
+The small microphone in the status line lights when listening and dims when paused. Detection pauses away from Home, while locked, during quiet hours, when face-down quiet is active, and when the speaker is muted or its volume is zero. It also pauses during calls, recorded message playback and use of Voice Notes. A plugged-in gadget can wake its display on detection in **Screen or USB** mode. Battery operation stops screen-off detection once the power monitor reports disconnection.
+
+Say **Hey Muse**, wait for the prompt, then start speaking within 2.5 seconds. A pause of about 0.7 seconds or the 15-second limit ends the short message. The model runs locally. A detection alone times out without a message if no speech follows. Once speech starts the gadget can stream audio to Muse, including up to a second of pre-roll. False detections can send unintended speech. Use **Off** where privacy matters.
+
+The physical call button still starts a call. Swipe right for [long Voice Notes](voice-notes.md) with local recording, playback and explicit send confirmation. The wake phrase does not open that recorder.
+
+### Building and checking the trial
+
+Add `-WakeWord` to the signed build command, for example `pwsh -NoProfile -File ./Build-Muse.ps1 -Board s3-18 -Experimental -PublicPreview -ReleaseVersion 1.1.8 -WakeWord`. Use `s3-175c` for the round board. This prepares a local build. Sign with the explicit profile flag, for example `.\.venv\Scripts\python.exe -B flasher/release.py s3-18 1.1.8 --wake-word`. The standard installer packaging step still expects the regular voice profile. Before any public deployment review the [model attribution](../sdk/esp32/components/muse_wakeword/models/ATTRIBUTION.md) and include the additional runtime and model notices.
+
+With this feature compiled in, the USB command `>wake` reports runner readiness, selected mode (0, 1 or 2 in table order), current listening state and counters. `>screen.wake` wakes just the display. `>wake.off` clears the opt-in. Check each setting, unplug while asleep, reattach power, and verify the choice after restart. Test that a phrase during Voice Notes playback does not trigger a second message.
+
 ## Local 1.1.7 trial
 
 The round Wi-Fi avatar moves down 16 pixels at idle. On a 466 px screen its 320 px frame is centred at y=224, nine pixels above the ring centre. The rendered artwork has some space above the head. Keeping a small offset leaves the bottom clear of the page dots. The meter, calls, captions and reply layouts retain their earlier positions. Check a transition from idle into listening and back, a temporary status caption and the return from a long reply. The rectangular layout is unchanged.

@@ -4,6 +4,7 @@ param(
     [switch]$LiveVoice,
     [switch]$Experimental,
     [switch]$PublicPreview,
+    [switch]$WakeWord,
     [ValidatePattern('^(0|[1-9][0-9]{0,2})\.(0|[1-9][0-9]{0,2})\.(0|[1-9][0-9]{0,2})$')][string]$ReleaseVersion,
     [switch]$Hybrid,
     [switch]$MeasureEcho,
@@ -69,6 +70,7 @@ if ($LiveVoice -or $Experimental) {
         if ($MeasureEcho -or $AecDelayChunks) { $log = Join-Path $PSScriptRoot "build-$profile.log" }
     }
 }
+if ($WakeWord -and (!$PublicPreview -or !$Experimental)) { throw 'Use -WakeWord with -Experimental -PublicPreview.' }
 $versionArg = @()
 if ($ReleaseVersion -and !$PublicPreview) { throw 'Use -ReleaseVersion only with -PublicPreview.' }
 if ($PublicPreview) {
@@ -80,6 +82,9 @@ if ($PublicPreview) {
     $defaults += ';' + (Join-Path $PSScriptRoot 'sdkconfig.community').Replace('\','/')
     if (!$Experimental -or $Board -notin 's3-18','s3-175c' -or $Hybrid -or $MeasureEcho -or $AecDelayChunks -or $LiveVoice) {
         throw 'Use -PublicPreview with -Experimental and board s3-18 or s3-175c.'
+    }
+    if ($WakeWord) {
+        $defaults += ';devices/sdkconfig.muse-wakeword;' + (Join-Path $PSScriptRoot 'sdkconfig.hey-muse').Replace('\','/')
     }
     # IDF remaps __FILE__ under the source root, including generated dependencies.
     # Keep this separate from the local build used for identical-app reinstalls.
@@ -102,6 +107,13 @@ if (($LiveVoice -or $Experimental) -and (Test-Path "$build/sdkconfig")) {
     $cfgText = [IO.File]::ReadAllText($cfgPath)
     $updated = $cfgText
     if ($PublicPreview) {
+        # IDF retains explicit choices from the previous build across overlays.
+        $updated = $updated -replace '(?m)^(?:# )?CONFIG_(MUSE_WAKEWORD_ENABLE|MUSE_WAKEWORD_EXECUTORCH|SPIRAM_MALLOC_ALWAYSINTERNAL|ET_OPTIMIZE_SIZE|ET_ENABLE_LOGGING|ESPNN_DELEGATE_CONSTANTS_TO_PSRAM)(?:=| ).*\n?', ''
+        if ($WakeWord) {
+            $updated += "`nCONFIG_MUSE_WAKEWORD_ENABLE=y`nCONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL=64`n"
+        } else {
+            $updated += "`n# CONFIG_MUSE_WAKEWORD_ENABLE is not set`nCONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL=1024`n"
+        }
         $updated = $updated -replace '(?m)^(?:# )?CONFIG_(MUSE_COMMUNITY_OTA|SECURE_BOOT_BUILD_SIGNED_BINARIES|SECURE_BOOT_SIGNING_KEY)(?:=| ).*\n?', ''
         $updated += "`nCONFIG_MUSE_COMMUNITY_OTA=y`n# CONFIG_SECURE_BOOT_BUILD_SIGNED_BINARIES is not set`n"
     }
@@ -159,6 +171,11 @@ try {
         }
         if ($Experimental) { $settings += Get-Content "$PSScriptRoot/sdkconfig.avatars" }
         if (($cfg -contains 'CONFIG_MUSE_VOICE_ECHO_PROBE=y') -ne [bool]$MeasureEcho) { throw 'Unexpected echo probe config' }
+        if ($PublicPreview -and (($cfg -contains 'CONFIG_MUSE_WAKEWORD_ENABLE=y') -ne [bool]$WakeWord)) { throw 'Unexpected wake word configuration' }
+        if ($WakeWord) {
+            $settings = $settings -replace '^CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL=1024$', 'CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL=64'
+            $settings += 'CONFIG_MUSE_LONG_NOTES=y'
+        }
         foreach ($item in $settings) {
             if ($item -and $cfg -notcontains $item) { throw "Missing setting: $item" }
         }

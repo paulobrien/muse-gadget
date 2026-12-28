@@ -92,14 +92,14 @@ def validate_release(board, version, data, feed):
     verify_app(data, board)
 
 
-def sign(board, release):
+def sign(board, release, *, wake_word=False):
     build = ROOT / "sdk/esp32" / BUILDS[board]
     git = ["git", "-C", str(ROOT / "sdk")]
     require(not subprocess.check_output(git+["status", "--porcelain"]), "Dirty SDK")
     revision = subprocess.check_output(git+["rev-parse", "HEAD"], text=True).strip()
     version = release + "+g" + revision[:8]
     config = (build/"sdkconfig").read_text().splitlines()
-    verify_conversation(config)
+    verify_conversation(config, wake_word=wake_word)
     verify_layout(build, config, board)
     require({"CONFIG_MUSE_COMMUNITY_OTA=y", "CONFIG_SECURE_SIGNED_ON_UPDATE_NO_SECURE_BOOT=y",
              "CONFIG_SECURE_SIGNED_APPS_RSA_SCHEME=y", "# CONFIG_SECURE_BOOT_BUILD_SIGNED_BINARIES is not set"
@@ -141,5 +141,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("board", choices=BUILDS)
     parser.add_argument("release")
+    parser.add_argument('--wake-word', action='store_true', help='Expect the opt-in Hey Muse and long Voice Notes build')
     args = parser.parse_args()
-    sign(args.board, args.release)
+    sign(args.board, args.release, wake_word=args.wake_word)
