@@ -86,7 +86,7 @@ For a read-only diagnostic, open [Check USB](http://127.0.0.1:8765/#verify) in a
 Publishing requires the matching Windows release identity. Use the same prerequisites as the local build. The staged browser test loads files directly without a loopback server. The preview keeps its build under the SDK source root so IDF can remap compiler paths. Build both boards in sequence. Leave the local `b18exp` image and `flasher/dist` in place for identical-app tests.
 
 ```powershell
-$release = '1.1.5'  # Increase this for every new release.
+$release = '1.1.7'  # Increase this for every new release.
 foreach ($board in 's3-18','s3-175c') {
     pwsh -NoProfile -File .\Build-Muse.ps1 -Board $board -Experimental -PublicPreview -ReleaseVersion $release
     if ($LASTEXITCODE) { throw 'Build failed' }

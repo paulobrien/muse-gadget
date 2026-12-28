@@ -4,7 +4,9 @@
 
 The Waveshare ESP32-S3-Touch-AMOLED-1.8 is the default. The [round 1.75C](docs/boards.md) has been paired and tested with touch and avatar playback on 32 MiB hardware. The 16 MiB 1.75 awaits physical testing. The experimental Wi-Fi build supports live voice, an opening greeting, personal avatars, pixel art and up to six personal animation clips. The progress ring sits behind cut-out avatars and stays visible over opaque, brightly coloured backgrounds. Tap the avatar during a hands-free reply to interrupt. The board's talk button ends the call. See [call controls and echo testing](docs/windows.md#interrupting-a-live-reply).
 
-**Version 1.1.5 is live for both boards** through the USB installer and Wi-Fi update feeds. It includes [outfit colours](docs/boards.md#outfit-colours-in-115), [slimmer microphone indicators](docs/boards.md#amoled-layout-in-114) and [Voice Notes, quiet hours and optional daily update checks](docs/boards.md#everyday-controls-in-the-113-test-build). Swipe right from Home for Voice Notes. Open **Settings → Appearance → Theme** to switch between Outfit and Purple.
+**Version 1.1.7 is live for both boards** through the USB installer and Wi-Fi update feeds. Swipe right from Home for [Voice Notes](docs/voice-notes.md) or twice for Latest Reply. A new recording of up to 24 minutes 44.8 seconds goes to Muse as one Ogg Opus attachment when you confirm sending. The round board also gets [corrected key hints and a lower idle avatar](docs/boards.md#local-117-trial). Open **Settings → Appearance → Theme** to switch between [Outfit and Purple](docs/boards.md#outfit-colours-in-115).
+
+Wake-word listening is disabled in this release. The [personal wake phrase experiment](experiments/wake-word/README.md) runs separately in a local browser.
 
 ## Project layout
 

@@ -1,6 +1,6 @@
 # Voice Notes on the AMOLED Wi-Fi firmware
 
-**Local 1.1.7 trial** sends a new recording as one Ogg Opus attachment, up to 24 minutes 44.8 seconds. The hosted 1.1.5 release and local 1.1.6 build send WAV parts up to 40 seconds each. This applies to the Voice Notes page on both boards. The physical talk button and live calls work as before.
+**Firmware 1.1.7** sends a new recording as one Ogg Opus attachment, up to 24 minutes 44.8 seconds. The earlier 1.1.5 release and local 1.1.6 build send WAV parts up to 40 seconds each. This applies to the Voice Notes page on both boards. The physical talk button and live calls work as before.
 
 ## Record, review and send
 
@@ -36,7 +36,7 @@ If a legacy transfer stops, **Resume send** continues at the first unacknowledge
 
 ### Could long notes appear as one message?
 
-**Yes, in a live test.** On 28 December 2026 a temporary signed 1.8 build sent one 47.8-second synthetic English story to a fresh side chat through the paired gadget's normal `POST /chat/stream` connection. The normal 40-second WAV path would send two messages. Both the public firmware and the standard 1.1.6 trial still send WAV.
+**Yes, in a live test.** On 28 December 2026 a temporary signed 1.8 build sent one 47.8-second synthetic English story to a fresh side chat through the paired gadget's normal `POST /chat/stream` connection. The normal 40-second WAV path would send two messages. At the time, both the 1.1.5 release and the standard 1.1.6 trial sent WAV.
 
 The test used a single file item named `voice_note.ogg` with MIME type `audio/ogg`, a transcription-only text prompt and text output. The 10 kbps mono Opus file contained 2,389 packets of 25 bytes with 20 ms duration each. It took 63,547 bytes or 84,732 base64 characters. The board streamed the JSON in multiple writes within one request. Muse returned HTTP 200, a message ID, the matching session ID and a thread acknowledgement. The assistant reply on that session contained the expected words from the beginning, middle and end. The prompt contained none of those words.
 

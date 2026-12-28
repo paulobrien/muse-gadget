@@ -34,7 +34,7 @@ The offline packager checks the board IDs in the configuration and application, 
 
 ## Everyday controls in the 1.1.3 test build
 
-From Home, swipe right for [Voice Notes](voice-notes.md) or left for Settings. On the 1.75C, swipe right again from Voice Notes for the most recent reply. The [local 1.1.6 trial](#local-116-trial) adds this page on the 1.8. Swipe back towards Home to leave the recorder. This stops an active recording and keeps the local copy. Sending and deleting each need a separate confirmation.
+From Home, swipe right for [Voice Notes](voice-notes.md) or left for Settings. On firmware 1.1.7, swipe right again from Voice Notes on either board for [Latest Reply](#local-116-trial). Swipe back towards Home to leave the recorder. This stops an active recording and keeps the local copy. Sending and deleting each need a separate confirmation.
 
 **Settings → Display → Quiet hours** pauses speaker playback and lift wake. It starts disabled. Tap the start and end rows to advance by one hour. The suggested interval runs from 22:00 until 07:00 local time. A missing clock leaves quiet hours inactive. Check the local time shown under the hour rows.
 

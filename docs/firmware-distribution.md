@@ -63,7 +63,7 @@ The [AMOLED layout update](boards.md#amoled-layout-in-114) followed on the same 
 
 ### Hosted 1.1.5 preview
 
-On 28 December 2026, we published version 1.1.5 for both boards through the Chrome installer and Wi-Fi feeds. The signed apps match the tested USB builds at SDK commit `2fbe2199`. Both gadgets returned online, kept their pairing and six animation clips, and passed the Appearance switch and redraw checks. Devices running 1.1.5 against this feed should report **Up to date**. The upgrade from an older release over Wi-Fi still needs a hardware test for this version.
+On 28 December 2026, we published version 1.1.5 for both boards through the Chrome installer and Wi-Fi feeds. The signed apps match the tested USB builds at SDK commit `2fbe2199`. Both gadgets returned online, kept their pairing and six animation clips, and passed the Appearance switch and redraw checks. The 1.1.7 preview supersedes this release.
 
 | Board | Signed app SHA-256 |
 | --- | --- |
@@ -72,7 +72,7 @@ On 28 December 2026, we published version 1.1.5 for both boards through the Chro
 
 ### Local 1.1.6 trial
 
-Both Wi-Fi images were built and signature-verified at SDK commit `e340c4a3` for the [four-page layout and round key hints](boards.md#local-116-trial). The Chrome installer and OTA feeds remain on 1.1.5. The local 1.1.7 trial follows this version.
+Both Wi-Fi images were built and signature-verified at SDK commit `e340c4a3` for the [four-page layout and round key hints](boards.md#local-116-trial). The Chrome installer and OTA feeds stayed on 1.1.5 during the trial.
 
 Both boards received the trial over USB. We decrypted and verified each protected backup before writing, 32 MiB for the 1.75C and 16 MiB for the 1.8. The signed app in slot 1, selection data, settings, empty note area and complete flash checksum were verified before boot. Slot 0 keeps 1.1.5. Both boards marked the trial valid and reconnected with their original pairing, preferences and six animation clips. A simulated swipe opened Voice Notes and the return swipe from the page to its left ran the readiness check again. No note was recorded. The 1.8 motion sensor was active on the first boot. The 1.75C sensor was inactive on its first boot and reported face-up acceleration after a normal restart. Physical key alignment still needs a hands-on check.
 
@@ -80,9 +80,9 @@ The owner subsequently confirmed [lift to wake](boards.md#rotation-and-lift-to-w
 
 The 1.8 subsequently ran a local [Ogg Opus delivery test](voice-notes.md#could-long-notes-appear-as-one-message). After the test we restored the original signed 1.1.6 app and the remaining bytes of the slot from the verified backup. The board marked the restored image valid, reconnected and reported the same preferences, active motion sensor and six clips. At that point slot 0 still held 1.1.5.
 
-### Local 1.1.7 trial
+### Hosted 1.1.7 preview
 
-The signed Wi-Fi builds at `1.1.7+gca870ffa` introduce [single-message Voice Notes](voice-notes.md#delivery) and [lower the round idle avatar](boards.md#local-117-trial). The Chrome installer and OTA feeds remain on 1.1.5.
+The signed Wi-Fi builds at `1.1.7+gca870ffa` introduce [single-message Voice Notes](voice-notes.md#delivery) and [lower the round idle avatar](boards.md#local-117-trial). On 28 December 2026 we published both boards together. The hosted files match the tested images byte for byte. Both test units already run this version from USB. An upgrade from an earlier version over Wi-Fi still needs a physical test.
 
 | Board | Signed app SHA-256 |
 | --- | --- |
