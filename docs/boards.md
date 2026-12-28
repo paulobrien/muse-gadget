@@ -73,6 +73,20 @@ Build and sign using the [wake-word profile](#building-and-checking-the-trial) w
 
 Run `python3 -m unittest discover -s tests -p test_glass.py` with GCC available. The tests exercise the firmware renderer with both panel geometries, clipped rectangles and reversed pixel byte order. They also check the UI timing, capture indicator order and redraw coverage with simulated inputs.
 
+## Wake to call in the local 1.2.1 trial
+
+This adapts [upstream #933](https://github.com/meta/muse-gadget-sdk/pull/933) for both Wi-Fi AMOLED builds. It keeps the existing [Hey Muse listening choices](#hey-muse-in-the-local-118-trial) and adds a separate action in **Settings → Sound**.
+
+1. Set **Hey Muse** to **Screen on** or **Screen or USB**. **Off** prevents both actions.
+2. Leave **Wake to call** off for a short message, or enable it for a hands-free conversation. The switch starts off, including when upgrading an existing Hey Muse installation.
+3. Return to Home and say **Hey Muse**. For a call, wait for the connection before asking your question. Press the physical Talk key to hang up.
+
+**Privacy warning** — A live call can send mic audio as soon as it connects, even if the detection was accidental. The current builds use a 45-second idle timeout and a 15-minute call limit. For privacy, turn **Hey Muse** off. With **Screen or USB**, the dark screen alone does not stop listening while plugged in.
+
+Changing the action or disabling listening invalidates a pending wake request and ends a call started by that wake. Manual calls are independent. If the call cannot start, the gadget drops the request without sending a note or retrying later. The separate long Voice Notes recorder still requires a manual start and explicit send.
+
+Use the [signed trial build steps](#building-and-checking-the-trial) with version `1.2.1` and the same `-WakeWord` flag. The builds require both `CONFIG_MUSE_WAKEWORD_STARTS_CALL=y` and `CONFIG_MUSE_LONG_NOTES=y` for the switch.
+
 ## Hey Muse in the local 1.1.8 trial
 
 On either Wi-Fi board, open **Settings → Sound**, scroll down and tap **Hey Muse** to cycle through three saved choices. Return to **Home** to use it. Try one gadget at a time so both do not send the same question.
@@ -122,6 +136,8 @@ To check lift, let the screen sleep face up, then pick the gadget up and tilt it
 Over USB, the existing `>motion` command reports acceleration in milli-g, the stable upper edge, current angle, wake count, sleep status and preferences. Edge -1 means the direction is unsettled or too flat. `>motion.upright` calibrates the current stable edge against the panel mounting angle. The display uses the existing DMA buffers for rotation and retains the direct copy path at panel turn zero.
 
 ## Regression record
+
+The signed local `1.2.1+gb9af8bf0` images passed signature verification on the build PC. The round image is 3,018,752 bytes and the 1.8 image is 2,953,216 bytes. Both contain the Wake to call control and retain long notes. Host tests covered opt-in, stale wake requests, cancellation during a live call and continued manual calls. Hardware testing is pending.
 
 For the signed local `1.2.0+gb20d92a6` build, both gadgets booted from the first application slot with 1.1.8 preserved in the other. Both returned online with motion active, their avatar animations running and Hey Muse still off. Over six seconds on USB at Home, the 1.8 logged 36 overlay updates and 62 avatar frames. The 1.75C logged 37 and 60 respectively. Average overlay painting time per update was 6.47 ms on the 1.8 and 6.65 ms on the round panel. Both stopped overlay painting in Settings, on the idle Voice Notes page and after the screen timeout. The rim resumed on Home after waking. These are idle measurements. Calls, recording and visual inspection still need a hands-on check.
 

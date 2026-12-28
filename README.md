@@ -10,6 +10,8 @@ Wake-word listening is disabled in the public 1.1.7 release. The [local 1.1.8 tr
 
 The [local 1.2.0 trial](docs/boards.md#glass-effects-in-the-local-120-trial) keeps Hey Muse and adds a tilt-sensitive rim, voice levels and a saved-note glow on both AMOLED displays.
 
+The [local 1.2.1 trial](docs/boards.md#wake-to-call-in-the-local-121-trial) adds **Wake to call** under Sound. It defaults off. When enabled, a wake can start streaming your microphone immediately, including on a false detection.
+
 ## Project layout
 
 | Path | Purpose |

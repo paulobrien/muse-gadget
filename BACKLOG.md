@@ -40,6 +40,8 @@ The two daily Wi-Fi test boards are the Waveshare S3-18 V2 and the round 32 MiB 
 - [x] Add the [local 1.2.0 glass effects](docs/boards.md#glass-effects-in-the-local-120-trial) to both AMOLED boards, including tilt, voice levels and confirmation of a saved Voice Note.
 - [ ] Check the top badges, page dots, all rotations and the transition to speaking on several outfits on the round screen.
 - [ ] Compare the 1.2.0 rim in daylight and low light. Check audio continuity during calls, the saved-note glow, and battery use with the screen awake against 1.1.8.
+- [x] Adapt [#933](https://github.com/meta/muse-gadget-sdk/pull/933) for both Wi-Fi profiles with a separate [Wake to call](docs/boards.md#wake-to-call-in-the-local-121-trial) opt-in.
+- [ ] On both boards check the default short message, switch persistence, wake-initiated call and physical hang-up. Confirm no wake on a locked device or during a long note, and no dark-screen listening on battery.
 - [ ] Verify Latest Reply on glass, the New reply button and the four page dots. Confirm the round icon positions against the physical keys through all four turns.
 
 - [ ] Verify the [Wi-Fi conversation build](docs/wifi-conversation.md) on the board. Check greeting on and off, tap to interrupt, hold to speak, follow-ups and the return to voice notes. Restart and confirm both settings persist.
@@ -83,6 +85,8 @@ The two daily Wi-Fi test boards are the Waveshare S3-18 V2 and the round 32 MiB 
 ## Maintenance and contributions
 
 - [ ] Follow up on [upstream installer PR #890](https://github.com/meta/muse-gadget-sdk/pull/890) and test the stock installer on a backed-up V2 board. See [firmware distribution](docs/firmware-distribution.md).
+- [ ] Follow the round rotation [#984](https://github.com/meta/muse-gadget-sdk/pull/984) and avatar refresh [#985](https://github.com/meta/muse-gadget-sdk/pull/985) reviews.
+- [ ] When CI is green and review capacity opens, promote the drafts for [round avatar layering #986](https://github.com/meta/muse-gadget-sdk/pull/986), [1.8 mic corners #987](https://github.com/meta/muse-gadget-sdk/pull/987), [round idle position #988](https://github.com/meta/muse-gadget-sdk/pull/988) and [Latest Reply #989](https://github.com/meta/muse-gadget-sdk/pull/989).
 - [ ] Review outstanding upstream comments and retest changes against the pinned SDK before refreshing the fork. Keep board-specific settings separate from reusable fixes.
 - [ ] Verify the phone Wi-Fi setup portal, timeout, cancellation and recovery on a second network. Keep network details and screenshots private.
 - [ ] Check that the parent repo pins the tested SDK commit and that a clean checkout reproduces the firmware.

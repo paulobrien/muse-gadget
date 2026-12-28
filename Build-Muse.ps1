@@ -108,9 +108,9 @@ if (($LiveVoice -or $Experimental) -and (Test-Path "$build/sdkconfig")) {
     $updated = $cfgText
     if ($PublicPreview) {
         # IDF retains explicit choices from the previous build across overlays.
-        $updated = $updated -replace '(?m)^(?:# )?CONFIG_(MUSE_WAKEWORD_ENABLE|MUSE_WAKEWORD_EXECUTORCH|SPIRAM_MALLOC_ALWAYSINTERNAL|ET_OPTIMIZE_SIZE|ET_ENABLE_LOGGING|ESPNN_DELEGATE_CONSTANTS_TO_PSRAM)(?:=| ).*\n?', ''
+        $updated = $updated -replace '(?m)^(?:# )?CONFIG_(MUSE_WAKEWORD_ENABLE|MUSE_WAKEWORD_STARTS_CALL|MUSE_WAKEWORD_EXECUTORCH|SPIRAM_MALLOC_ALWAYSINTERNAL|ET_OPTIMIZE_SIZE|ET_ENABLE_LOGGING|ESPNN_DELEGATE_CONSTANTS_TO_PSRAM)(?:=| ).*\n?', ''
         if ($WakeWord) {
-            $updated += "`nCONFIG_MUSE_WAKEWORD_ENABLE=y`nCONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL=64`n"
+            $updated += "`nCONFIG_MUSE_WAKEWORD_ENABLE=y`nCONFIG_MUSE_WAKEWORD_STARTS_CALL=y`nCONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL=64`n"
         } else {
             $updated += "`n# CONFIG_MUSE_WAKEWORD_ENABLE is not set`nCONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL=1024`n"
         }
@@ -174,7 +174,7 @@ try {
         if ($PublicPreview -and (($cfg -contains 'CONFIG_MUSE_WAKEWORD_ENABLE=y') -ne [bool]$WakeWord)) { throw 'Unexpected wake word configuration' }
         if ($WakeWord) {
             $settings = $settings -replace '^CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL=1024$', 'CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL=64'
-            $settings += 'CONFIG_MUSE_LONG_NOTES=y'
+            $settings += 'CONFIG_MUSE_LONG_NOTES=y', 'CONFIG_MUSE_WAKEWORD_STARTS_CALL=y'
         }
         foreach ($item in $settings) {
             if ($item -and $cfg -notcontains $item) { throw "Missing setting: $item" }
