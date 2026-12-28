@@ -43,7 +43,13 @@ The SDK writes the inactive 4 MiB slot at `0x20000` or `0x420000`. It verifies t
 
 On 27 December 2026 a Waveshare S3-18 V2 upgraded over Wi-Fi from 1.1.0 to 1.1.1. An earlier check failed for an undetermined reason. The successful check took about five seconds. From tapping **Install and restart**, it took about 29 seconds to boot the second slot at `0x420000` and 42 seconds in total to report **Online**. The new slot was marked valid. Pairing, speaker state, volume, microphone gain, brightness and sleep timeout matched the pre-update readings.
 
-The voice note area was empty before and after this test. Preserving a saved recording, exercising rollback and updating a physical S3-175C remain untested.
+The 1.8 voice note area was empty before and after this test.
+
+On 28 December 2026 a 32 MiB Waveshare S3-175C upgraded over Wi-Fi from `1.1.1+g6fb93c3d` to `1.1.2+g4fc6e8b1`. USB supplied power and read-only diagnostics. The board switched from slot `0x20000` to `0x420000`. From the first observed installing state, the monitor saw the new version after about 49 seconds, a valid slot after 52 seconds and **Online** after 55 seconds.
+
+Pairing, speaker state, volume, microphone gain, brightness and sleep timeout matched. Auto rotation retained the saved upright reference of 1 and reported the same 90° panel turn. The animation service reported **current**. All six clips were available with the same pack size. Over four seconds the decoder processed 66 frames, the UI displayed 54 and the error count stayed at zero.
+
+Neither test exercised rollback or verified an upgrade with a saved voice recording. The 1.75C already had a saved calibration, so a fresh install still needs a separate check of its default orientation.
 
 ### Signing and recovery
 
