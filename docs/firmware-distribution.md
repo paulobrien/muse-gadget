@@ -2,7 +2,7 @@
 
 ## Chrome and Edge
 
-The [community USB installer](https://muse-gadget-flasher.pages.dev/) offers a signed Wi-Fi preview for a spare S3-18 V2 or [S3-175C](https://muse-gadget-flasher.pages.dev/?board=s3-175c). The 32 MiB round build has simulated USB coverage and awaits hardware testing. It uses pinned esptool-js for backup and flashing, and the SDK's version and token helpers. The [installer guide](../flasher/README.md) explains the separate local and hosted builds. A real V2 passed the local backup and identical-app reinstall. The four-region factory install still needs physical testing.
+The [community USB installer](https://muse-gadget-flasher.pages.dev/) offers a signed Wi-Fi preview for a spare S3-18 V2 or [S3-175C](https://muse-gadget-flasher.pages.dev/?board=s3-175c). The 32 MiB round board passed direct USB and Wi-Fi firmware tests. The Chrome installation path has been tested in simulation. It uses pinned esptool-js for backup and flashing, and the SDK's version and token helpers. The [installer guide](../flasher/README.md) explains the separate local and hosted builds. A real V2 passed the local backup and identical-app reinstall. The four-region factory install still needs physical testing.
 
 On 19 December 2026, the [live board list](https://meta.github.io/muse-gadget-sdk/boards.json) omitted the S3-18. The [ESP32 workflow](https://github.com/meta/muse-gadget-sdk/blob/8dc5508a/.github/workflows/esp32.yml) already builds `muse-waveshare-s3-18`. The [site job](https://github.com/meta/muse-gadget-sdk/tree/8dc5508a/web-flasher#adding-a-board) packages only boards in its catalogue.
 
@@ -35,7 +35,7 @@ If the check or download fails, the running slot stays selected. Retry after che
 
 ### Release design
 
-Cloudflare Pages hosts two signed binary manifests and content-addressed applications alongside the [USB installer](../flasher/README.md#publish-the-pages-preview). Checks are manual. There is no device registration, telemetry upload or scheduled Worker. Releases use one preview channel. Publish a strictly larger numeric X.Y.Z for every new build, even if only the commit suffix differs. Keep the signed installer and manifests together in a single deployment.
+Cloudflare Pages hosts two signed binary manifests and content-addressed applications alongside the [USB installer](../flasher/README.md#publish-the-pages-preview). Use a manual check or enable the optional daily check. Installation always requires on-device confirmation. There is no device registration, telemetry upload or scheduled Worker. Releases use one preview channel. Publish a strictly larger numeric X.Y.Z for every new build, even if only the commit suffix differs. Keep the signed installer and manifests together in a single deployment.
 
 The signed payload is the exact policy string in [community_manifest.h](../sdk/esp32/main/community_manifest.h) followed by a zero-padded 32-byte ASCII version, unsigned little-endian file length, SHA-256 of the entire signed file and a 64-byte P-256 ECDSA signature over the preceding bytes. The policy binds the channel, board, voice profile and expected partition-table digest. The device also checks the running and target slot addresses and sizes, flash capacity and application board and model metadata. The URL comes from the verified digest on a fixed HTTPS origin. The updater rejects redirects, unsolicited URLs and forced installs.
 
@@ -60,6 +60,15 @@ Neither test exercised rollback or verified an upgrade with a saved voice record
 On 28 December 2026, the 1.8 V2 and the 1.75C moved from 1.1.1 and 1.1.2 respectively to signed `1.1.3+gc43acd22` via USB. Each app was 2,822,144 bytes in a 4 MiB slot. Full flash backups were protected with Windows DPAPI and decrypted for verification under the same account. The previous app and its valid boot record stayed intact. Only the inactive slot and its selection sector changed before restart. Both devices booted slot 0, validated it, reconnected with the original pairing and retained all six animation clips. The test started with no saved notes. This was a local trial. The hosted images and feeds did not change.
 
 The [AMOLED layout update](boards.md#amoled-layout-in-114) followed on the same day. Both units booted signed `1.1.4+g77ab2232` from slot 1 and marked it valid. Each signed app still occupied 2,822,144 bytes. We verified new [protected backups](windows.md#protected-usb-trial-backups), the complete flash contents before restart, the previous 1.1.3 slot, the settings and the empty note store. Both devices reconnected with the same pairing, rotation calibration and six animation clips. This was a local USB installation. The next local test, [Outfit colours](boards.md#outfit-colours-in-115), uses signed `1.1.5+g2fbe2199` in slot 0 with 1.1.4 retained in slot 1. To offer a subsequent OTA to these two units, use a version higher than 1.1.5.
+
+### Hosted 1.1.5 preview
+
+On 28 December 2026, we published version 1.1.5 for both boards through the Chrome installer and Wi-Fi feeds. The signed apps match the tested USB builds at SDK commit `2fbe2199`. Both gadgets returned online, kept their pairing and six animation clips, and passed the Appearance switch and redraw checks. These units already have 1.1.5 and should report **Up to date**. The upgrade from an older release over Wi-Fi still needs a hardware test for this version.
+
+| Board | Signed app SHA-256 |
+| --- | --- |
+| 1.8 V2 | `8b65ea4c10822af8705efbe8b728e579e221e2aa4359cb200a1a0591d6fd8b77` |
+| 1.75C | `66f483ac6a215c4290d54424a63d3a04b1d5c829b7ae81b9d11e8a04a5a5bc23` |
 
 ### Signing and recovery
 

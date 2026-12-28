@@ -6,7 +6,7 @@ The two daily Wi-Fi test boards are the Waveshare S3-18 V2 and the round 32 MiB 
 
 - [x] Share the Wi-Fi conversation, avatar, battery and phone setup features across the [three Waveshare profiles](docs/boards.md). Keep the BSP, physical buttons, motion, power and audio calibration specific to the hardware.
 - [x] Identify the 32 MiB 1.75C and keep a verified private factory backup before the first USB installation.
-- [x] Detect the known 1.75C factory overlap in the candidate installer. Require a verified backup and separate consent. Confirm refusal for other data, and replay the original factory dump in simulation.
+- [x] Detect the known 1.75C factory overlap in the 1.1.5 installer. Require a verified backup and separate consent. Confirm refusal for other data, and replay the original factory dump in simulation.
 - [ ] Test the 1.75 and 1.75C separately. Check display edges, pairing suffix, touch alignment, physical buttons, speaker, both microphone paths, QR setup, calls, avatar packs, battery reporting, sleep, wake, motion gestures and charging. Record which revisions pass.
 - [ ] Measure free internal RAM and PSRAM during pairing, decoding and long calls on each model. Tune only where measurements show a need. Check the 4 MiB application budget for every build.
 - [ ] Keep a short compatibility table with tested PCB revisions, known issues, recovery instructions and a photo for each board. Add another model only after verifying its hardware.
@@ -52,7 +52,7 @@ The two daily Wi-Fi test boards are the Waveshare S3-18 V2 and the round 32 MiB 
 - [x] Establish separate protected release keys and a trusted USB installation on the 1.8 V2. Document [recovery and signing](docs/firmware-distribution.md#signing-and-recovery).
 - [x] Implement a signed per-board preview feed and manual checks in About, with physical confirmation, power and idle checks, progress and inactive-slot installation.
 - [x] Add opt-in daily checks while awake and USB powered. Keep installation manual. Verify the scheduler on the host.
-- [ ] Test a daily notification against a newer signed feed and confirm the offer expires until checked again. Both test units are now on local 1.1.4.
+- [ ] Test a daily notification against a newer signed feed and confirm the offer expires until checked again. Both test units are on 1.1.5.
 - [ ] Validate an encrypted backup and recovery of the signing identity on a spare system. Plan a key rollover before any stable release.
 - [ ] Decide when to split preview and stable feeds. Add minimum source versions for migrations, release notes and optional notifications.
 - [x] Verify [a signed Wi-Fi update on the 1.8 V2](docs/firmware-distribution.md#hardware-test) preserves pairing and settings.
