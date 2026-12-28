@@ -22,7 +22,7 @@ For our build, use a separate HTTPS site with a clearly labelled community profi
 
 ## Wi-Fi updates
 
-In the 1.1.3 test build, enable **Settings → About → Daily check** to check for an update when the gadget is awake, unlocked, idle, online and USB powered. The first check is eligible one minute after boot. Further checks wait 24 hours of uptime since the last check. Restarting resets that timer. The check does not wake the gadget or install an image. Open About and confirm installation on the device. If the two-minute offer expires, check again.
+On test builds from 1.1.3, enable **Settings → About → Daily check** to check for an update when the gadget is awake, unlocked, idle, online and USB powered. The first check is eligible one minute after boot. Further checks wait 24 hours of uptime since the last check. Restarting resets that timer. The check does not wake the gadget or install an image. Open About and confirm installation on the device. If the two-minute offer expires, check again.
 
 The hosted installer provides the community preview channel for S3-18 V2 (16 MiB) and S3-175C (32 MiB). A 16 MiB S3-175 is a different device. Local experimental builds and older versions without **Check for updates** need a [USB installation](../flasher/README.md#install) first. Save the full backup privately. If the installer detects a saved note, review and export or send it before deciding whether to delete it. Never erase a note to troubleshoot a Wi-Fi update.
 
@@ -57,7 +57,9 @@ Neither test exercised rollback or verified an upgrade with a saved voice record
 
 ### Local trial on both daily boards
 
-On 28 December 2026, the 1.8 V2 and the 1.75C moved from 1.1.1 and 1.1.2 respectively to signed `1.1.3+gc43acd22` via USB. Each app was 2,822,144 bytes in a 4 MiB slot. Full flash backups were protected with Windows DPAPI and decrypted for verification under the same account. The previous app and its valid boot record stayed intact. Only the inactive slot and its selection sector changed before restart. Both devices booted slot 0, validated it, reconnected with the original pairing and retained all six animation clips. The test started with no saved notes. This was a local trial. The hosted images and feeds did not change. A subsequent OTA must have a higher version than 1.1.3.
+On 28 December 2026, the 1.8 V2 and the 1.75C moved from 1.1.1 and 1.1.2 respectively to signed `1.1.3+gc43acd22` via USB. Each app was 2,822,144 bytes in a 4 MiB slot. Full flash backups were protected with Windows DPAPI and decrypted for verification under the same account. The previous app and its valid boot record stayed intact. Only the inactive slot and its selection sector changed before restart. Both devices booted slot 0, validated it, reconnected with the original pairing and retained all six animation clips. The test started with no saved notes. This was a local trial. The hosted images and feeds did not change.
+
+The [AMOLED layout update](boards.md#amoled-layout-in-114) followed on the same day. Both units booted signed `1.1.4+g77ab2232` from slot 1 and marked it valid. Each signed app still occupied 2,822,144 bytes. We verified new [protected backups](windows.md#protected-usb-trial-backups), the complete flash contents before restart, the previous 1.1.3 slot, the settings and the empty note store. Both devices reconnected with the same pairing, rotation calibration and six animation clips. This was a local USB installation. To offer a subsequent OTA to these two units, use a version higher than 1.1.4.
 
 ### Signing and recovery
 

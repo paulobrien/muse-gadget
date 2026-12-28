@@ -80,7 +80,7 @@ int main(void)
     assert(count == 5 && !s_quick.confirm);
     now = UINT32_MAX - 2000;
     on_journal(s_quick.delete_btn);
-    assert(count == 5 && !strcmp(s_quick.delete_text->text,"Confirm delete"));
+    assert(count == 5 && !strcmp(s_quick.delete_text->text,"Delete now?"));
     now += 6000;
     on_journal(s_quick.delete_btn);
     assert(count == 5 && s_quick.confirm == J_DELETE);

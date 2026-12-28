@@ -42,6 +42,12 @@ Use **Avatar and clock → Set clock only via USB** in the matching local instal
 
 **Settings → About** shows the link, Wi-Fi signal, uptime, lift wake count, free memory and lowest free memory since boot. **Battery** shows sleep and drain data. See [update checks](firmware-distribution.md#wi-fi-updates) for the optional daily check.
 
+## AMOLED layout in 1.1.4
+
+The red outline indicates an active microphone. The 1.8 draws a 4 px stroke inset 4 px with rounded corners. The 1.75C draws a 5 px stroke inset 3 px. The thinner progress arc inside the outline leaves the indicator visible while the avatar moves.
+
+To check the fit on your own screen, start a local Voice Note, check the outline around all four corners or the full circle, then tap **Stop**. Check that the outline clears. The 1.8 uses an estimated 56 px glass radius. Check the fit in both orientations.
+
 ## Rotation and lift to wake
 
 On the 32 MiB 1.75C, hold the display facing you with both buttons on the right. From 1.1.2, this is the default upright position, including when the board boots flat. If you previously saved a different calibration, hold it this way, choose **Auto** and tap **Set upright** once. Existing saved calibration takes precedence.
@@ -60,7 +66,14 @@ Over USB, the existing `>motion` command reports acceleration in milli-g, the st
 
 ## Regression record
 
-The [rotation backport](https://github.com/meta/muse-gadget-sdk/pull/910) at `a2bd63f9` adapts the upstream layout to the mirrored battery badge. The [host layout test](../tests/turned_face.c) exercises the firmware with simulated LVGL objects, including a face scrolled off screen in Settings, both round button arrangements and the rectangular display. It checks control clearance, caption width, reply visibility and rotation holds. The SDK motion tests exercise recovery after a sensor fault. These tests leave physical display and touch checks outstanding for this revision.
+The [rotation backport](https://github.com/meta/muse-gadget-sdk/pull/910) at `a2bd63f9` adapts the upstream layout to the mirrored battery badge. The [host layout test](../tests/turned_face.c) exercises the firmware with simulated LVGL objects, including a face scrolled off screen in Settings, both round button arrangements and the rectangular display. It checks control clearance, caption width, reply visibility and rotation holds. The [AMOLED outline test](../tests/test_amoled.py) checks each pixel of the red band against the intended inset and curvature, then checks that partial redraws match a full frame. The SDK motion tests exercise recovery after a sensor fault. The 1.1.4 USB tests exercised both devices through simulated swipes, including re-entry from Latest Reply on the 1.75C. Both redrew Home, Settings, Display and About. These checks leave the fit against the actual glass and finger placement for visual and hands-on testing.
+
+Run the UI regressions from the repository root on a Linux host with Python, a C compiler and the SDK submodule checked out.
+
+```sh
+cd tests
+python3 -m unittest test_amoled test_rotation test_journal.Journal.test_swipe_page_controls test_muse_mic_ring
+```
 
 The 1.8 V2 logged a lift wake after 51 ms and then rotated from 0° to 180° in the physical test. It retained 180° when laid flat and returned to sleep after 60 seconds. The first pickup after the axis correction did not register a lift, so sensitivity still needs testing. See the separate [Voice Notes test record](voice-notes.md#verification) for the later 1.8 build.
 

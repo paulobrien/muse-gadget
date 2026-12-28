@@ -65,6 +65,7 @@ static void lv_obj_align(lv_obj_t *o, int align, int x, int y)
                 (s_w-o->w)/2 * (align == LV_ALIGN_LEFT_MID ? -1 : 1));
     o->y = y;
 }
+#define COMPACT_BADGES (!muse_board->round)
 #include "turned_face.h"
 
 static void check_face(bool round, bool swapped)
@@ -73,17 +74,19 @@ static void check_face(bool round, bool swapped)
     s_w = round ? 466 : 368;
     s_h = round ? 466 : 448;
     board.talk_hint = round ? (muse_button_hint_t){LV_ALIGN_CENTER,153,swapped ? 129 : -129}
-                            : (muse_button_hint_t){LV_ALIGN_RIGHT_MID,-10,-124};
+                            : (muse_button_hint_t){LV_ALIGN_RIGHT_MID,-14,-122};
     board.aux_hint = round ? (muse_button_hint_t){LV_ALIGN_CENTER,153,swapped ? -129 : 129}
-                           : (muse_button_hint_t){LV_ALIGN_RIGHT_MID,-10,126};
+                           : (muse_button_hint_t){LV_ALIGN_RIGHT_MID,-14,122};
     mic.w = mic.h = 26;
     aux.w = 28; aux.h = 32;
     tile.x = -s_w;
     caption.y = 161; caption.h = 36;
     s_answers[ANSWER_HEARD] = (answer_layout_t){308,60,110,{0}};
     s_read_art = -90;
-    s_ring_in = s_w/2-10;
-    muse_control_pos_t pos = muse_speaker_position(s_w,s_h,round,s_ring_in,36,true);
+    s_ring_in = s_w/2-(round ? 14 : 21);
+    int r = (SPEAKER_PX + SPEAKER_GROW_PX) / 2;
+    int reach = SPEAKER_PX / 2 + SPEAKER_TOUCH_PX + RIM_CLEAR;
+    muse_control_pos_t pos = muse_speaker_position(s_w,s_h,round,s_ring_in,r,true);
     s_spk_x = pos.x; s_spk_y = pos.y;
     turn = MUSE_PANEL_UPRIGHT;
     const int step = round ? 1 : 2;
@@ -95,17 +98,24 @@ static void check_face(bool round, bool swapped)
         assert(muse_case_turn(turn) == (unsigned)i % 4);
         assert(muse_target_turn(-1,MUSE_DEFAULT_UPRIGHT,i%4,round) == (int)turn);
         assert(badge.x == -speaker.x && badge.y == speaker.y && speaker.x < -48);
-        if (round) assert(hypot(speaker.x,speaker.y) + 36 <= s_ring_in);
-        assert(s_read_top >= speaker.y + 44 && s_read_top >= s_read_art + 8);
+        if (round) {
+            assert(hypot(speaker.x,speaker.y) + r <= s_ring_in);
+            assert(s_h/2 + speaker.y - r >= 66);
+        } else {
+            int cx = s_w/2 + speaker.x, cy = s_h/2 + speaker.y;
+            assert(hypot(cx-56,cy-56) + r <= 56 - 8);
+            assert(s_name_space >= 172);
+        }
+        assert(s_read_top >= speaker.y + r + 8 && s_read_top >= s_read_art + 8);
         if (before != s_read_top) assert(s_page_for == -1);
         lv_obj_t *hints[] = { &mic, &aux };
         for (int j = 0; j < 2; j++) {
             lv_obj_t *hint = hints[j];
             muse_xy_t native = muse_inverse_vector(hint->x, hint->y, (4-muse_case_turn(turn))%4);
-            assert(native.x == (round ? 153 : s_w/2-10-hint->w/2));
+            assert(native.x == (round ? 153 : s_w/2-14-hint->w/2));
             assert(native.y == (j ? board.aux_hint.y : board.talk_hint.y));
             int dx = abs(hint->x) - abs(speaker.x), dy = hint->y - speaker.y;
-            assert(abs(dx) >= 48+hint->w/2 || abs(dy) >= 48+hint->h/2);
+            assert(abs(dx) >= reach+hint->w/2 || abs(dy) >= reach+hint->h/2);
             lv_obj_t **hides = s_answers[ANSWER_HEARD].hides;
             bool overlap = hint->y > 0 && abs(hint->x)-hint->w/2 < 154;
             assert((hides[0] == hint || hides[1] == hint) == overlap);

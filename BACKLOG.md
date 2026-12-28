@@ -52,7 +52,7 @@ The two daily Wi-Fi test boards are the Waveshare S3-18 V2 and the round 32 MiB 
 - [x] Establish separate protected release keys and a trusted USB installation on the 1.8 V2. Document [recovery and signing](docs/firmware-distribution.md#signing-and-recovery).
 - [x] Implement a signed per-board preview feed and manual checks in About, with physical confirmation, power and idle checks, progress and inactive-slot installation.
 - [x] Add opt-in daily checks while awake and USB powered. Keep installation manual. Verify the scheduler on the host.
-- [ ] Test a daily notification against a newer signed feed and confirm the offer expires until checked again. Both test units are now on local 1.1.3.
+- [ ] Test a daily notification against a newer signed feed and confirm the offer expires until checked again. Both test units are now on local 1.1.4.
 - [ ] Validate an encrypted backup and recovery of the signing identity on a spare system. Plan a key rollover before any stable release.
 - [ ] Decide when to split preview and stable feeds. Add minimum source versions for migrations, release notes and optional notifications.
 - [x] Verify [a signed Wi-Fi update on the 1.8 V2](docs/firmware-distribution.md#hardware-test) preserves pairing and settings.

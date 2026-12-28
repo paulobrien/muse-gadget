@@ -4,7 +4,7 @@
 
 The Waveshare ESP32-S3-Touch-AMOLED-1.8 is the default. The [round 1.75C](docs/boards.md) has been paired and tested with touch and avatar playback on 32 MiB hardware. The 16 MiB 1.75 awaits physical testing. The experimental Wi-Fi build supports live voice, an opening greeting, personal avatars, pixel art and up to six personal animation clips. The progress ring sits behind cut-out avatars and stays visible over opaque, brightly coloured backgrounds. Tap the avatar during a hands-free reply to interrupt. The board's talk button ends the call. See [call controls and echo testing](docs/windows.md#interrupting-a-live-reply).
 
-The [1.1.3 test build](docs/boards.md#everyday-controls-in-the-113-test-build) adds a Voice Notes screen one swipe right from Home, pause-aware sending, optional quiet hours, local diagnostics and daily update checks. The hosted preview still uses the earlier builds.
+The [1.1.3 test build](docs/boards.md#everyday-controls-in-the-113-test-build) adds a Voice Notes screen one swipe right from Home, pause-aware sending, optional quiet hours, local diagnostics and daily update checks. The [1.1.4 test build](docs/boards.md#amoled-layout-in-114) refines the microphone indicator, controls and recorder layout. The hosted preview still uses the earlier builds.
 
 ## Project layout
 

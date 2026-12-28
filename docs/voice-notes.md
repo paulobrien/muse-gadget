@@ -2,11 +2,13 @@
 
 ## Record, review and send
 
-1. Pair the device with Muse. On the 1.1.3 test build, **swipe right from Home** on either the 1.8 or the 1.75C. On the round 1.75C a second rightward swipe opens Latest Reply. **Settings → Voice Notes** still opens the same recorder on both boards, including earlier builds. It works with Conversation either on or off. The physical talk button still starts its normal short note or call outside the recorder.
+1. Pair the device with Muse. On test builds from 1.1.3, **swipe right from Home** on either the 1.8 or the 1.75C. On the round 1.75C a second rightward swipe opens Latest Reply. **Settings → Voice Notes** still opens the same recorder on both boards, including earlier builds. It works with Conversation either on or off. The physical talk button still starts its normal short note or call outside the recorder.
 2. Tap **Record**. Watch the timer. The microphone records until you tap **Stop**, leave the page, or reach capacity. For the first test, use an ordinary sentence at the beginning, middle and end of a 90-second note. Avoid sensitive material.
 3. Tap **Play** to check the recording. Use **Stop** to end playback. The local copy survives a restart. Reconnecting Wi-Fi never sends it automatically.
 4. With Wi-Fi connected, tap **Send to Muse** and then **Confirm send** within six seconds. Stay on the page. Acknowledged parts are counted on screen. Look in the Muse app for the side conversation containing the note identifier. Muse determines the displayed chat title.
-5. **Delete → Confirm delete** removes the local recording so another can be made. This does not remove anything already sent to Muse.
+5. **Delete → Delete now?** (1.1.4) or **Delete → Confirm delete** (1.1.3) removes the local recording so another can be made. This does not remove anything already sent to Muse.
+
+In 1.1.4 the bar shows the fraction of storage used while recording and when the note is saved. During playback or sending it shows progress through the saved note.
 
 One recording fits at a time. A new recording never evicts the old one. The timer shows recorded or played time in minutes and seconds. During sending it shows the position reached in the source recording. Audio sent per second varies with connectivity.
 
