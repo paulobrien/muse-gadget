@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 #include "muse_rotation.h"
+#include "muse_daily.h"
 #include "boards/s3_18_motion.h"
 #include <assert.h>
 #include <stdlib.h>
@@ -56,6 +57,22 @@ static void pickup(void)
 
 int main(void)
 {
+    for (int hour = 0; hour < 24; hour++) {
+        assert(muse_quiet_interval(hour, 22, 7) == (hour >= 22 || hour < 7));
+        assert(muse_quiet_interval(hour, 8, 17) == (hour >= 8 && hour < 17));
+        assert(!muse_quiet_interval(hour, 7, 7));
+    }
+    assert(!muse_quiet_interval(-1, 22, 7));
+    assert(!muse_quiet_interval(22, 22, 24));
+    int64_t ready = 60000000LL, day = 86400000000LL;
+    assert(!muse_daily_due(ready - 1, 0, true, true, true));
+    assert(muse_daily_due(ready, 0, true, true, true));
+    assert(!muse_daily_due(ready + day - 1, ready, true, true, true));
+    assert(muse_daily_due(ready + day, ready, true, true, true));
+    assert(!muse_daily_due(ready, ready + day, true, true, true));
+    assert(!muse_daily_due(ready, 0, false, true, true));
+    assert(!muse_daily_due(ready, 0, true, false, true));
+    assert(!muse_daily_due(ready, 0, true, true, false));
     pickup();
     for (int q = 1; q <= 3; q++) {
         window(466,466,(muse_rect_t){0,0,466,118},q);

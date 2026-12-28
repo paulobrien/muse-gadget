@@ -9,6 +9,7 @@ device.json
 *.local.json
 *.pem
 *.key
+*.dpapi
 /backups/
 /avatars/
 *.mav

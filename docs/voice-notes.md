@@ -2,7 +2,7 @@
 
 ## Record, review and send
 
-1. Pair the device with Muse. Swipe to **Settings → Voice Notes**. This separate recorder works with Conversation either on or off. The physical talk button still starts its normal short note or call outside the recorder.
+1. Pair the device with Muse. On the 1.1.3 test build, **swipe right from Home** on either the 1.8 or the 1.75C. On the round 1.75C a second rightward swipe opens Latest Reply. **Settings → Voice Notes** still opens the same recorder on both boards, including earlier builds. It works with Conversation either on or off. The physical talk button still starts its normal short note or call outside the recorder.
 2. Tap **Record**. Watch the timer. The microphone records until you tap **Stop**, leave the page, or reach capacity. For the first test, use an ordinary sentence at the beginning, middle and end of a 90-second note. Avoid sensitive material.
 3. Tap **Play** to check the recording. Use **Stop** to end playback. The local copy survives a restart. Reconnecting Wi-Fi never sends it automatically.
 4. With Wi-Fi connected, tap **Send to Muse** and then **Confirm send** within six seconds. Stay on the page. Acknowledged parts are counted on screen. Look in the Muse app for the side conversation containing the note identifier. Muse determines the displayed chat title.
@@ -14,7 +14,9 @@ One recording fits at a time. A new recording never evicts the old one. The time
 
 A random session UUID is generated for this installation, retained after local deletion and cleared by the normal owner reset. The gadget posts to `/chat/stream` through its existing paired Wi-Fi connection. No additional server or token is needed. The request follows the [Linux SDK voice-note format](../sdk/linux/src/musegadget/link_client.py) with a required session, device identity, text output and a text instruction preceding the WAV. It never falls back to the main chat. The [instruction](../sdk/esp32/components/muse/muse_journal_wire.h) asks for a faithful transcript in the original language, [unclear] for uncertain words, and a summary and any stated actions, owners and dates on the last part.
 
-The SDK Linux client limits each WAV to 2 MiB. The recorder divides longer recordings evenly into numbered parts up to 40 seconds each (1,280,044 bytes of WAV at 16 kHz mono). A 90-second recording gives three 30-second parts. Splits can fall mid-word. Each part is a separate chat turn. A matching thread and message acknowledgement confirms submission. It cannot confirm the quality of transcription, completion of a response, or whether Muse will remember every previous part. Live service limits and behaviour need testing.
+The SDK Linux client limits each WAV to 2 MiB. The recorder divides longer recordings into numbered parts up to 40 seconds each (1,280,044 bytes of WAV at 16 kHz mono). Each part is a separate chat turn. A matching thread and message acknowledgement confirms submission. It cannot confirm transcription quality or whether Muse will remember every previous part.
+
+The 1.1.3 recorder starts with equal lengths. For example, it aims for three 30-second parts for a 90-second recording. It looks up to 1.5 seconds either side of each boundary for 200 ms of quiet, keeping every part within 40 seconds. It keeps all the audio and saves the chosen positions for retries. A noisy room, uninterrupted speech or a recovered partial recording can still lead to a mid-word cut. Existing notes keep their original boundaries. **Finish and delete any saved recording before a downgrade.** Earlier firmware cannot read the extended metadata for a recording with shifted boundaries.
 
 If sending stops, **Resume send** continues at the first unacknowledged part. If the last request may have reached Muse, check the chat before choosing **Retry part → Retry anyway**. Retrying can duplicate a part. If that part is already there, keep the local recording until you have verified the result. No automatic retry or deletion occurs. An already accepted part cannot be recalled by using Stop.
 
@@ -27,6 +29,8 @@ Each 20 ms frame is 25 bytes of CELT-only Opus (10 kbps). There are 160 frames p
 Each recording gets a fresh AES-GCM key using the SDK's secure random source. Creating one needs an active radio, even when the network is offline. Sector indices are used once under each key. The metadata and key are held in normal NVS on this development board. Flash and NVS encryption are disabled, so a full flash dump can expose the key and audio. Local delete does not guarantee forensic erasure. Protect backups and avoid confidential recordings.
 
 ## Verification
+
+On 28 December 2026, both devices booted the signed local candidate `1.1.3+gc43acd22`. A swipe injected through the display input handler opened the recorder on both. On the 1.75C a further swipe and return ran the readiness check again. The synthetic 20 ms Opus frame took about 5.2 ms on the 1.75C and 5.3 ms on the 1.8. Both had zero recorded frames. A separate host test encoded 130.02 seconds with the real codec, shifted the first boundary by 0.4 seconds and accounted for all 6,501 frames across four WAVs. No microphone or live delivery was used.
 
 On 19 December 2026, the 1.8 V2 booted `1.0.0+gd8a1099c` after a verified four-region flash with a full protected backup. It retained pairing and reached Muse Online. Opening the empty page returned ready with zero recorded frames, zero sends and 5,267 µs per 20 ms frame in the short synthetic probe. The probe encoded 12 frames and verified an in-memory encryption, decryption and decode. No live note was recorded or sent during that check.
 

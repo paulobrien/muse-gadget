@@ -1,5 +1,6 @@
 """Local USB console for this board. Never pass or print raw serial data or credentials."""
 import argparse
+from datetime import datetime
 import json
 from pathlib import Path
 import re
@@ -42,6 +43,36 @@ def connect(port):
     s.port = port
     s.open()
     return s
+
+
+def set_clock(port):
+    """Copy local wall time and UTC offset to an explicitly selected Muse board."""
+    if port not in {p.device for p in comports() if (p.vid, p.pid) == (0x303A, 0x1001)}:
+        raise SystemExit("Select a connected ESP32 USB port with --port.")
+    with connect(port) as s:
+        s.write(b"\n>status\n")
+        deadline = time.monotonic() + 5
+        while time.monotonic() < deadline:
+            line = s.read_until(size=12288)
+            if b"@status " not in line:
+                continue
+            try:
+                board = json.loads(line.split(b"@status ", 1)[1])["board"]
+            except (ValueError, KeyError, TypeError):
+                continue
+            if board in ("Waveshare ESP32-S3-Touch-AMOLED-1.75C", "Waveshare ESP32-S3-Touch-AMOLED-1.8"):
+                break
+        else:
+            raise SystemExit("No recognised Muse board. No change made.")
+        now = datetime.now().astimezone()
+        minutes = int(now.utcoffset().total_seconds() / 60)
+        s.write(f"\n>clock={int(now.timestamp())},{minutes}\n".encode("ascii"))
+        deadline = time.monotonic() + 5
+        while time.monotonic() < deadline:
+            if b"@clock set" in s.read_until(size=4096):
+                print(f"{board} on {port} set to {now:%H:%M %z}")
+                return
+        raise SystemExit("No clock acknowledgement from this firmware.")
 
 
 def status_line(line):
@@ -237,9 +268,17 @@ def provision():
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("action", choices=["monitor", "token"])
+    parser.add_argument("action", choices=["monitor", "token", "clock"])
+    parser.add_argument("--port", help="USB port for clock sync, e.g. COM8")
     parser.add_argument("--seconds", type=int, default=30)
     args = parser.parse_args()
+    if args.action == "clock":
+        if not args.port:
+            parser.error("clock requires --port")
+        set_clock(args.port)
+        raise SystemExit(0)
+    if args.port:
+        parser.error("--port is only valid for clock sync")
     if args.action == "token":
         provision()
     monitor(args.seconds)

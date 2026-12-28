@@ -39,7 +39,7 @@ const supported = window.isSecureContext && navigator.serial && window.showDirec
 const reinstallOnly = location.hash === '#reinstall'
 const readOnly = location.hash === '#verify'
 let board, port, loader, controller, busy = false, lost = false
-let appOnly = false
+let appOnly = false, factory = false
 const normal = Object.fromEntries(['installTitle','scope','consent','write'].map(id => [id, $(id).textContent]))
 const silent = { clean() {}, write() {}, writeLine() {} }
 const preview = manifest.channel === 'community-preview'
@@ -66,6 +66,7 @@ function show(step) {
   })
   $('error').hidden = true
   $('confirm').checked = false
+  $('clearDemo').checked = false
   $('token').value = ''
 }
 function warn(message) {
@@ -75,10 +76,10 @@ function warn(message) {
 function buttons() {
   for (const model of models) model.disabled = busy || !Object.hasOwn(profiles, model.dataset.board)
   $('avatars').disabled = $('afterPair').disabled = busy || !available || !navigator.serial
-  for (const id of ['save','reuse','send','done','exit','revision','confirm','token','retry']) $(id).disabled = busy
+  for (const id of ['save','reuse','send','done','exit','revision','confirm','clearDemo','token','retry']) $(id).disabled = busy
   $('cancel').disabled = busy && !controller
   $('connect').disabled = busy || !available || !supported || !$('revision').checked
-  $('write').disabled = busy || !$('confirm').checked || board?.state !== 'saved'
+  $('write').disabled = busy || !$('confirm').checked || (factory && !$('clearDemo').checked) || board?.state !== 'saved'
 }
 function progress(text, fraction) {
   $('activity').hidden = false
@@ -126,7 +127,7 @@ async function run(task) {
     buttons()
   }
 }
-$('revision').onchange = $('confirm').onchange = buttons
+$('revision').onchange = $('confirm').onchange = $('clearDemo').onchange = buttons
 $('connect').onclick = () => run(async () => {
   lost = false
   port = await navigator.serial.requestPort()
@@ -159,7 +160,9 @@ $('reuse').onclick = () => run(async () => {
   if (!result) return warn('This backup differs from the current flash. Save a new backup under a different name.')
   review(result)
 })
-function review({ hash, filename, matched, appOnly: keep }) {
+function review({ hash, filename, matched, appOnly: keep, factory: demo }) {
+  factory = !!demo
+  $('demoConsent').hidden = !factory
   $('filename').textContent = filename
   appOnly = keep
   $('hash').textContent = hash
@@ -170,6 +173,7 @@ function review({ hash, filename, matched, appOnly: keep }) {
   $('layout').textContent = keep ? 'Saved voice note detected. The installed firmware matches this build exactly.' : matched ?
     'The partition table matches. This installer leaves the settings partition untouched. Check your pairing after restart.' :
     'The existing layout differs. Treat this as a first install. You may need to pair again.'
+  if (factory) $('layout').textContent = 'Original 1.75C demo detected. Its assets occupy the space Muse needs for avatar files and voice notes. Cancel to keep the factory demo.'
   show(2)
 }
 $('cancel').onclick = $('exit').onclick = () => {
@@ -192,7 +196,7 @@ async function fetchImage(path) {
 }
 $('write').onclick = () => run(async () => {
   progress('Checking firmware and board…')
-  await board.install(manifest, fetchImage, $('confirm').checked && (appOnly ? 'app-only' : true),
+  await board.install(manifest, fetchImage, $('confirm').checked && (factory ? $('clearDemo').checked && 'factory-175c' : appOnly ? 'app-only' : true),
   f => progress(f === 1 ? 'Checking written data…' : 'Writing firmware…', f),
   stage => progress('Checking ' + stage + ' before restart…'))
   $('preserved').hidden = !appOnly

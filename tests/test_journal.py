@@ -49,6 +49,12 @@ static bool crypt_page(store_t *s, journal_store_t *j, unsigned i, unsigned n, b
         "/* RECORDER */", recorder)
 
 
+def ui_harness():
+    ui = extract("muse_settings_ui.c", "typedef struct {\n    lv_obj_t *status, *main, *label, *play,", "static void build_journal(")
+    ui += extract("muse_settings_ui.c", "void muse_notes_tile_visible(", "#endif")
+    return (ROOT / "tests/notes_ui.c").read_text().replace("/* NOTES_UI */", ui)
+
+
 def opus_flags(src):
     config = (COMP / "libopus/opus_config.cmake").read_text()
     sources = re.search(r"set\(MG_OPUS_CELT_SOURCES\s+([^)]+)", config)[1].split()
@@ -60,6 +66,14 @@ def opus_flags(src):
 
 
 class Journal(unittest.TestCase):
+    def test_swipe_page_controls(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp) / "controls.c"
+            source.write_text(ui_harness())
+            exe = Path(tmp) / "controls"
+            subprocess.run(["cc", "-std=c11", "-Wall", "-Wextra", "-Werror", "-I", M, source, "-o", exe], check=True)
+            subprocess.run([exe], check=True, timeout=10)
+
     def test_offline_capture_recovery_and_manual_send(self):
         with tempfile.TemporaryDirectory() as tmp:
             source = Path(tmp) / "journal.c"
@@ -97,6 +111,7 @@ class Journal(unittest.TestCase):
                 self.assertEqual(body, expected)
             with wave.open(io.BytesIO(wav)) as clip:
                 self.assertEqual(clip.getparams()[:3], (1, 2, 16000))
+                self.assertEqual(clip.getnframes(), [1645, 1605, 1625, 1626][n-1] * 320)
                 frames += clip.getnframes()
                 raw = clip.readframes(clip.getnframes())
                 self.assertEqual(len(raw), len(wav)-44)

@@ -14,6 +14,10 @@ const serialPort = {
       const answer = (tag,obj) => sink.enqueue(new TextEncoder().encode('@'+tag+' '+JSON.stringify(obj)+'\n'))
       if (command.includes('>status')) return answer('status',{board:window.wrongModel ? 'Waveshare ESP32-S3-Touch-AMOLED-1.75' : (manifest.flash_mb === 32 ? 'Waveshare ESP32-S3-Touch-AMOLED-1.75C' : 'Waveshare ESP32-S3-Touch-AMOLED-1.8'),device:{link:{paired:!window.unpaired}}})
       if (command.includes('>avatar\n')) return answer('avatar',{source:'personal',width:256})
+      if (command.includes('>clock=')) {
+        window.clockSet = command.trim()
+        return sink.enqueue(new TextEncoder().encode('@clock set\r\n'))
+      }
       if (command.includes('>avatar.cloud')) {
         if (command.includes('.off')) { window.disabledSync = true; return answer('avatar_cloud',{state:'off'}) }
         if (command.includes('.set=')) {

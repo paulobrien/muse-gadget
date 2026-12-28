@@ -180,9 +180,26 @@ To reinstall the known working Muse image while retaining NVS, run the following
 
 ## Voice notes
 
+On the 1.1.3 Wi-Fi test boards, swipe right from Home for the [long recorder](voice-notes.md). Recording, playing and deleting are local. Sending requires a second tap. The short button interaction below describes the original 1.8 baseline.
+
+### Original 1.8 behaviour
+
 Hold BOOT to send a voice note. Read the reply on the display. Beeps are normal. Two test notes reached the reply stage, with caption durations of 4.12 and 4.75 seconds. The stock firmware fills its playback buffer with silence to time the text. A serial line reporting seconds of reply audio therefore measures caption timing. See [start_tts in this build](https://github.com/facebookincubator/muse-gadget-sdk/blob/6a1630e38ee1444b648beea70b02a2ef10bc9ac1/esp32/components/muse/muse_chat_session.cpp#L2629-L2659).
 
 Live calls are disabled in the saved baseline. Reading ordinary text replies aloud would require a separate text-to-speech integration.
+
+## Protected USB trial backups
+
+The 1.1.3 trial kept the full pre-install images under `%LOCALAPPDATA%\MuseGadget\Backups` as `s3-18-before-113-*.bin.dpapi` and `s3-175c-before-113-*.bin.dpapi`. They require the original Windows user profile. The browser's ordinary raw backups are different. Never write a DPAPI file directly to flash or upload a backup to an issue.
+
+To verify one in memory, run the following from the repository root in PowerShell. Change the exact filename and the expected size for the device. The 1.8 uses 16 MiB and the 1.75C uses 32 MiB.
+
+```powershell
+$file = Join-Path $env:LOCALAPPDATA 'MuseGadget\Backups\YOUR-FILE.bin.dpapi'
+.\.venv\Scripts\python.exe -B -c "from flasher.signing import protect; import pathlib,sys; data=protect(pathlib.Path(sys.argv[1]).read_bytes(),decrypt=True); assert len(data)==int(sys.argv[2])*1024*1024; print('Backup readable')" $file 16
+```
+
+For recovery, use the decrypted bytes only on the device they came from. Confirm the original board identity and capacity, back up its current state first and verify the complete restored image before restart. A full restore replaces pairing, settings, boot selection and recordings. The trial tested decryption and byte comparison, without overwriting a working gadget to test recovery.
 
 ## Saved baseline
 

@@ -21,6 +21,18 @@ const layout = [[0, 65536], [0x10000, 4096], [0x1d000, 8192], [0x20000, 4194304]
 const checksum = bytes => bytesToHex(md5(bytes))
 const digest = async bytes => bytesToHex(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)))
 
+// A specific unmodified 1.75C demo overlaps both Muse file partitions.
+// Neither its NVS nor a whole-device fingerprint is part of this allowlist.
+const demoStart = 0xa30000
+const demoName = new TextEncoder().encode('esp32-s3-touch-amoled-1-75c-fac' + String.fromCharCode(0))
+async function originalDemo(bytes) {
+  return bytes[0x200000] === 0xe9 &&
+    demoName.every((v, i) => bytes[0x200050 + i] === v) &&
+    blank(bytes.subarray(0x11000, 0x1d000)) &&
+    await digest(bytes.subarray(0x8000, 0x8c00)) === '922bc52f1c5451bb6f8f12fc864696b5308283df69e54d3e82582459de044ade' &&
+    await digest(bytes.subarray(demoStart, upperStart)) === 'cb89757b5bb2498b50de9ea53657af755e91d97fe14f706fb4887e880fb35377'
+}
+
 export class Stop extends Error {}
 export class BackupHeld extends Stop {}
 // esptool-js 0.7.1 releases RTS without asserting it first. On the native
@@ -147,7 +159,7 @@ export function session(loader, build, { reinstallOnly = false, readOnly = false
   const size = build.flash_mb * MiB
   const flashName = build.flash_mb + 'MB'
   const selected = build.board
-  let upperHash
+  let upperHash, factory = false
   let state = 'new'
   let identity, original
   let protectedApp, settingsHash, journalHash
@@ -190,8 +202,15 @@ export function session(loader, build, { reinstallOnly = false, readOnly = false
       settingsHash = await digest(bytes.subarray(settings[0], settings[0] + settings[1]))
       journalHash = await digest(audio)
     }
+    if (selected === 's3-175c' && !matched && !blank(bytes.subarray(demoStart, upperStart))) {
+      factory = await originalDemo(bytes)
+      if (!factory) {
+        state = 'held'
+        throw new BackupHeld('Backup verified. Unrecognized files occupy the avatar or voice note storage. Keep the backup and ask for help before installing. No firmware was written.')
+      }
+    }
     state = 'saved'
-    return { hash, filename, matched, appOnly: !!protectedApp }
+    return { hash, filename, matched, appOnly: !!protectedApp, factory }
   }
   return {
     async inspect() {
@@ -260,7 +279,7 @@ export function session(loader, build, { reinstallOnly = false, readOnly = false
     async install(manifest, fetchPart, confirmed, progress, onVerify = () => {}) {
       requireThat(manifest.board === selected && manifest.flash_mb * MiB === size,
         'Board selection changed. Reconnect and back up again.')
-      requireThat(!readOnly && state === 'saved' && confirmed === (protectedApp ? 'app-only' : true),
+      requireThat(!readOnly && state === 'saved' && confirmed === (factory ? 'factory-175c' : protectedApp ? 'app-only' : true),
         'A verified backup and confirmation are required.')
       state = 'checking'
       const images = await loadImages(manifest, fetchPart)
@@ -272,6 +291,14 @@ export function session(loader, build, { reinstallOnly = false, readOnly = false
       state = 'writing'
       // Write the application before selecting it. The bootloader goes last.
       fileArray.reverse()
+      if (factory) {
+        // Bounded sector-aligned chunks avoid long stub erase timeouts. The
+        // firmware images and bootloader are still written in their usual order.
+        const blankChunk = new Uint8Array(0x10000).fill(255)
+        for (let address = demoStart; address < upperStart; address += blankChunk.length) {
+          fileArray.splice(fileArray.length - 1, 0, { address, data: blankChunk })
+        }
+      }
       const total = fileArray.reduce((sum, f) => sum + f.data.length, 0)
       await loader.writeFlash({
         fileArray, flashMode: 'keep', flashFreq: 'keep', flashSize: 'keep',

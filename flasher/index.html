@@ -34,7 +34,7 @@
         <label><input id="revision" type="checkbox"><span id="marking">My board is the rectangular 1.8″ V2.</span></label>
         <button id="connect" class="primary" disabled>Connect via USB <span>→</span></button>
         <small class="hint">Connecting restarts your gadget. No flash writes yet.</small>
-        <button id="avatars" class="secondary">Already installed? Set up avatars →</button>
+        <button id="avatars" class="secondary">Already installed? Avatar and clock →</button>
       </div>
       <div data-step="1" hidden>
         <h1>Back up your gadget</h1>
@@ -58,6 +58,7 @@
           <details><summary>Verified backup · SHA-256</summary><code id="hash"></code></details>
         </div>
         <p id="scope">This replaces the bootloader, partition table and first application, and resets the active slot. Personal data may become inaccessible.</p>
+        <div id="demoConsent" hidden><label><input type="checkbox" id="clearDemo"><span>Clear the verified factory demo assets from Muse file and voice note storage. I have saved my full 32 MiB backup.</span></label></div>
         <label><input type="checkbox" id="confirm"><span id="consent">I have my backup and want to replace the firmware.</span></label>
         <button id="write" class="primary" disabled>Install on this board <span>→</span></button>
         <button id="exit" class="secondary">Cancel and restart gadget</button>
@@ -73,12 +74,12 @@
         <input id="token" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your token here">
         <button id="send" class="primary">Send to gadget</button>
         <p id="pair">In Muse, allow community devices, add a gadget, then follow the pairing and Wi-Fi prompts.</p>
-        <button id="afterPair" class="secondary">Paired? Set up avatar updates →</button>
+        <button id="afterPair" class="secondary">Paired? Set up avatar and clock →</button>
         </div>
         <button class="secondary" id="done">Finish</button>
       </div>
       <div data-step="4" hidden>
-        <h1>Avatar updates</h1>
+        <h1>Avatar and clock</h1>
         <p>Connect your paired <span id="pairedModel">1.8″ V2</span> by USB. For automatic updates, select <strong>My Muse</strong> on the gadget and wait for your avatar.</p>
         <div class="options" id="modes">
           <label><input type="radio" name="mode" value="local" checked><span>Standard avatar<small>Turn off cloud sync. Keep your saved artwork.</small></span></label>
@@ -100,6 +101,8 @@
         <p class="privacy" id="privacy" hidden>On an outfit change, the gadget sends missing animation clips to this service. Its operator can see your artwork. Your Muse token stays on the gadget.</p>
         <label><input type="checkbox" id="change"><span id="changeText"></span></label>
         <button id="apply" class="primary" disabled>Connect and apply</button>
+        <button id="syncClock" class="secondary">Set clock only via USB</button>
+        <small class="hint">Copy this computer’s local time for quiet hours. Repeat after a power loss or time zone change.</small>
         <div id="avatarResult" class="info" role="status" hidden></div>
         <button id="leave" class="secondary">Back to installer</button>
       </div>

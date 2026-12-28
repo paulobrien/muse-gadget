@@ -11,7 +11,9 @@ Choose the exact model marked on the PCB. Check the vendor photos if in doubt. A
 
 The 16 MiB round 1.75 has different wiring and stays disabled. Changing model reloads the installer and clears confirmation. The 1.75C uses the common partition map in the lower 16 MiB. The installer backs up all 32 MiB, rejects identical halves because they can indicate repeated reads, and checks the upper half again after installation.
 
-The factory demo on one 32 MiB 1.75C used the same flash area as Muse files and voice notes. The browser installer preserves that area. If a first install cannot save an avatar or a voice note, keep the full backup and report the factory version before attempting any cleanup.
+The factory demo on one 32 MiB 1.75C occupied Muse file and voice note storage. The hosted 1.1.2 installer preserves that area. The candidate installer detects that exact factory layout and asset hash. It requires the verified full backup and a second checkbox before clearing the overlapping demo assets between `0xa30000` and `0x1000000` (exclusive). An unknown layout with data there blocks installation. This path passed a simulated install using a real factory backup. It still needs a fresh unit for a physical browser test.
+
+The candidate also offers **Avatar and clock → Set clock only via USB** for paired boards. This copies local time and the current UTC offset without changing the avatar service or redeeming a code. See [quiet hours](../docs/boards.md#everyday-controls-in-the-113-test-build).
 
 The hosted Wi-Fi preview uses a dedicated community release key. After the initial USB installation, see [Wi-Fi updates](../docs/firmware-distribution.md#wi-fi-updates). A fresh install can replace existing data and still needs validation on factory hardware. Keep the backup private. The hosted image is rebuilt separately and cannot replace a different local build in identical-app mode.
 

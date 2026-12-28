@@ -1,12 +1,12 @@
 # ESP32 gadget backlog
 
-The daily target is the Waveshare S3-18 using Wi-Fi. The two round targets are development builds. Keep Bluetooth voice experiments and the [Amazfit project](https://github.com/paulobrien/muse-gadget-amazfit) separate from the daily firmware.
+The two daily Wi-Fi test boards are the Waveshare S3-18 V2 and the round 32 MiB S3-175C. The 16 MiB S3-175 awaits hardware. Keep Bluetooth voice experiments and the [Amazfit project](https://github.com/paulobrien/muse-gadget-amazfit) separate.
 
 ## Shared firmware and hardware
 
 - [x] Share the Wi-Fi conversation, avatar, battery and phone setup features across the [three Waveshare profiles](docs/boards.md). Keep the BSP, physical buttons, motion, power and audio calibration specific to the hardware.
 - [x] Identify the 32 MiB 1.75C and keep a verified private factory backup before the first USB installation.
-- [ ] For a first browser install, detect factory assets overlapping the 1.75C files and voice note partitions. Explain the effect, verify a full backup and require explicit consent before any cleanup. Preserve existing user files and notes.
+- [x] Detect the known 1.75C factory overlap in the candidate installer. Require a verified backup and separate consent. Confirm refusal for other data, and replay the original factory dump in simulation.
 - [ ] Test the 1.75 and 1.75C separately. Check display edges, pairing suffix, touch alignment, physical buttons, speaker, both microphone paths, QR setup, calls, avatar packs, battery reporting, sleep, wake, motion gestures and charging. Record which revisions pass.
 - [ ] Measure free internal RAM and PSRAM during pairing, decoding and long calls on each model. Tune only where measurements show a need. Check the 4 MiB application budget for every build.
 - [ ] Keep a short compatibility table with tested PCB revisions, known issues, recovery instructions and a photo for each board. Add another model only after verifying its hardware.
@@ -18,7 +18,11 @@ The daily target is the Waveshare S3-18 using Wi-Fi. The two round targets are d
 - [ ] Test the existing Wi-Fi voice note queue with Conversation off. A paired device can hold up to four 15-second notes in PSRAM, subject to available memory. Check reconnection, full queue, retries and owner changes.
 - [x] Prototype [Voice Notes](docs/voice-notes.md) on Wi-Fi with 10 kbps local recording, review, delete and confirmed multipart sending to one side chat. Preserve both OTA slots and refuse foreign queue data.
 - [ ] Verify offline capture, power interruption, recovery, deletion and unpairing on hardware. Check actual side-chat acknowledgements, continuity across parts, transcript quality and the final summary. Measure recording quality, codec speed, battery and flash wear on a full-length note.
-- [ ] Consider pause-aware splits, multiple saved notes, stronger key protection and a separate 1.75C partition in the unused upper 16 MiB. Test migration before sharing storage with BLE.
+- [x] Put Voice Notes immediately left of Home on both Wi-Fi boards. Keep Latest Reply one page further left on the 1.75C. Verify the swipe through both boards’ display input handlers.
+- [x] Choose multipart boundaries near quiet pauses and retain them for retries. Verify duration, confirmation expiry and cancellation with synthetic inputs.
+- [x] Add optional quiet hours, USB clock sync and About diagnostics. Test hour boundaries and midnight wrap on the host.
+- [ ] Check quiet hours across sleep, a real clock change and a cold boot. Measure lift wake battery impact with quiet hours enabled.
+- [ ] Design multiple saved notes, stronger key protection and a separate 1.75C partition in the unused upper 16 MiB. Test migration and rollback before changing the shared map or sharing storage with BLE.
 
 ## Next hardware checks
 
@@ -47,6 +51,8 @@ The daily target is the Waveshare S3-18 using Wi-Fi. The two round targets are d
 
 - [x] Establish separate protected release keys and a trusted USB installation on the 1.8 V2. Document [recovery and signing](docs/firmware-distribution.md#signing-and-recovery).
 - [x] Implement a signed per-board preview feed and manual checks in About, with physical confirmation, power and idle checks, progress and inactive-slot installation.
+- [x] Add opt-in daily checks while awake and USB powered. Keep installation manual. Verify the scheduler on the host.
+- [ ] Test a daily notification against a newer signed feed and confirm the offer expires until checked again. Both test units are now on local 1.1.3.
 - [ ] Validate an encrypted backup and recovery of the signing identity on a spare system. Plan a key rollover before any stable release.
 - [ ] Decide when to split preview and stable feeds. Add minimum source versions for migrations, release notes and optional notifications.
 - [x] Verify [a signed Wi-Fi update on the 1.8 V2](docs/firmware-distribution.md#hardware-test) preserves pairing and settings.

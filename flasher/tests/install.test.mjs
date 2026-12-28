@@ -138,6 +138,54 @@ test('real staged images install only after a complete verified backup and conse
   assert.equal(memory[0x420000], 21)
   await assert.rejects(current.install(manifest, file, true, noop))
 })
+if (round) test('unfamiliar factory storage prevents every write, even after a verified backup', async () => {
+  const f = fixture()
+  f.memory.fill(255, 0x10000, 0x1d000)
+  f.memory[0xa30000] = 0x42
+  await f.current.inspect()
+  await assert.rejects(f.backup(), /Unrecognized files/)
+  assert.equal(f.current.state, 'held')
+  assert.equal(f.handle.saved.size, capacity)
+  await assert.rejects(f.current.install(manifest, file, 'factory-175c', noop))
+  assert.equal(f.loader.writes, 0)
+})
+
+// Optional local regression. Never include a private factory dump in the repository.
+if (round && process.env.MUSE_FACTORY_FIXTURE) test('matched factory assets need extra consent and only the approved range is cleared', async () => {
+  const f = fixture()
+  const source = await readFile(process.env.MUSE_FACTORY_FIXTURE)
+  assert.equal(source.length, capacity)
+  f.memory.set(source)
+  await f.current.inspect()
+  const result = await f.backup()
+  assert.equal(result.factory, true)
+  await assert.rejects(f.current.install(manifest, file, true, noop))
+  assert.equal(f.loader.writes, 0)
+  f.loader.writeFlash = ({fileArray, eraseAll}) => {
+    assert.equal(eraseAll, false)
+    assert.equal(fileArray.at(-1).address, 0)
+    for (const { address, data } of fileArray) {
+      if (!manifest.parts.some(p => p.offset === address && p.size === data.length)) {
+        assert.ok(address >= 0xa30000 && address + data.length <= 0x1000000)
+        assert.ok(data.every(b => b === 255))
+      }
+      f.memory.set(data, address)
+    }
+  }
+  await f.current.install(manifest, file, 'factory-175c', noop)
+  assert.equal(f.current.state, 'verified')
+  const expected = new Uint8Array(source)
+  expected.fill(255, 0xa30000, 0x1000000)
+  for (const {address, data} of images) expected.set(data, address)
+  assert.equal(hash(f.memory, 'sha256'), hash(expected, 'sha256'))
+  const other = fixture()
+  other.memory.set(source)
+  other.memory[0xe30001] ^= 1
+  await other.current.inspect()
+  await assert.rejects(other.backup(), /Unrecognized files/)
+  assert.equal(other.loader.writes, 0)
+})
+
 if (round) test('reject mirrored storage, changed upper flash and cross-board writes', async () => {
   const f = fixture()
   await f.current.inspect()

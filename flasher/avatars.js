@@ -53,6 +53,7 @@ export async function configure(port, mode, credentials, report, expectedBoard) 
           for (const line of lines) {
             const start = line.indexOf(tag)
             if (start < 0) continue
+            if (tag === '@clock ') return line.slice(start + tag.length).trim()
             try { return JSON.parse(line.slice(start + tag.length)) } catch {}
           }
         }
@@ -68,6 +69,12 @@ export async function configure(port, mode, credentials, report, expectedBoard) 
     const status = await query('status','@status ')
     if (status.board !== expectedBoard || !status.device?.link?.paired)
       throw new SetupError('Connect a paired gadget matching the selected model and finish Muse setup first.')
+    if (mode === 'clock') {
+      const now = new Date()
+      const reply = await query('clock=' + Math.floor(now.getTime()/1000) + ',' + (-now.getTimezoneOffset()), '@clock ')
+      if (reply !== 'set') throw new SetupError('The gadget did not confirm the time.')
+      return 'Clock set to ' + now.toLocaleTimeString() + '. Avatar settings are unchanged.'
+    }
     const current = await query('avatar.cloud','@avatar_cloud ')
     if (!current?.state || current.state === 'rejected') throw new SetupError('This firmware does not support avatar setup.')
     if (mode === 'local') {
@@ -117,6 +124,7 @@ export function avatarSetup(open, leave, expectedBoard) {
       !!serviceHost($('hostname').value) && /^[a-f0-9]{64}$/.test($('serviceKey').value.trim()))
     $('apply').disabled = busy || !$('change').checked || !valid || !navigator.serial
     for (const el of [...radios,$('change'),$('hostname'),$('serviceKey'),$('invite'),$('leave')]) el.disabled = busy
+    $('syncClock').disabled = busy || !navigator.serial
   }
   function report(text) {
     $('avatarResult').hidden = false
@@ -139,13 +147,14 @@ export function avatarSetup(open, leave, expectedBoard) {
   window.addEventListener('beforeunload', event => {
     if (busy || pending) { event.preventDefault(); event.returnValue = true }
   })
-  $('apply').onclick = async () => {
-    if ($('apply').disabled) return
+  $('apply').onclick = () => apply(mode())
+  $('syncClock').onclick = () => apply('clock')
+  async function apply(m) {
+    if ($(m === 'clock' ? 'syncClock' : 'apply').disabled) return
     busy = true
     update()
     try {
       const port = await navigator.serial.requestPort()
-      const m = mode()
       const result = await configure(port,m,async () => {
         if (m === 'own') return {host:serviceHost($('hostname').value),key:$('serviceKey').value.trim()}
         const code = $('invite').value.trim()
@@ -160,7 +169,7 @@ export function avatarSetup(open, leave, expectedBoard) {
         }
         return {host:invitedHost(code),key:pending.key}
       },report,expectedBoard)
-      reset()
+      if (m !== 'clock') reset()
       report(result)
     } catch (e) {
       report(e instanceof SetupError ? e.message : 'USB setup incomplete. Keep this tab open, connect the gadget and retry.')

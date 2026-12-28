@@ -5,6 +5,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdint.h>
+#include <stddef.h>
 #include <stdbool.h>
 #include <stdatomic.h>
 #include <string.h>
@@ -63,7 +64,8 @@ static int nvs_get_blob(int h, const char *key, void *p, size_t *n)
     bool clip = !strcmp(key,"clip");
     size_t k = clip ? meta_n : chat_n;
     if (!k) return ESP_ERR_NVS_NOT_FOUND;
-    assert(*n == k);
+    assert(*n >= k);
+    *n = k;
     memcpy(p, clip ? meta : chat, k);
     return 0;
 }
@@ -91,6 +93,7 @@ void muse_journal_feed(void) {}
 static int muse_audio_read(int16_t *p, size_t n)
 {
     for (unsigned i=0; i<n; ++i) p[i] = (int16_t)((i%40)*350-7000);
+    if (reads >= 1640 && reads < 1650) memset(p,0,n*sizeof(*p));
     if (++reads == target) muse_journal_leave();
     return ESP_OK;
 }
@@ -143,6 +146,12 @@ int main(void)
     for (unsigned n=1;n<=J_MAX;n++) {
         unsigned k=journal_parts(n);
         assert(journal_boundary(n,k)==n);
+        /* Exercise both extremes of the 40 s ceiling for every length. */
+        static uint8_t quiet[(J_MAX+7)/8];
+        if (n==1) memset(quiet,0xff,sizeof(quiet));
+        journal_store_t sample = { .frames=n };
+        journal_choose_cuts(&sample,quiet);
+        assert(journal_valid_cuts(&sample) && journal_cut(&sample,k)==n);
         assert(journal_boundary(n,k)-journal_boundary(n,k-1)<=J_PART);
     }
     memset(data,255,sizeof(data));
@@ -154,6 +163,11 @@ int main(void)
     target=6501; /* 130.02 s, ending in a partial sector */
     journal_view_t v=action(J_RECORD);
     assert(v.frames==target && v.parts==4 && !posts);
+    assert(meta_n==sizeof(meta_t));
+    meta_t saved;
+    memcpy(&saved,meta,sizeof(saved));
+    assert(saved.cuts[0]==20);
+    assert(!saved.cuts[1] && !saved.cuts[2]);
     assert(action(J_CHECK).frames==target);
     action(J_PLAY);
     assert(plays==target);
