@@ -107,7 +107,11 @@ if (($LiveVoice -or $Experimental) -and (Test-Path "$build/sdkconfig")) {
     }
     $updated = $updated.Replace('# CONFIG_MUSE_ENHANCED_UI is not set', 'CONFIG_MUSE_ENHANCED_UI=y')
     if (!$Hybrid) { $updated = $updated.Replace('# CONFIG_MUSE_TAP_TO_INTERRUPT is not set', 'CONFIG_MUSE_TAP_TO_INTERRUPT=y') }
-    if ($Experimental) { $updated = $updated.Replace('# CONFIG_LV_USE_QRCODE is not set', 'CONFIG_LV_USE_QRCODE=y') }
+    if ($Experimental) {
+        foreach ($key in 'LV_USE_QRCODE','MUSE_UI_THEME','MUSE_OUTFIT_COLORS') {
+            $updated = $updated.Replace("# CONFIG_$key is not set", "CONFIG_$key=y")
+        }
+    }
     if ($updated -ne $cfgText) { [IO.File]::WriteAllText($cfgPath, $updated) }
 }
 Push-Location "$PSScriptRoot\sdk\esp32"

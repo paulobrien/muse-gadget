@@ -30,7 +30,7 @@ The offline packager checks the board IDs in the configuration and application, 
 
 ## What is shared
 
-`CONFIG_MUSE_ENHANCED_UI` is the opt-in switch in the live voice overlay. The SDK keeps the established default on the 1.8. The other SDK board defaults stay unchanged. The experimental overlay adds avatar sync and QR support. The Wi-Fi conversation path enables gesture interruption, follow-ups, local metrics, the breathing fallback and animation cues. The progress ring sits behind cut-out avatars and stays visible over opaque, brightly coloured backgrounds. The controls use the display shape and the board driver supplies the physical button locations. Calibration, echo probing and the separate hybrid BLE experiment remain 1.8-only in the wrapper.
+`CONFIG_MUSE_ENHANCED_UI` is the opt-in switch in the live voice overlay. The SDK keeps the established default on the 1.8. The other SDK board defaults stay unchanged. The experimental overlay adds avatar sync, outfit colours and QR support. The Wi-Fi conversation path enables gesture interruption, follow-ups, local metrics, the breathing fallback and animation cues. The progress ring sits behind cut-out avatars and stays visible over opaque, brightly coloured backgrounds. The controls use the display shape and the board driver supplies the physical button locations. Calibration, echo probing and the separate hybrid BLE experiment remain 1.8-only in the wrapper.
 
 ## Everyday controls in the 1.1.3 test build
 
@@ -47,6 +47,14 @@ Use **Avatar and clock → Set clock only via USB** in the matching local instal
 The red outline indicates an active microphone. The 1.8 draws a 4 px stroke inset 4 px with rounded corners. The 1.75C draws a 5 px stroke inset 3 px. The thinner progress arc inside the outline leaves the indicator visible while the avatar moves.
 
 To check the fit on your own screen, start a local Voice Note, check the outline around all four corners or the full circle, then tap **Stop**. Check that the outline clears. The 1.8 uses an estimated 56 px glass radius. Check the fit in both orientations.
+
+## Outfit colours in 1.1.5
+
+Open **Settings → Appearance** and tap **Theme** to switch between **Outfit** (default) and **Purple**. The choice is saved on the gadget. Use **My Muse** for personal colours. A new synced portrait updates the controls automatically, even with animations turned off. A built-in, missing or entirely neutral portrait uses cool grey-blue accents in Outfit mode.
+
+The gadget samples a 24 × 24 grid from the portrait once per revision. It favours the clothing area and saturated colours, skips transparent and nearly grey pixels and reduces the weight of skin tones. As on the watch, the strongest hue supplies the primary accent and a contrasting hue supplies the secondary accent. The watch may sample a different pose, so the colours can differ slightly. No extra network requests or credentials are needed.
+
+Both modes keep the background black. Recording, warnings and mute retain their status colours. The USB console command `>outfit?` reports the selected mode as `match` and the two sampled RGB colours as integers. Zeroes mean no usable pair. It does not export the picture.
 
 ## Rotation and lift to wake
 
@@ -72,7 +80,7 @@ Run the UI regressions from the repository root on a Linux host with Python, a C
 
 ```sh
 cd tests
-python3 -m unittest test_amoled test_rotation test_journal.Journal.test_swipe_page_controls test_muse_mic_ring
+python3 -m unittest test_outfit test_amoled test_rotation test_journal.Journal.test_swipe_page_controls test_muse_mic_ring
 ```
 
 The 1.8 V2 logged a lift wake after 51 ms and then rotated from 0° to 180° in the physical test. It retained 180° when laid flat and returned to sleep after 60 seconds. The first pickup after the axis correction did not register a lift, so sensitivity still needs testing. See the separate [Voice Notes test record](voice-notes.md#verification) for the later 1.8 build.

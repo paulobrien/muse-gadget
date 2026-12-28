@@ -190,7 +190,7 @@ Live calls are disabled in the saved baseline. Reading ordinary text replies alo
 
 ## Protected USB trial backups
 
-The 1.1.3 and 1.1.4 trials kept the full pre-install images under `%LOCALAPPDATA%\MuseGadget\Backups` with filenames such as `s3-18-before-114-*.bin.dpapi` and `s3-175c-before-114-*.bin.dpapi`. The number after `before` identifies the incoming build. They require the original Windows user profile. The browser's ordinary raw backups are different. Never write a DPAPI file directly to flash or upload a backup to an issue.
+The 1.1.3 through 1.1.5 trials kept the full pre-install images under `%LOCALAPPDATA%\MuseGadget\Backups` with filenames such as `s3-18-before-114-*.bin.dpapi` and `s3-175c-before-114-*.bin.dpapi`. The number after `before` identifies the incoming build. They require the original Windows user profile. The browser's ordinary raw backups are different. Never write a DPAPI file directly to flash or upload a backup to an issue.
 
 To verify one in memory, run the following from the repository root in PowerShell. Change the exact filename and the expected size for the device. The 1.8 uses 16 MiB and the 1.75C uses 32 MiB.
 
