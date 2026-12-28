@@ -1,0 +1,77 @@
+// SPDX-License-Identifier: Apache-2.0
+#include "muse_glass_edge.h"
+#include <assert.h>
+#include <stdio.h>
+#include <string.h>
+static glass_edge_t e;
+static muse_glass_t reference;
+static uint16_t data[466*466], part[466*8];
+static void test(int w,int h,int r) {
+    assert(glass_edge_init(&e,w,h,r));
+    assert(muse_glass_init(&reference,w,h,r));
+    assert(sizeof(e)+sizeof(reference)<264000);
+    printf("%d windows, %d pixels, %zu bytes\n",e.count,e.size,sizeof(e));
+    memset(data,0,sizeof data);
+    for(int i=0;i<e.count;i++) {
+        glass_window_t a=e.win[i];
+        assert(!((a.x|a.y|a.w|a.h)&1));
+        for(int y=a.y;y<a.y+a.h;y++) for(int x=a.x;x<a.x+a.w;x++)
+            assert(!data[y*w+x]++);
+    }
+    for(int j=0;j<h;j++) {
+        glass_row_t row=e.lens.rows[j<h/2?j:h-1-j];
+        for(int x=row.start;x<row.end;x++) assert(data[j*w+x] && data[j*w+w-1-x]);
+    }
+    for(unsigned epoch=1;epoch<=2;epoch++) {
+        for(int y=0;y<h;y+=4) {
+            memset(part,0,sizeof part);
+            for(int i=0;i<w*4;i++) if((i+y*w)%13==0) part[i]=0x1f;
+            glass_edge_capture(&e,epoch,part,0,y,w,h-y<4?h-y:4);
+            if(!y) assert(e.missing>0);
+        }
+        assert(!e.missing);
+        muse_glass_frame(&e.lens,GLASS_HOME,epoch*33,0,0,0,0,0,0);
+        for(int i=0;i<e.count;i++) {
+            glass_window_t a=e.win[i];
+            for(int j=0;j<a.w*a.h;j++) {
+                int p=(a.y+j/a.w)*w+a.x+j%a.w;
+                unsigned at=a.at+j;
+                assert(!!(e.ink[at>>3]&(1u<<(at&7)))==(p%13==0));
+                uint16_t v;
+                glass_edge_fill(&e,&v,at,1);
+                if(p%13==0) assert(v==0x1f);
+                else {
+                    unsigned code=glass_edge_sample(&e.lens,p%w,p/w);
+                    assert(e.pixel[at]==code && v==glass_edge_colour(&e.lens,code));
+                }
+            }
+        }
+        /* Remove all foreground, including high-bit colours. Pixels left by
+         * the previous frame must be restored using this frame's optics.
+         * Check the physical panel's byte order against the LVGL path. */
+        memset(data,0xff,sizeof data);
+        glass_edge_capture(&e,epoch,data,0,0,w,h);
+        memset(data,0,sizeof data);
+        glass_edge_capture(&e,epoch,data,0,0,w,h);
+        muse_glass_frame(&reference,GLASS_HOME,epoch*33,0,0,0,0,0,0);
+        memset(data,0,sizeof data);
+        muse_glass_paint(&reference,data,w*2,0,0,w,h,true);
+        int lit=0;
+        for(int i=0;i<e.count;i++) {
+            glass_window_t a=e.win[i];
+            for(int j=0;j<a.h;j++) {
+                glass_edge_fill(&e,part,a.at+j*a.w,a.w);
+                for(int x=0;x<a.w;x++) {
+                    unsigned pos=(a.y+j)*w+a.x+x;
+                    if(e.pixel[a.at+j*a.w+x]) assert(part[x]==data[pos]);
+                    lit+=part[x]!=0;
+                }
+            }
+        }
+        assert(lit>10000);
+        memset(part,0,sizeof part);
+        glass_edge_capture(&e,epoch,part,10,18,38,4);
+        assert(!e.missing);
+    }
+}
+int main(void) {test(466,466,233);test(368,448,56);return 0;}

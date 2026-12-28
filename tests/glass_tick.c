@@ -18,8 +18,13 @@ static bool s_dark, s_card_shown, s_glass_visible, s_face_active, s_avatar_up, c
 static int s_notes=2, tile, s_tv;
 static journal_view_t view;
 static muse_glass_t glass, *s_glass;
-static atomic_uint s_glass_mode, s_glass_frames;
-static bool dirty[466][466];
+static atomic_uint s_glass_mode, s_glass_frames, s_glass_setup;
+static unsigned s_glass_last;
+typedef int lv_timer_t;
+#define lv_timer_ready(timer) ((void)0)
+static bool dirty[466][466],s_panel_edge,fast;
+#define muse_edge_mode(mode,level,p,q) (fast && ((mode)==GLASS_HOME || (mode)==GLASS_LISTEN))
+#define lv_obj_invalidate(layer) ((void)++areas)
 
 #define LV_MIN(a,b) ((a)<(b)?(a):(b))
 #define LV_MAX(a,b) ((a)>(b)?(a):(b))
@@ -38,7 +43,8 @@ static bool dirty[466][466];
 #define muse_journal_view(v) (*(v)=view)
 #define muse_journal_level() 160
 #define muse_mic_ring_on() capture
-#define muse_motion_xy(x,y) (*(x)=0,*(y)=500)
+static int ax, ay = 500;
+#define muse_motion_xy(x,y) (*(x)=ax,*(y)=ay)
 #define muse_inverse_vector(a,b,t) ((muse_xy_t){a,b})
 static float s_level = .8f;
 static void lv_obj_invalidate_area(int layer, const lv_area_t *a)
@@ -55,7 +61,7 @@ static void tick(unsigned ms, glass_mode_t expected, bool redraw)
     now_ms += ms;
     areas = 0;
     memset(dirty, 0, sizeof dirty);
-    glass_tick();
+    glass_tick(true);
     assert(glass.mode == expected && atomic_load(&s_glass_mode) == (unsigned)expected);
     assert(!!areas == redraw);
     if (!redraw) return;
@@ -75,9 +81,24 @@ int main(int argc, char **argv)
     assert(muse_glass_init(&glass, s_w, s_h, round ? 233 : 56));
     s_face_active = s_avatar_up = s_glass_visible = true;
     tick(10, GLASS_HOME, true);
-    tick(440, GLASS_HOME, false);
+    tick(31, GLASS_HOME, true);
+    tick(1300, GLASS_HOME, true);
+    tick(80, GLASS_HOME, false);
     tick(40, GLASS_HOME, true);
+    ax = 450;
+    tick(31, GLASS_HOME, true);       /* move: leave the low-rate path */
+    tick(31, GLASS_HOME, true);
+    tick(1300, GLASS_HOME, true);
+    tick(31, GLASS_HOME, false);
     powered = true;
+    glass_timer(NULL);
+    tick(31, GLASS_HOME, true);
+    now_ms += 31;
+    areas = 0;
+    glass_tick(false);                /* regular UI timer can't advance the optical clock */
+    assert(!areas);
+    glass_timer(NULL);
+    assert(areas);
     tick(160, GLASS_HOME, true);
     s_last_mode = MUSE_MODE_LISTENING;
     tick(40, GLASS_LISTEN, true);
@@ -108,6 +129,22 @@ int main(int argc, char **argv)
     s_last_mode = 0;
     s_avatar_up = s_face_active = true;
     tick(40, GLASS_HOME, true);
+    fast=true;
+    now_ms += 31;
+    glass_tick(true);
+    assert(s_panel_edge);
+    areas=0;
+    now_ms += 31;
+    glass_tick(true);
+    assert(s_panel_edge && !areas);
+    s_last_mode=MUSE_MODE_LISTENING;
+    now_ms+=40;
+    glass_tick(true);
+    assert(s_panel_edge && s_glass->ribbon_only && areas==1);
+    s_last_mode=0;
+    now_ms+=40;
+    glass_tick(true);
+    assert(s_panel_edge && !s_glass->ribbon_only && areas==2);
     s_dark = true;
     tick(40, GLASS_OFF, false);
     tick(1000, GLASS_OFF, false);

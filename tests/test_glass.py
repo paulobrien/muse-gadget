@@ -17,6 +17,10 @@ class Glass(unittest.TestCase):
                             "-I", str(MUSE), str(MUSE / "muse_glass.c"),
                             str(Path(__file__).with_name("glass.c")), "-lm", "-o", str(exe)], check=True)
             subprocess.run([str(exe)], check=True)
+            subprocess.run(["gcc", "-O2", "-std=c11", "-Wall", "-Wextra", "-Werror",
+                            "-I", str(MUSE), str(MUSE / "muse_glass.c"),
+                            str(Path(__file__).with_name("glass_edge.c")), "-lm", "-o", str(exe)], check=True)
+            subprocess.run([str(exe)], check=True)
 
     @unittest.skipUnless(shutil.which("gcc"), "requires GCC")
     def test_modes_and_invalidation(self):
@@ -30,6 +34,19 @@ class Glass(unittest.TestCase):
                             str(Path(__file__).with_name("glass_tick.c")), "-lm", "-o", str(exe)], check=True)
             for board in ("round", "rectangle"):
                 subprocess.run([str(exe), board], check=True)
+
+    @unittest.skipUnless(shutil.which("gcc"), "requires GCC")
+    def test_panel_worker(self):
+        driver = (MUSE / "boards/muse_lcd_bands.c").read_text(encoding="utf8")
+        start = driver.index("static glass_edge_t *s_edge;")
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / "panel.inc").write_text(driver[start:driver.index("\n#endif", start)])
+            exe = Path(d) / "panel"
+            subprocess.run(["gcc", "-O2", "-std=c11", "-Wall", "-Wextra", "-Werror",
+                            "-I", d, "-I", str(MUSE), str(MUSE / "muse_glass.c"),
+                            str(Path(__file__).with_name("glass_panel.c")), "-lm", "-o", str(exe)], check=True)
+            subprocess.run([str(exe), "round"], check=True)
+            subprocess.run([str(exe)], check=True)
 
     def test_privacy_and_capture(self):
         ui = (MUSE / "muse_ui.c").read_text(encoding="utf8")

@@ -56,6 +56,46 @@ The gadget samples a 24 × 24 grid from the portrait once per revision. It favou
 
 Both modes keep the background black. Recording, warnings and mute retain their status colours. The USB console command `>outfit?` reports the selected mode as `match` and the two sampled RGB colours as integers. Zeroes mean no usable pair. It does not export the picture.
 
+## Glass motion in the local 1.3.0 trial
+
+Tilt either device on Home. A broad crescent rolls along the perimeter. Look for a warm tip, a cool blue trailing edge and a second reflection that opens and closes as the device moves. The colours from the outfit tint the spill. Setting the device down on battery slows the idle animation after 1.25 seconds. Picking it up or connecting USB restores the faster cadence. The effect stops on sleep.
+
+[Aaron Ng’s ESP32 demo](https://x.com/localghost/status/2137408538947580364) is the visual reference. Compare the moving crescent around 6 seconds, the filled audio ribbon around 10 seconds and the crossing reflections around 20 seconds. Muse keeps the avatar, controls, captions and recording indicator visible. The ribbon sits below the avatar and responds to the existing level readings. The demo’s red rejection and central text transitions belong to a different interface.
+
+### Reproduce the comparison
+
+With GCC, Python 3 and FFmpeg installed, run these from the project root. Omit the output option to time the host code without encoding. Choose a new output filename on each run.
+
+```sh
+python3 experiments/glass/preview.py round --output round.mp4
+python3 experiments/glass/preview.py rectangle --output rectangle.mp4
+python3 -B -m unittest discover -s tests -p test_glass.py
+```
+
+The silent preview drives the C renderer at a simulated 30 Hz on a black background with synthetic tilt and voice levels. It cycles through Home, listening, thinking and speaking. It contains no personal artwork or audio. Host timings exclude the actual display, decoding and wireless work.
+
+### Read the device counters
+
+Use the [signed trial build steps](#building-and-checking-the-trial) with version `1.3.0` and the wake-word profile. Leave the gadget on Home for a few seconds so the idle clip is playing. Read `>glass` and `>avatar.motion` twice, at least ten seconds apart, keeping the same power source and screen orientation.
+
+* Divide the increase in `edge` by elapsed seconds to get completed edge transfers per second. The counter advances after the last DMA transfer returns. Divide the increase in `edge_us` by the increase in `edge` to estimate average cost in microseconds. `late` counts long gaps over 50 ms during fast operation. `miss` should reach zero once the clean background is ready and `fault` should stay zero.
+* Measure the avatar with the change in `ui_frames`. The avatar has its own cadence. To check for stalls, repeat while lifting the device, switching pages and returning from sleep.
+* The LCD task keeps only the regions around the edge. On the round board they cover 56,304 pixels in 30 windows. On the rectangle they cover 47,360 pixels in eight. Each session waits for fresh pixels before replaying any window. The driver reuses the existing two DMA buffers. A clean foreground pixel takes priority over the light.
+* The renderer uses 63,136 bytes of PSRAM. The independent panel path uses another 198,952 bytes. If this allocation fails, or during a Voice Note and its save confirmation, LVGL paints the effect during ordinary display updates. While listening on Home, LVGL draws just the level ribbon and the panel worker animates the perimeter. The mic indicator paints last and takes priority. Use `drawn` and `draw_us` for LVGL updates. The last DMA transfer may still be pending at the end of an LVGL refresh. The classic meter remains available if the renderer allocation fails.
+
+The panel cache stores a colour or an optical coordinate per pixel. Separate bitmaps identify foreground and pixels captured since the last page change. The board profiles use 32-row LVGL buffers to leave enough PSRAM for decoding. When memory is tight the decoder validates the full pack, retains the selected clip and revalidates on the next change of pose. It keeps the 512 KiB reserve. During a new outfit download the firmware can temporarily pause decoding at the 768 KiB memory guard. It retains the last frame and checks memory again before installing the pack. An optional pose that cannot fit alongside a cached idle animation leaves idle playing. The device can report `partial` and check for missing poses again after 15 minutes. A manual `>avatar.cloud.sync` overrides that preference and can briefly freeze the avatar. The decoder hold is released on success, timeout or cancellation. To check this on hardware, watch for increasing `ui_frames` through several pose changes, then check that `errors` and `fault` have stayed at zero.
+
+### USB measurements on 1.3.0+gd8061ea1
+
+Both gadgets were online on Home, running on USB with a personal idle animation. Each sample lasted 24.26 seconds. Hey Muse was off on the round board and enabled while awake on the rectangle. The earlier 1.2.0 Home effect refreshed roughly six times a second.
+
+| Display | Completed rim updates | Updates/s | Mean panel time per update | Rim gaps over 50 ms | Avatar UI frames/s |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 1.75C round | 732 | 30.17 | 16.86 ms | 0 | 8.49 |
+| 1.8 rectangular | 785 | 32.36 | 15.99 ms | 0 | 6.06 |
+
+The counters cover completed edge transfers and avatar revisions seen by the UI. They cannot establish how smooth the display looks on camera. In both samples the optional pose check reported partial coverage, the five installed poses remained available and the display and decoder fault counts stayed at zero. Settings and idle Voice Notes had no edge transfers. Returning to Home resumed updates. A forced refresh from Home successfully reinstalled the existing five-pose pack on each board. Both resumed playback and switched between working, making and idle. A manual refresh paused Molly during transfer and the round board recorded a long rim gap outside the measured interval. Live call performance, tearing during movement, visual fit in each orientation and battery use need separate checks.
+
 ## Glass effects in the local 1.2.0 trial
 
 On the 1.8 and 1.75C, tilt the awake gadget on Home and look for highlights moving along the edge of the glass. In **Settings → Appearance → Theme**, choose **Outfit** for colours from the current avatar. The rim uses a blue and warm fallback when outfit matching is off or no colours are available. Tilt uses the motion samples already available to the display. With the sensor inactive the highlights still drift.

@@ -8,7 +8,7 @@ The Waveshare ESP32-S3-Touch-AMOLED-1.8 is the default. The [round 1.75C](docs/b
 
 Wake-word listening is disabled in the public 1.1.7 release. The [local 1.1.8 trial](docs/boards.md#hey-muse-in-the-local-118-trial) adds three Hey Muse settings. The [personal wake phrase experiment](experiments/wake-word/README.md) runs separately in a local browser.
 
-The [local 1.2.0 trial](docs/boards.md#glass-effects-in-the-local-120-trial) keeps Hey Muse and adds a tilt-sensitive rim, voice levels and a saved-note glow on both AMOLED displays.
+The [local 1.3.0 trial](docs/boards.md#glass-motion-in-the-local-130-trial) adds a moving glass reflection on both AMOLED displays. The effect can update independently of the avatar. Run the [simulator](experiments/glass/preview.py) to preview both screen shapes.
 
 The [local 1.2.1 trial](docs/boards.md#wake-to-call-in-the-local-121-trial) adds **Wake to call** under Sound. It defaults off. When enabled, a wake can start streaming your microphone immediately, including on a false detection.
 

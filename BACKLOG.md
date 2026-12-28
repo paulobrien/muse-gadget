@@ -39,7 +39,8 @@ The two daily Wi-Fi test boards are the Waveshare S3-18 V2 and the round 32 MiB 
 - [x] Lower the [round Wi-Fi avatar at idle](docs/boards.md#local-117-trial) by 16 px. Test transitions to captions, calls and replies on the host.
 - [x] Add the [local 1.2.0 glass effects](docs/boards.md#glass-effects-in-the-local-120-trial) to both AMOLED boards, including tilt, voice levels and confirmation of a saved Voice Note.
 - [ ] Check the top badges, page dots, all rotations and the transition to speaking on several outfits on the round screen.
-- [ ] Compare the 1.2.0 rim in daylight and low light. Check audio continuity during calls, the saved-note glow, and battery use with the screen awake against 1.1.8.
+- [x] Add a simulator and independent panel updates for [1.3.0](docs/boards.md#glass-motion-in-the-local-130-trial). Measure completed transfers separately from the avatar.
+- [ ] Compare the 1.3.0 rim in daylight and low light. Check audio continuity during calls, the saved-note glow, and battery use with the screen awake against 1.1.8.
 - [x] Adapt [#933](https://github.com/meta/muse-gadget-sdk/pull/933) for both Wi-Fi profiles with a separate [Wake to call](docs/boards.md#wake-to-call-in-the-local-121-trial) opt-in.
 - [ ] On both boards check the default short message, switch persistence, wake-initiated call and physical hang-up. Confirm no wake on a locked device or during a long note, and no dark-screen listening on battery.
 - [ ] Verify Latest Reply on glass, the New reply button and the four page dots. Confirm the round icon positions against the physical keys through all four turns.
