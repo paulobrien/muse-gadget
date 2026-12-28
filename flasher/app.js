@@ -33,7 +33,7 @@ if (round) {
   $('marking').textContent = 'My board is the round 1.75C with 32 MiB flash.'
   $('pairedModel').textContent = '1.75C'
   for (const label of document.querySelectorAll('.capacity')) label.textContent = '32'
-  $('preview').querySelector('strong').textContent = 'Untested on physical 1.75C hardware'
+  $('preview').querySelector('strong').textContent = '1.75C preview · Hold with both buttons on the right'
 }
 const supported = window.isSecureContext && navigator.serial && window.showDirectoryPicker
 const reinstallOnly = location.hash === '#reinstall'

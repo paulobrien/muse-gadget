@@ -11,7 +11,9 @@ sys.path.insert(0, str(ROOT))
 from package_firmware import payload  # noqa: E402
 
 
-def prepare(public=False):
+def prepare(public=False, board_only=None):
+    if board_only and not public:
+        raise SystemExit("--board is only supported for public releases")
     git = ["git", "-C", str(ROOT / "sdk")]
     rev = subprocess.check_output(git + ["rev-parse", "HEAD"], text=True).strip()
     if subprocess.check_output(git + ["status", "--porcelain"]):
@@ -27,7 +29,22 @@ def prepare(public=False):
         stage = stage / "preview"
     stage.mkdir(parents=True, exist_ok=True)
     profiles = {}
+    if board_only:
+        # Preserve the other board's signed release, including its own SDK pin.
+        # Fail closed if the local baseline is stale or has been modified.
+        from preview import BASE, check, verify
+        previous = json.loads((stage / "profiles.json").read_text(encoding="utf-8"))
+        check(stage / "site", previous)
+        verify(stage / "site", BASE)
     for board, build in builds.items():
+        if board_only and board != board_only:
+            info = previous[board]
+            for name in [f"{board}.ota", *(part["path"] for part in info["parts"])]:
+                if (stage / name).read_bytes() != (stage / "site" / name).read_bytes():
+                    raise SystemExit(f"Staged {board} release differs from the live site")
+            profiles[board] = info
+            print("Preserved", board, info["version"])
+            continue
         signed = (build / "community.bin").read_bytes() if public else None
         files = payload(board, build, rev, signed_app=signed)
         info = json.loads(files["manifest.json"])
@@ -55,4 +72,7 @@ def prepare(public=False):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--public", action="store_true", help="Stage a clean public preview separately from the local installer")
-    prepare(parser.parse_args().public)
+    parser.add_argument("--board", choices=["s3-18", "s3-175c"],
+                        help="Update one public board while retaining the verified live release for the other")
+    args = parser.parse_args()
+    prepare(args.public, args.board)

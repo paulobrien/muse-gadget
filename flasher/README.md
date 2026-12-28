@@ -7,7 +7,7 @@ Choose the exact model marked on the PCB. Check the vendor photos if in doubt. A
 | Installer | Display | Flash | Test status |
 | --- | --- | --- | --- |
 | [Waveshare 1.8 V2](https://muse-gadget-flasher.pages.dev/?board=s3-18) | Rectangular 368 × 448 | 16 MiB | Local backup and identical-app reinstall tested on hardware |
-| [Waveshare 1.75C](https://muse-gadget-flasher.pages.dev/?board=s3-175c) | Round 466 × 466 | 32 MiB | Simulated USB tests only. [Compare board and button layout](https://www.waveshare.com/esp32-s3-touch-amoled-1.75c.htm) |
+| [Waveshare 1.75C](https://muse-gadget-flasher.pages.dev/?board=s3-175c) | Round 466 × 466 | 32 MiB | Firmware tested by direct USB. Browser installation tested in simulation. [Compare board and button layout](https://www.waveshare.com/esp32-s3-touch-amoled-1.75c.htm) |
 
 The 16 MiB round 1.75 has different wiring and stays disabled. Changing model reloads the installer and clears confirmation. The 1.75C uses the common partition map in the lower 16 MiB. The installer backs up all 32 MiB, rejects identical halves because they can indicate repeated reads, and checks the upper half again after installation.
 
@@ -63,6 +63,8 @@ Finish pairing first. Choose **Paired? Set up avatar updates** after installatio
 
 For either automatic option, select **My Muse** on the gadget and wait for your avatar to appear. Confirm the change, click **Connect and apply** and choose the USB port. Keep the gadget awake on Wi-Fi for the first sync. The confirmation means the gadget accepted the settings. To check conversion progress, close the tab and run `.\.venv\Scripts\python.exe animation_sync.py status` from the repo root.
 
+On 1.75C firmware 1.1.2 or later, choose **Settings → Avatar → Source → My Muse**. Tap **Auto updates** to switch automatic animation downloads on or off. **USB setup** means you still need to configure a Worker or invitation in the flasher. Turning updates off keeps the service key and cached animations. Still images can continue to refresh. Choose **Built-in** to stop displaying your personal avatar.
+
 Invitations contain the service subdomain and a random secret. A dedicated browser worker redeems the secret and registers a hash of a new random device key. The browser sends the key to the gadget over USB. If the USB step fails after redemption, keep the tab open and retry on the same gadget with the same code. Closing the tab loses the pending key. In that case ask the host to revoke the old invitation and issue another. Keep full device backups private.
 
 For a read-only diagnostic, open [Check USB](http://127.0.0.1:8765/#verify) in a **new tab**. Confirm the model and connect. This restarts the board and compares two reads of settings, voice storage and the full flash checksum without requesting a write. It does not compare against an earlier backup.
@@ -96,6 +98,8 @@ python flasher/tests/browser.py --preview
 .\.venv\Scripts\python.exe -B flasher/tests/test_preview.py
 .\.venv\Scripts\python.exe -B flasher/preview.py
 ```
+
+For a single-board release, start with a staged preview identical to the live deployment. Build and sign just that board, then run `flasher/prepare.py --public --board s3-175c` with the project Python interpreter. Replace the board argument as needed. This checks the live baseline before preserving the other board's installer parts and OTA feed. Run the same preview tests and publication checks.
 
 Stop if any check fails. Review the notices and use the pinned Wrangler installation from the [animation service](../services/animation-creator/README.md#deployment). Confirm the account and project before publishing. Upload only the checked site directory. The Pages `--force` flag selects Pages in the agent CLI.
 

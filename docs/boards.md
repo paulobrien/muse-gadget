@@ -6,7 +6,7 @@ Use the exact Waveshare part number printed on the board. Compare the PCB and ve
 | --- | --- | --- | --- | --- | --- |
 | `s3-18` | 1.8 | 368 × 448 | 16 MiB | BOOT | Daily hardware, default |
 | `s3-175` | 1.75 | Round 466 × 466 | 16 MiB | Lower BOOT | Awaiting hardware |
-| `s3-175c` | 1.75C | Round 466 × 466 | 32 MiB | Upper PWR | Awaiting hardware |
+| `s3-175c` | 1.75C | Round 466 × 466 | 32 MiB | Upper PWR | Pairing, Wi-Fi, upright touch and animation playback verified |
 
 Both round profiles use the [round driver](../sdk/esp32/components/muse/boards/board_waveshare_s3_175c.c). Their board support packages select different pins. They also have different button wiring. Both enable motion gestures in the Wi-Fi conversation build. The 32 MiB variant deliberately keeps the common [16 MiB partition map](../sdk/esp32/partitions_muse.csv), with two 4 MiB application slots. Leave the upper half alone.
 
@@ -34,6 +34,10 @@ The offline packager checks the board IDs in the configuration and application, 
 
 ## Rotation and lift to wake
 
+On the 32 MiB 1.75C, hold the display facing you with both buttons on the right. From 1.1.2, this is the default upright position, including when the board boots flat. If you previously saved a different calibration, hold it this way, choose **Auto** and tap **Set upright** once. Existing saved calibration takes precedence.
+
+The test board reported edge 2 in this position and needed a 90° panel turn. Auto uses the stored reference of 1. Fixed orientation and the button icons use the enclosure as their reference. The USB console reports the absolute panel turn, so an upright 1.75C reads 90°. The 16 MiB round board retains its original defaults.
+
 Open **Settings → Display**. On the Wi-Fi conversation build, **Orientation** starts at **Auto** and **Lift to wake** starts on. Tap the orientation row to cycle through the fixed choices and back to Auto. Upright and 180° work on the 1.8. The round profiles also offer 90° and 270°. The physical talk and power keys keep their functions. Their icons follow the keys while taps and swipes follow the picture.
 
 Auto waits for half a second of steady tilt. Laying the gadget flat or holding it diagonally keeps the previous angle. The screen holds its angle during calls, replies, touches, confirmation cards, passcode entry and phone Wi-Fi setup. Once the screen is free, the current tilt or fixed setting applies. The speaker and battery stay opposite each other and clear of the button hints. Captions and reply pages adjust to the remaining space.
@@ -42,7 +46,7 @@ If the axes differ on a particular PCB, choose Auto, hold the gadget vertically 
 
 To check lift, let the screen sleep face up, then pick the gadget up and tilt it towards you. It cannot wake after power-off. Lift uses the low-power accelerometer with the gyroscope off. It polls during sleep, so compare overnight battery use with lift on and off. With lift and face-down quiet disabled, Auto uses the accelerometer only while awake.
 
-Over USB, the existing `>motion` command reports acceleration in milli-g, the stable upper edge, current angle, wake count, sleep status and preferences. Edge -1 means the direction is unsettled or too flat. `>motion.upright` stores the current stable edge as upright. The display uses the existing DMA buffers for rotation and retains the direct copy path when upright.
+Over USB, the existing `>motion` command reports acceleration in milli-g, the stable upper edge, current angle, wake count, sleep status and preferences. Edge -1 means the direction is unsettled or too flat. `>motion.upright` calibrates the current stable edge against the panel mounting angle. The display uses the existing DMA buffers for rotation and retains the direct copy path at panel turn zero.
 
 ## Regression record
 
@@ -50,9 +54,9 @@ The [rotation backport](https://github.com/meta/muse-gadget-sdk/pull/910) at `a2
 
 The 1.8 V2 logged a lift wake after 51 ms and then rotated from 0° to 180° in the physical test. It retained 180° when laid flat and returned to sleep after 60 seconds. The first pickup after the axis correction did not register a lift, so sensitivity still needs testing. See the separate [Voice Notes test record](voice-notes.md#verification) for the later 1.8 build.
 
-The rotation builds passed the package, board and partition checks on 19 December 2026. Both round builds use `f560d4b0` and remain untested on hardware. The 1.8 uses `bf7b84b4`, which adds only the 1.8 sensor correction to that revision. Both USB installs on the 1.8 had a matching full encrypted backup and all four flash regions verified. The final build retained pairing, reached Muse Online, reported 16,139 Hz capture and 16,159 Hz playback, and identified face-up while awake and asleep.
+The rotation builds passed the package, board and partition checks on 19 December 2026. Both round builds used `f560d4b0` and were untested on hardware at that point. The 1.8 uses `bf7b84b4`, which adds only the 1.8 sensor correction to that revision. Both USB installs on the 1.8 had a matching full encrypted backup and all four flash regions verified. The final build retained pairing, reached Muse Online, reported 16,139 Hz capture and 16,159 Hz playback, and identified face-up while awake and asleep.
 
-The 1.8 V2 reported about −1,060 mg on sensor Z when lying screen-up and +980 mg on X when held with the buttons on the right. The [1.8 axis mapping](../sdk/esp32/components/muse/boards/s3_18_motion.h) converts these to positive display Z and Y respectively. The [host test](../tests/rotation.c) repeats the two measured poses and simulates an inverted pose. For each new PCB, check that screen-up gives positive Z, the normal viewing position gives edge 0 and inversion gives edge 2. A different Z sign needs a driver change. Set upright only corrects rotation in the plane of the display.
+The 1.8 V2 reported about −1,060 mg on sensor Z when lying screen-up and +980 mg on X when held with the buttons on the right. The [1.8 axis mapping](../sdk/esp32/components/muse/boards/s3_18_motion.h) converts these to positive display Z and Y respectively. The [host test](../tests/rotation.c) repeats the two measured poses and simulates an inverted pose. For each new PCB, check that screen-up gives positive Z and that inversion moves the stable edge by two quarter turns. A different Z sign needs a driver change. Set upright only corrects rotation in the plane of the display.
 
 On 19 December 2026 the 1.8 V2 reported firmware `1.0.0+g5a085e0d` after a verified four-region USB install. A full, protected pre-install backup matched the device and the prior working app. The device detected the 368 × 448 panel and V2 touch controller, retained pairing, connected to Wi-Fi and reached Muse Online. The codec self-test reported 16,139 Hz capture and 16,164 Hz playback against the nominal 16 kHz rate. The local voice metrics command responded.
 

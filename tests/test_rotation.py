@@ -30,6 +30,11 @@ class Rotation(unittest.TestCase):
                             "-I", path, "-I", ESP / "components/muse",
                             ROOT / "tests/turned_face.c", "-lm", "-o", exe], check=True)
             subprocess.run([exe], check=True, timeout=20)
+            subprocess.run(["cc", "-std=c11", "-Wall", "-Wextra", "-Werror", "-O2",
+                            "-DCONFIG_MUSE_BOARD_WAVESHARE_S3_175C=1",
+                            "-I", path, "-I", ESP / "components/muse",
+                            ROOT / "tests/turned_face.c", "-lm", "-o", exe], check=True)
+            subprocess.run([exe], check=True, timeout=20)
 
     def test_rotation(self):
         with tempfile.TemporaryDirectory() as temp:

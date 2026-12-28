@@ -41,7 +41,7 @@ static bool asleep, voice, busy, confirm, keypad, update, live, portal, hidden =
 #define muse_call_active() live
 #define muse_portal_active() portal
 #define muse_motion_edge() edge
-#define muse_settings_upright() 0
+#define muse_settings_upright() MUSE_DEFAULT_UPRIGHT
 #define muse_settings_rotation() MUSE_ROTATE_AUTO
 #define muse_display_turn() turn
 #define muse_display_set_turn(q) (turn = (q))
@@ -85,14 +85,15 @@ static void check_face(bool round, bool swapped)
     s_ring_in = s_w/2-10;
     muse_control_pos_t pos = muse_speaker_position(s_w,s_h,round,s_ring_in,36,true);
     s_spk_x = pos.x; s_spk_y = pos.y;
-    turn = 0;
+    turn = MUSE_PANEL_UPRIGHT;
     const int step = round ? 1 : 2;
     for (int i = step; i <= 4; i += step) {
-        edge = i % 4;
+        edge = (i + MUSE_DEFAULT_UPRIGHT + MUSE_PANEL_UPRIGHT) % 4;
         s_page_for = ANSWER_READ;
         int before = s_read_top;
         orient_screen();
-        assert(turn == (unsigned)edge);
+        assert(muse_case_turn(turn) == (unsigned)i % 4);
+        assert(muse_target_turn(-1,MUSE_DEFAULT_UPRIGHT,i%4,round) == (int)turn);
         assert(badge.x == -speaker.x && badge.y == speaker.y && speaker.x < -48);
         if (round) assert(hypot(speaker.x,speaker.y) + 36 <= s_ring_in);
         assert(s_read_top >= speaker.y + 44 && s_read_top >= s_read_art + 8);
@@ -100,7 +101,7 @@ static void check_face(bool round, bool swapped)
         lv_obj_t *hints[] = { &mic, &aux };
         for (int j = 0; j < 2; j++) {
             lv_obj_t *hint = hints[j];
-            muse_xy_t native = muse_inverse_vector(hint->x, hint->y, (4-turn)%4);
+            muse_xy_t native = muse_inverse_vector(hint->x, hint->y, (4-muse_case_turn(turn))%4);
             assert(native.x == (round ? 153 : s_w/2-10-hint->w/2));
             assert(native.y == (j ? board.aux_hint.y : board.talk_hint.y));
             int dx = abs(hint->x) - abs(speaker.x), dy = hint->y - speaker.y;
@@ -109,16 +110,25 @@ static void check_face(bool round, bool swapped)
             bool overlap = hint->y > 0 && abs(hint->x)-hint->w/2 < 154;
             assert((hides[0] == hint || hides[1] == hint) == overlap);
         }
-        if (round && edge == 3) assert(caption.w <= 224 && caption.w > 0);
+        if (round && muse_case_turn(turn) == 3) assert(caption.w <= 224 && caption.w > 0);
         else assert(caption.w == CAPTION_W);
     }
 }
 
 int main(void)
 {
-    check_face(false,false);
+    if (!MUSE_PANEL_UPRIGHT) check_face(false,false);
+    else {
+        assert(MUSE_PANEL_UPRIGHT == 1 && MUSE_DEFAULT_UPRIGHT == 1);
+        assert(muse_case_turn(2) == 1); /* Set upright with buttons right */
+        assert(muse_target_turn(2,1,4,true) == 1);
+        assert(muse_target_turn(1,1,4,true) == 0);
+        assert(muse_target_turn(0,1,4,true) == 3);
+        assert(muse_target_turn(3,1,4,true) == 2);
+    }
     check_face(true,false);
     check_face(true,true);
+    if (MUSE_PANEL_UPRIGHT) return 0;
     bool *holds[] = { &s_dark,&asleep,&voice,&busy,&s_indev,&s_volume_swiping,&s_touch_talk_down,
                       &confirm,&keypad,&update,&live,&portal };
     edge = 2;
