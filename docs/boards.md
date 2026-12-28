@@ -56,6 +56,23 @@ The gadget samples a 24 × 24 grid from the portrait once per revision. It favou
 
 Both modes keep the background black. Recording, warnings and mute retain their status colours. The USB console command `>outfit?` reports the selected mode as `match` and the two sampled RGB colours as integers. Zeroes mean no usable pair. It does not export the picture.
 
+## Glass effects in the local 1.2.0 trial
+
+On the 1.8 and 1.75C, tilt the awake gadget on Home and look for highlights moving along the edge of the glass. In **Settings → Appearance → Theme**, choose **Outfit** for colours from the current avatar. The rim uses a blue and warm fallback when outfit matching is off or no colours are available. Tilt uses the motion samples already available to the display. With the sensor inactive the highlights still drift.
+
+| What you do | What to look for |
+| --- | --- |
+| Speak during a turn | A ribbon below the avatar responds to mic level. The separate red recording indicator remains visible. |
+| Wait for a reply | A highlight moves around the perimeter while Muse thinks. |
+| Listen to Muse | The light responds to speech level. |
+| Record a Voice Note | A ribbon sits under the progress bar. A short green glow confirms the recording was saved locally. Sending still requires confirmation. |
+
+The ribbon displays a level, not a waveform of the recorded samples. The effect reads the existing level measurements and stores no audio. With a 40 ms UI tick, idle reflections update at most once every 160 ms on USB and 480 ms on battery. They stop when the screen sleeps. If the 27,328-byte external RAM allocation fails, the original ring and meter remain available.
+
+Build and sign using the [wake-word profile](#building-and-checking-the-trial) with version `1.2.0`. The USB command `>glass` reports the current mode (0 off, 1 Home, 2 listening, 3 thinking, 4 speaking, 5 recording a note, 6 saved), cumulative effect updates and cumulative microseconds spent painting during display flushes. Divide the change in `paint_us` by the change in `frames` over an interval for average painting cost per effect update. This excludes LVGL layout, rendering of other widgets and panel transfers.
+
+Run `python3 -m unittest discover -s tests -p test_glass.py` with GCC available. The tests exercise the firmware renderer with both panel geometries, clipped rectangles and reversed pixel byte order. They also check the UI timing, capture indicator order and redraw coverage with simulated inputs.
+
 ## Hey Muse in the local 1.1.8 trial
 
 On either Wi-Fi board, open **Settings → Sound**, scroll down and tap **Hey Muse** to cycle through three saved choices. Return to **Home** to use it. Try one gadget at a time so both do not send the same question.
@@ -105,6 +122,8 @@ To check lift, let the screen sleep face up, then pick the gadget up and tilt it
 Over USB, the existing `>motion` command reports acceleration in milli-g, the stable upper edge, current angle, wake count, sleep status and preferences. Edge -1 means the direction is unsettled or too flat. `>motion.upright` calibrates the current stable edge against the panel mounting angle. The display uses the existing DMA buffers for rotation and retains the direct copy path at panel turn zero.
 
 ## Regression record
+
+For the signed local `1.2.0+gb20d92a6` build, both gadgets booted from the first application slot with 1.1.8 preserved in the other. Both returned online with motion active, their avatar animations running and Hey Muse still off. Over six seconds on USB at Home, the 1.8 logged 36 overlay updates and 62 avatar frames. The 1.75C logged 37 and 60 respectively. Average overlay painting time per update was 6.47 ms on the 1.8 and 6.65 ms on the round panel. Both stopped overlay painting in Settings, on the idle Voice Notes page and after the screen timeout. The rim resumed on Home after waking. These are idle measurements. Calls, recording and visual inspection still need a hands-on check.
 
 The [rotation backport](https://github.com/meta/muse-gadget-sdk/pull/910) at `a2bd63f9` adapts the upstream layout to the mirrored battery badge. The [host layout test](../tests/turned_face.c) exercises the firmware with simulated LVGL objects, including a face scrolled off screen in Settings, both round button arrangements and the rectangular display. It checks control clearance, caption width, reply visibility and rotation holds. The [AMOLED outline test](../tests/test_amoled.py) checks each pixel of the red band against the intended inset and curvature, then checks that partial redraws match a full frame. The SDK motion tests exercise recovery after a sensor fault. The 1.1.4 USB tests exercised both devices through simulated swipes, including re-entry from Latest Reply on the 1.75C. Both redrew Home, Settings, Display and About. These checks leave the fit against the actual glass and finger placement for visual and hands-on testing.
 

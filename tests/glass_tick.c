@@ -1,0 +1,115 @@
+// SPDX-License-Identifier: Apache-2.0
+/* Compile the firmware's real tick against a minimal, deterministic UI. */
+#include "muse_glass.h"
+#include "muse_journal.h"
+#include <assert.h>
+#include <stdatomic.h>
+#include <math.h>
+#include <string.h>
+
+enum { MUSE_MODE_LISTENING=1, MUSE_MODE_THINKING, MUSE_MODE_SPEAKING, MUSE_THEME_AUTO };
+typedef struct { int x1, y1, x2, y2; } lv_area_t;
+typedef struct { int x,y; } muse_xy_t;
+typedef struct { int main,second; } muse_outfit_t;
+typedef struct { bool usb; } power_t;
+static int s_w, s_h, s_glass_meter_y, s_last_mode;
+static unsigned saves_now, now_ms, areas;
+static bool s_dark, s_card_shown, s_glass_visible, s_face_active, s_avatar_up, capture, powered;
+static int s_notes=2, tile, s_tv;
+static journal_view_t view;
+static muse_glass_t glass, *s_glass;
+static atomic_uint s_glass_mode, s_glass_frames;
+static bool dirty[466][466];
+
+#define LV_MIN(a,b) ((a)<(b)?(a):(b))
+#define LV_MAX(a,b) ((a)>(b)?(a):(b))
+#define lv_layer_sys() 0
+#define muse_state_asleep() false
+#define muse_passcode_ui_covering() false
+#define muse_voice_reply_waiting() false
+#define muse_theme_mode() MUSE_THEME_AUTO
+#define muse_theme_outfit() ((muse_outfit_t){0x112233,0x334455})
+#define muse_state_power() ((power_t){powered})
+#define lv_tileview_get_tile_active(tv) (tile+(tv))
+#define lv_obj_get_scroll_x(tv) (tile+(tv))
+#define lv_obj_get_x(obj) (obj)
+#define esp_timer_get_time() (now_ms*1000ULL)
+#define muse_journal_saves() saves_now
+#define muse_journal_view(v) (*(v)=view)
+#define muse_journal_level() 160
+#define muse_mic_ring_on() capture
+#define muse_motion_xy(x,y) (*(x)=0,*(y)=500)
+#define muse_inverse_vector(a,b,t) ((muse_xy_t){a,b})
+static float s_level = .8f;
+static void lv_obj_invalidate_area(int layer, const lv_area_t *a)
+{
+    assert(layer == 0 && ++areas <= 20);
+    assert(a->x1 >= 0 && a->x2 < s_w && a->x1 <= a->x2);
+    assert(a->y1 >= 0 && a->y2 < s_h && a->y1 <= a->y2);
+    for (int y = a->y1; y <= a->y2; y++) memset(&dirty[y][a->x1], 1, a->x2-a->x1+1);
+}
+#include "tick.inc"
+
+static void tick(unsigned ms, glass_mode_t expected, bool redraw)
+{
+    now_ms += ms;
+    areas = 0;
+    memset(dirty, 0, sizeof dirty);
+    glass_tick();
+    assert(glass.mode == expected && atomic_load(&s_glass_mode) == (unsigned)expected);
+    assert(!!areas == redraw);
+    if (!redraw) return;
+    for (int y = 0; y < s_h; y++) {
+        const glass_row_t *r = &glass.rows[LV_MIN(y, s_h-y-1)];
+        for (int x = r->start; x < r->end; x++) assert(dirty[y][x] && dirty[y][s_w-x-1]);
+    }
+    assert(!dirty[s_h/2][s_w/2]);
+}
+int main(int argc, char **argv)
+{
+    bool round = argc == 2 && argv[1][0] == 'r';
+    s_w = round ? 466 : 368;
+    s_h = round ? 466 : 448;
+    s_glass_meter_y = s_h/2+110;
+    s_glass = &glass;
+    assert(muse_glass_init(&glass, s_w, s_h, round ? 233 : 56));
+    s_face_active = s_avatar_up = s_glass_visible = true;
+    tick(10, GLASS_HOME, true);
+    tick(440, GLASS_HOME, false);
+    tick(40, GLASS_HOME, true);
+    powered = true;
+    tick(160, GLASS_HOME, true);
+    s_last_mode = MUSE_MODE_LISTENING;
+    tick(40, GLASS_LISTEN, true);
+    assert(dirty[s_glass_meter_y][s_w/2]);
+    s_last_mode = MUSE_MODE_THINKING;
+    tick(40, GLASS_BUSY, true);
+    assert(dirty[s_glass_meter_y][s_w/2]);
+    s_last_mode = MUSE_MODE_SPEAKING;
+    tick(40, GLASS_REPLY, true);
+    s_card_shown = true;
+    tick(40, GLASS_OFF, true);
+    tick(1000, GLASS_OFF, false);
+    s_card_shown = s_avatar_up = s_face_active = false;
+    tile = s_notes;
+    view.action = J_RECORD;
+    tick(40, GLASS_OFF, false);
+    capture = true;
+    tick(40, GLASS_NOTE, true);
+    assert(dirty[s_h/2-67][s_w/2]);
+    capture = false;
+    view.action = 0;
+    tick(40, GLASS_OFF, true);
+    view.frames = 50;
+    saves_now++;
+    tick(40, GLASS_SAVED, true);
+    tick(1400, GLASS_OFF, true);
+    tile = 0;
+    s_last_mode = 0;
+    s_avatar_up = s_face_active = true;
+    tick(40, GLASS_HOME, true);
+    s_dark = true;
+    tick(40, GLASS_OFF, false);
+    tick(1000, GLASS_OFF, false);
+    return 0;
+}

@@ -1,0 +1,39 @@
+"""Host regression checks for both AMOLED glass overlays."""
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+import unittest
+
+MUSE = Path(__file__).resolve().parents[1] / "sdk/esp32/components/muse"
+
+
+class Glass(unittest.TestCase):
+    @unittest.skipUnless(shutil.which("gcc"), "requires GCC")
+    def test_renderer(self):
+        with tempfile.TemporaryDirectory() as d:
+            exe = Path(d) / "glass"
+            subprocess.run(["gcc", "-O2", "-std=c11", "-Wall", "-Wextra", "-Werror",
+                            "-I", str(MUSE), str(MUSE / "muse_glass.c"),
+                            str(Path(__file__).with_name("glass.c")), "-lm", "-o", str(exe)], check=True)
+            subprocess.run([str(exe)], check=True)
+
+    @unittest.skipUnless(shutil.which("gcc"), "requires GCC")
+    def test_modes_and_invalidation(self):
+        ui = (MUSE / "muse_ui.c").read_text(encoding="utf8")
+        start = ui.index("static void glass_wave_dirty")
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / "tick.inc").write_text(ui[start:ui.index("\n#endif", start)])
+            exe = Path(d) / "tick"
+            subprocess.run(["gcc", "-O2", "-std=c11", "-Wall", "-Wextra", "-Werror",
+                            "-I", d, "-I", str(MUSE), str(MUSE / "muse_glass.c"),
+                            str(Path(__file__).with_name("glass_tick.c")), "-lm", "-o", str(exe)], check=True)
+            for board in ("round", "rectangle"):
+                subprocess.run([str(exe), board], check=True)
+
+    def test_privacy_and_capture(self):
+        ui = (MUSE / "muse_ui.c").read_text(encoding="utf8")
+        hook = ui[ui.index("static void on_flush_start"):]
+        self.assertLess(hook.index("muse_glass_paint("), hook.index("muse_mic_ring_row("))
+        journal = (MUSE / "muse_journal.c").read_text(encoding="utf8")
+        self.assertLess(journal.index("journal_store(j, STORE_SEAL"), journal.index("atomic_fetch_add(&saves"))

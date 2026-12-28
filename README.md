@@ -8,6 +8,8 @@ The Waveshare ESP32-S3-Touch-AMOLED-1.8 is the default. The [round 1.75C](docs/b
 
 Wake-word listening is disabled in the public 1.1.7 release. The [local 1.1.8 trial](docs/boards.md#hey-muse-in-the-local-118-trial) adds three Hey Muse settings. The [personal wake phrase experiment](experiments/wake-word/README.md) runs separately in a local browser.
 
+The [local 1.2.0 trial](docs/boards.md#glass-effects-in-the-local-120-trial) keeps Hey Muse and adds a tilt-sensitive rim, voice levels and a saved-note glow on both AMOLED displays.
+
 ## Project layout
 
 | Path | Purpose |

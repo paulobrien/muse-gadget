@@ -37,7 +37,9 @@ The two daily Wi-Fi test boards are the Waveshare S3-18 V2 and the round 32 MiB 
 - [ ] Reproduce the 1.75C accelerometer failing to start on the first boot after USB installation. Check reset timing and I2C errors, then test a bounded automatic retry. A normal restart recovered readings in the 1.1.6 trial.
 - [x] Back up and install the signed 1.1.6 trial on the 1.8. Verify both left pages by USB swipe and confirm motion and pairing.
 - [x] Lower the [round Wi-Fi avatar at idle](docs/boards.md#local-117-trial) by 16 px. Test transitions to captions, calls and replies on the host.
+- [x] Add the [local 1.2.0 glass effects](docs/boards.md#glass-effects-in-the-local-120-trial) to both AMOLED boards, including tilt, voice levels and confirmation of a saved Voice Note.
 - [ ] Check the top badges, page dots, all rotations and the transition to speaking on several outfits on the round screen.
+- [ ] Compare the 1.2.0 rim in daylight and low light. Check audio continuity during calls, the saved-note glow, and battery use with the screen awake against 1.1.8.
 - [ ] Verify Latest Reply on glass, the New reply button and the four page dots. Confirm the round icon positions against the physical keys through all four turns.
 
 - [ ] Verify the [Wi-Fi conversation build](docs/wifi-conversation.md) on the board. Check greeting on and off, tap to interrupt, hold to speak, follow-ups and the return to voice notes. Restart and confirm both settings persist.
