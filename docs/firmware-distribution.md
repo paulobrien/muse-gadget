@@ -49,6 +49,8 @@ On 28 December 2026 a 32 MiB Waveshare S3-175C upgraded over Wi-Fi from `1.1.1+g
 
 Pairing, speaker state, volume, microphone gain, brightness and sleep timeout matched. Auto rotation retained the saved upright reference of 1 and reported the same 90° panel turn. The animation service reported **current**. All six clips were available with the same pack size. Over four seconds the decoder processed 66 frames, the UI displayed 54 and the error count stayed at zero.
 
+After the restart, a second check in **Settings → About** reported **Up to date**. The owner confirmed that the display was upright with both buttons on the right.
+
 Neither test exercised rollback or verified an upgrade with a saved voice recording. The 1.75C already had a saved calibration, so a fresh install still needs a separate check of its default orientation.
 
 ### Signing and recovery
