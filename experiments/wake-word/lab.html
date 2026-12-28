@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Muse · Wake word lab</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f3f4f9;color:#202139;font:16px/1.45 system-ui,sans-serif}
+main{width:min(610px,93vw);margin:auto;padding:clamp(18px,5vh,60px) 0}
+header,.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header{margin-bottom:26px;font-weight:650}
+small{font-size:13px;color:#586078}
+header small{color:#15624c;background:#ddf4eb;border-radius:24px;padding:6px 13px}
+.brand{display:flex;align-items:center;gap:10px}
+svg{width:34px;height:34px;background:#422ea3;border-radius:10px}
+h1{font-size:clamp(32px,6vw,43px);letter-spacing:-.045em;margin:0;line-height:1.2}
+p{color:#555c74;margin:10px 0 22px}
+section{border-radius:22px;background:white;padding:clamp(18px,5vw,32px);box-shadow:0 4px 20px #2021390a;border:1px solid #e1e3ee}
+#stage{font-weight:650;color:#5945bd}
+#steps{display:grid;grid-template-columns:repeat(9,1fr);gap:5px;margin:14px 0 24px}
+#steps i{height:5px;border-radius:8px;background:#e8e8f2}
+#steps i.done{background:#6148db}
+h2{font-size:clamp(26px,6vw,35px);letter-spacing:-.03em;margin:12px 0 0}
+#hint{min-height:3em;margin-bottom:12px}
+button{font:inherit;font-weight:600;border:0;cursor:pointer;background:#eeeefa;color:#42339e;border-radius:14px;padding:14px 20px}
+button:focus-visible{outline:3px solid #119377;outline-offset:3px}
+button:disabled{opacity:.52;cursor:default}
+#record{flex:1;background:#5039c5;color:white}
+#record.live{background:#a52d51}
+#status{font-weight:550;font-size:15px;margin:18px 0 0;min-height:1.6em}
+#status.bad{color:#a52d51}
+#status.good{color:#006950}
+#clock{height:5px;background:#eeeefa;border-radius:6px;overflow:hidden;margin:0 0 16px}
+#time{width:0;height:100%;background:#ce4270}
+footer{margin:20px 4px;color:#565e77;font-size:14px}
+#count{font-variant-numeric:tabular-nums}
+@media(max-width:400px){button{padding:13px 12px}header{font-size:14px}}
+</style>
+<main>
+<header><span class="brand"><svg viewBox="0 0 36 36" aria-hidden="true"><path d="M8 16v4m5-9v14m5-19v24m5-18v12m5-8v4" stroke="white" stroke-width="2.6" stroke-linecap="round"/></svg>Muse / Audio lab</span><small>Local only</small></header>
+<h1>Teach it “Hey Molly”</h1>
+<p>Make three recordings of your wake phrase, then six similar phrases to help the detector tell them apart. Use the same microphone throughout.</p>
+<section>
+<div class="row"><span id="stage"></span><small id="count"></small></div>
+<div id="steps" aria-hidden="true"></div>
+<h2 id="phrase"></h2>
+<p id="hint"></p>
+<div id="clock"><div id="time"></div></div>
+<div class="row"><button id="record">Record example</button><button id="back">Undo</button><button id="reset">Reset</button></div>
+<div id="status" role="status">Wait for “Speak now” before you start.</div>
+</section>
+<footer>Browser experiment only. The microphone runs for up to three seconds per take. Recordings stay in memory on this computer. Reset or close the tab to discard the session. Nothing is sent to Muse or installed on your gadget.</footer>
+</main>
+<script>/*LAB*/</script>
+</html>
