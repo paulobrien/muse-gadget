@@ -17,10 +17,12 @@ class Glass(unittest.TestCase):
                             "-I", str(MUSE), str(MUSE / "muse_glass.c"),
                             str(Path(__file__).with_name("glass.c")), "-lm", "-o", str(exe)], check=True)
             subprocess.run([str(exe)], check=True)
-            subprocess.run(["gcc", "-O2", "-std=c11", "-Wall", "-Wextra", "-Werror",
-                            "-I", str(MUSE), str(MUSE / "muse_glass.c"),
-                            str(Path(__file__).with_name("glass_edge.c")), "-lm", "-o", str(exe)], check=True)
-            subprocess.run([str(exe)], check=True)
+            for board in ("S3_18", "S3_175C"):
+                subprocess.run(["gcc", "-O2", "-std=c11", "-Wall", "-Wextra", "-Werror",
+                                f"-DCONFIG_MUSE_BOARD_WAVESHARE_{board}=1",
+                                "-I", str(MUSE), str(MUSE / "muse_glass.c"),
+                                str(Path(__file__).with_name("glass_edge.c")), "-lm", "-o", str(exe)], check=True)
+                subprocess.run([str(exe)], check=True)
 
     @unittest.skipUnless(shutil.which("gcc"), "requires GCC")
     def test_modes_and_invalidation(self):

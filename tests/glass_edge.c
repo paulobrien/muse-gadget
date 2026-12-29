@@ -15,6 +15,10 @@ static void test(int w,int h,int r) {
     for(int i=0;i<e.count;i++) {
         glass_window_t a=e.win[i];
         assert(!((a.x|a.y|a.w|a.h)&1));
+        if(w==466) {
+            assert(e.size<=42000 && a.w*a.h<=4*w);
+            assert(e.lens.rows[232].end==GLASS_INSET+21);
+        }
         for(int y=a.y;y<a.y+a.h;y++) for(int x=a.x;x<a.x+a.w;x++)
             assert(!data[y*w+x]++);
     }
@@ -33,6 +37,19 @@ static void test(int w,int h,int r) {
         muse_glass_frame(&e.lens,GLASS_HOME,epoch*33,0,0,0,0,0,0);
         for(int i=0;i<e.count;i++) {
             glass_window_t a=e.win[i];
+            /* Combine holes and opaque icons in an unaligned piece spanning
+             * bitmap bytes. The full DMA path must match individual pixels. */
+            for(int start=0;start<a.w*a.h;start+=251) {
+                int n=a.w*a.h-start;
+                if(n>251) n=251;
+                glass_edge_fill(&e,part,a.at+start,n);
+                for(int j=0;j<n;j++) {
+                    int pos=a.at+start+j;
+                    uint16_t one;
+                    glass_edge_fill(&e,&one,pos,1);
+                    assert(one==part[j]);
+                }
+            }
             for(int j=0;j<a.w*a.h;j++) {
                 int p=(a.y+j/a.w)*w+a.x+j%a.w;
                 unsigned at=a.at+j;
@@ -74,4 +91,12 @@ static void test(int w,int h,int r) {
         assert(!e.missing);
     }
 }
-int main(void) {test(466,466,233);test(368,448,56);return 0;}
+int main(void) {
+    test(466,466,233);
+#if CONFIG_MUSE_BOARD_WAVESHARE_S3_175C
+    assert(sizeof(e)<=158452);
+#else
+    test(368,448,56);
+#endif
+    return 0;
+}
