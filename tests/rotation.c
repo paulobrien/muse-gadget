@@ -17,16 +17,18 @@ static void window(int w, int h, muse_rect_t a, int q)
     assert(src);
     for (int i = 0; i < sw * sh; i++) src[i] = (uint16_t)(i * 997 + 43);
     uint16_t dst[466 * 8 + 1];
-    int lines = (w * 8 / pw) & ~1;
-    for (int first = 0; first < ph; first += lines) {
-        int n = lines < ph-first ? lines : ph-first;
-        dst[pw * n] = 0xdead;
-        muse_rotate_piece(dst, src, sw, sh, first, n, q);
-        assert(dst[pw * n] == 0xdead);
-        for (int y = 0; y < n; y++) for (int x = 0; x < pw; x++) {
-            muse_xy_t t = muse_touch_position(p.x1+x, p.y1+first+y, w, h, q);
-            assert(t.x >= a.x1 && t.x < a.x2 && t.y >= a.y1 && t.y < a.y2);
-            assert(dst[y*pw+x] == src[(t.y-a.y1)*sw+t.x-a.x1]);
+    for (int chunk = 4; chunk <= 8; chunk *= 2) {
+        int lines = (w * chunk / pw) & ~1;
+        for (int first = 0; first < ph; first += lines) {
+            int n = lines < ph-first ? lines : ph-first;
+            dst[pw * n] = 0xdead;
+            muse_rotate_piece(dst, src, sw, sh, first, n, q);
+            assert(dst[pw * n] == 0xdead);
+            for (int y = 0; y < n; y++) for (int x = 0; x < pw; x++) {
+                muse_xy_t t = muse_touch_position(p.x1+x, p.y1+first+y, w, h, q);
+                assert(t.x >= a.x1 && t.x < a.x2 && t.y >= a.y1 && t.y < a.y2);
+                assert(dst[y*pw+x] == src[(t.y-a.y1)*sw+t.x-a.x1]);
+            }
         }
     }
     free(src);
@@ -76,6 +78,9 @@ int main(void)
     pickup();
     for (int q = 1; q <= 3; q++) {
         window(466,466,(muse_rect_t){0,0,466,118},q);
+        window(466,466,(muse_rect_t){72,66,394,174},q);
+        window(466,466,(muse_rect_t){72,174,394,282},q);
+        window(466,466,(muse_rect_t){72,282,394,388},q);
         window(466,466,(muse_rect_t){0,354,466,466},q);
         window(466,466,(muse_rect_t){20,48,162,84},q);
         window(466,466,(muse_rect_t){462,44,464,46},q);

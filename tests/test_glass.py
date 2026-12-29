@@ -38,6 +38,36 @@ class Glass(unittest.TestCase):
                 subprocess.run([str(exe), board], check=True)
 
     @unittest.skipUnless(shutil.which("gcc"), "requires GCC")
+    def test_round_movie(self):
+        ui = (MUSE / "muse_ui.c").read_text(encoding="utf8")
+        start = ui.index("static const muse_avatar_image_t *s_movie;")
+        watch = ui.index("static void mode_watch(")
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d)
+            (path / "movie.inc").write_text(
+                ui[start:ui.index("\n#endif", start)] + "\n" +
+                ui[watch:ui.index("\n}", watch) + 2])
+            exe = path / "movie"
+            subprocess.run(["gcc", "-O2", "-std=c11", "-Wall", "-Wextra", "-Werror",
+                            "-I", d, str(Path(__file__).with_name("glass_movie.c")),
+                            "-o", str(exe)], check=True)
+            subprocess.run([str(exe)], check=True)
+
+    @unittest.skipUnless(shutil.which("gcc"), "requires GCC")
+    def test_round_stream(self):
+        driver = (MUSE / "boards/muse_lcd_bands.c").read_text(encoding="utf8")
+        start = driver.index("#define QSPI_CMD(")
+        end = driver.index("static void send_band_pieces(", start)
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d)
+            (path / "stream.inc").write_text(driver[start:end])
+            exe = path / "stream"
+            subprocess.run(["gcc", "-O2", "-std=c11", "-Wall", "-Wextra", "-Werror",
+                            "-I", d, str(Path(__file__).with_name("glass_stream.c")),
+                            "-o", str(exe)], check=True)
+            subprocess.run([str(exe)], check=True)
+
+    @unittest.skipUnless(shutil.which("gcc"), "requires GCC")
     def test_panel_worker(self):
         driver = (MUSE / "boards/muse_lcd_bands.c").read_text(encoding="utf8")
         start = driver.index("static glass_edge_t *s_edge;")
