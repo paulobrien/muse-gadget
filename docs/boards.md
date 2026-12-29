@@ -58,6 +58,16 @@ Both modes keep the background black. Recording, warnings and mute retain their 
 
 ## Glass motion in the local 1.3.0 trial
 
+Swipe between Home, Voice Notes, Latest Reply and Settings. The light band
+rests and the avatar holds its frame while the page moves, including the
+snap after you lift your finger. On Home both resume when the page settles.
+A vertical volume drag also pauses the effects while the volume bar updates.
+The microphone, voice playback and note recording keep their usual behaviour.
+
+Latest Reply and spoken replies use Montserrat 20. Read replies use the
+chosen text size, from Montserrat 14 to 32. Check a long response at Extra
+Large on both shapes and confirm the bottom line clears the light band.
+
 Tilt either device on Home. A broad crescent rolls along the perimeter. Look for a warm tip, a cool blue trailing edge and a second reflection that opens and closes as the device moves. The colours from the outfit tint the spill. Setting the device down on battery slows the idle animation after 1.25 seconds. Picking it up or connecting USB restores the faster cadence. The effect stops on sleep.
 
 [Aaron Ng’s ESP32 demo](https://x.com/localghost/status/2137408538947580364) is the visual reference. Compare the moving crescent around 6 seconds, the filled audio ribbon around 10 seconds and the crossing reflections around 20 seconds. Muse keeps the avatar, controls, captions and recording indicator visible. The ribbon sits below the avatar and responds to the existing level readings. The demo’s red rejection and central text transitions belong to a different interface.
@@ -78,6 +88,7 @@ The silent preview drives the C renderer at a simulated 30 Hz on a black backgro
 
 Use the [signed trial build steps](#building-and-checking-the-trial) with version `1.3.0` and the wake-word profile. Leave the gadget on Home for a few seconds so the idle clip is playing. Read `>glass` and `>avatar.motion` twice, at least ten seconds apart, keeping the same power source and screen orientation.
 
+* Use `swipes` and `paused` to check the drag and snap. On an idle Home screen, send `>press=377,233,79,233,950` on the 1.75C or `>press=298,224,62,224,950` on the 1.8. Check that `edge` and `decoded_frames` stop advancing mid-drag. Return with `>page=face` and verify both increase again.
 * Divide the increase in `edge` by elapsed seconds to get completed edge transfers per second. The counter advances after the last DMA transfer returns. Divide the increase in `edge_us` by the increase in `edge` to estimate average cost in microseconds. `late` counts long gaps over 50 ms during fast operation. `miss` should reach zero once the clean background is ready and `fault` should stay zero.
 * Measure the avatar with the change in `ui_frames`. The avatar has its own cadence. To check for stalls, repeat while lifting the device, switching pages and returning from sleep.
 * On the 1.75C, compare `frames` in `>avatar.motion` (decoder publications) with `movie` in `>glass` (distinct motion frames drawn on Home by the end of an LVGL refresh). The last strip can still be on the wire. `gaps100` counts intervals over 100 ms between new drawn poses. `free_kib` is available PSRAM at the instant of the query. Take differences within one uninterrupted view after startup. Changing pose, switching pages and syncing animations can add gaps outside a steady run.

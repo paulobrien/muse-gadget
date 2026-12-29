@@ -23,6 +23,20 @@ class Glass(unittest.TestCase):
             subprocess.run([exe], check=True)
 
     @unittest.skipUnless(shutil.which("gcc"), "requires GCC")
+    def test_reply_layout(self):
+        ui = (MUSE / "muse_ui.c").read_text(encoding="utf8")
+        start = ui.index("static bool fits_across(")
+        layout = ui.index("static void layout_read(int size)\n{")
+        code = ui[start:ui.index("/* o's box", start)] + ui[layout:ui.index("\n}", layout) + 2]
+        with tempfile.TemporaryDirectory() as d:
+            exe = Path(d) / "reply"
+            (Path(d) / "reply.inc").write_text(code)
+            subprocess.run(["gcc", "-std=c11", "-Wall", "-Wextra", "-Werror",
+                            "-I", d, "-I", str(MUSE), str(Path(__file__).with_name("glass_reply.c")),
+                            "-lm", "-o", str(exe)], check=True)
+            subprocess.run([exe], check=True)
+
+    @unittest.skipUnless(shutil.which("gcc"), "requires GCC")
     def test_renderer(self):
         with tempfile.TemporaryDirectory() as d:
             exe = Path(d) / "glass"
@@ -43,6 +57,8 @@ class Glass(unittest.TestCase):
         start = ui.index("static void glass_wave_dirty")
         with tempfile.TemporaryDirectory() as d:
             (Path(d) / "tick.inc").write_text(ui[start:ui.index("\n#endif", start)])
+            swipe = ui.index("static atomic_bool s_swipe_paused;")
+            (Path(d) / "swipe.inc").write_text(ui[swipe:ui.index("\n#endif\n\nstatic void tile_changed_cb", swipe)])
             exe = Path(d) / "tick"
             subprocess.run(["gcc", "-O2", "-std=c11", "-Wall", "-Wextra", "-Werror",
                             "-I", d, "-I", str(MUSE), str(MUSE / "muse_glass.c"),

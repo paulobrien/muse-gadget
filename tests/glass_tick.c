@@ -55,6 +55,16 @@ static void lv_obj_invalidate_area(int layer, const lv_area_t *a)
     for (int y = a->y1; y <= a->y2; y++) memset(&dirty[y][a->x1], 1, a->x2-a->x1+1);
 }
 #include "tick.inc"
+#define CONFIG_MUSE_AVATAR_SYNC 1
+#define CONFIG_MUSE_AVATAR_ANIMATIONS 1
+typedef struct { int target, code; } lv_event_t;
+#define lv_event_get_target(e) ((e)->target)
+#define lv_event_get_code(e) ((e)->code)
+#define LV_EVENT_SCROLL_BEGIN 1
+#define lv_obj_is_scrolling(o) scrolling
+static bool decoder_paused, scrolling;
+static void muse_avatar_motion_swiping(bool active) { decoder_paused = active; }
+#include "swipe.inc"
 
 static void tick(unsigned ms, glass_mode_t expected, bool redraw)
 {
@@ -145,6 +155,29 @@ int main(int argc, char **argv)
     now_ms+=40;
     glass_tick(true);
     assert(s_panel_edge && !s_glass->ribbon_only && areas==2);
+
+    /* Child scrolls and instant tile placement leave the home image alone. */
+    lv_event_t event = {s_tv+1, LV_EVENT_SCROLL_BEGIN};
+    tile_scroll_cb(&event);
+    event = (lv_event_t){s_tv, 0};
+    tile_scroll_cb(&event);
+    assert(!decoder_paused && s_panel_edge);
+    event.code = LV_EVENT_SCROLL_BEGIN;
+    areas = 0;
+    tile_scroll_cb(&event);
+    assert(decoder_paused && !s_panel_edge && glass.mode == GLASS_OFF);
+    scrolling = true;
+    event.code = 0;
+    tile_scroll_cb(&event);
+    swipe_pause(scrolling);
+    assert(s_swipe_count == 1 && decoder_paused);
+    tick(280, GLASS_OFF, false);
+    scrolling = false;
+    swipe_pause(scrolling);
+    assert(!decoder_paused && !s_swipe_paused);
+    s_glass_visible = true;
+    glass_tick(false);
+    assert(s_panel_edge && glass.mode == GLASS_HOME);
     s_dark = true;
     tick(40, GLASS_OFF, false);
     tick(1000, GLASS_OFF, false);
