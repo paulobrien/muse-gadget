@@ -10,6 +10,19 @@ MUSE = Path(__file__).resolve().parents[1] / "sdk/esp32/components/muse"
 
 class Glass(unittest.TestCase):
     @unittest.skipUnless(shutil.which("gcc"), "requires GCC")
+    def test_call_mic(self):
+        ui = (MUSE / "muse_ui.c").read_text(encoding="utf8")
+        start = ui.index("static void mic_ring_sync(void)")
+        end = ui.index("\n}", start) + 2
+        with tempfile.TemporaryDirectory() as d:
+            exe = Path(d) / "call"
+            (Path(d) / "call.inc").write_text(ui[start:end])
+            subprocess.run(["gcc", "-std=c11", "-Wall", "-Wextra", "-Werror",
+                            "-I", d, "-I", str(MUSE), str(Path(__file__).with_name("glass_call.c")),
+                            "-o", str(exe)], check=True)
+            subprocess.run([exe], check=True)
+
+    @unittest.skipUnless(shutil.which("gcc"), "requires GCC")
     def test_renderer(self):
         with tempfile.TemporaryDirectory() as d:
             exe = Path(d) / "glass"

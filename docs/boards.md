@@ -127,6 +127,18 @@ All samples below used the same idle clip on Home over USB, turned one quarter t
 
 The short interval counted 387 redraws and 388 source publications. The longer run drew 1,262 distinct frames for 1,265 decoder publications, with 2,399 rim updates. The decoder finished 185 frames late but skipped none during the sample. Neither interval recorded a gap over 100 ms between avatar redraws, a display fault or a decoder error. Pose changes and startup did cause longer gaps outside the samples. The panel timing model flagged potential scan overlaps on 46 of 3,000 UI bands between log samples, compared with 14 of 2,000 on the previous five-band build. This estimates possible tearing in UI transfers from timing, independently of the rim counters. Counter reads are sequential, so a single frame can fall on either side of the measurement boundary. Verify the actual image on the display, especially hands and seams during movement. These measurements do not cover live calls, background downloads or battery life.
 
+### Round avatar fit and call indicator on 1.3.0+g111154af
+
+On the 1.75C, the resting personal avatar fits a 304 px square centred in the original 320 px canvas. This adds 8 px of clearance on each side without moving the controls or changing touch targets. Animated frames fade out over the last five source rows near each hand. The fade blends into the existing twelve-row fade under the torso. The gadget cannot recover details outside the original video.
+
+The [renderer test](../sdk/esp32/tests/avatar_render_harness.c) compares the fast 192 to 304 px scale with the general path and checks partial redraws. The [microphone test](../tests/glass_call.c) checks the indicator across page changes even when the microphone stays open.
+
+On the glowing call screen, look for a small red microphone above the avatar while the mic is open. It should disappear when capture stops. The glow and voice ribbon show call activity. Leave the call and check that a Voice Note still shows the full red outline while recording. Other screens and the 1.8 retain their usual microphone indicator.
+
+The 1.75C passed USB readback, rebooted and reconnected to Muse. Settings and idle Voice Notes stopped the edge transfers, which resumed on Home. Three sampled idle frames from the earlier build each had 8–14 bright source pixels in the lower corners projecting into the light. In three fresh samples the furthest bright pixels projected to radii of 202.2–203.4 px inside the 207 px boundary. These are estimates from decoded pixel centres on Home. Movement and outfit changes can affect the clearance.
+
+In 24.28 seconds Home drew 386 distinct frames (15.90 FPS) with 735 rim updates (30.27/s). After working, making and idle previews, a 78.29 second run drew 1,247 frames (15.93 FPS) from 1,253 publications with 2,376 rim updates (30.35/s, 13.43 ms each). The decoder finished 276 frames late and skipped none in that run. Neither steady interval logged a 100 ms avatar gap, a 50 ms rim gap, a decoder error or a display fault. Longer avatar gaps occurred outside those intervals during testing. The timing model flagged 50 possible scan overlaps in 3,000 UI bands between samples. Live calls and a visual check of the new mic icon remain to be tested.
+
 ## Glass effects in the local 1.2.0 trial
 
 On the 1.8 and 1.75C, tilt the awake gadget on Home and look for highlights moving along the edge of the glass. In **Settings → Appearance → Theme**, choose **Outfit** for colours from the current avatar. The rim uses a blue and warm fallback when outfit matching is off or no colours are available. Tilt uses the motion samples already available to the display. With the sensor inactive the highlights still drift.
