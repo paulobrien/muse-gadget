@@ -58,6 +58,23 @@ The gadget samples a 24 × 24 grid from the portrait once per revision. It favou
 
 Both modes keep the background black. Recording, warnings and mute retain their status colours. The USB console command `>outfit?` reports the selected mode as `match` and the two sampled RGB colours as integers. Zeroes mean no usable pair. It does not export the picture.
 
+## Rectangular page swipes on 1.3.14 and 1.3.15
+
+On the 1.8 V2, the touch adapter checks for a pending CST820 interrupt between display strips while waiting for the first contact. It keeps that first point for LVGL and then reads the latest movement. A new pairing prompt, a sleep transition or a stale sample cancels the pending point. The driver reads the controller's original automatic sleep setting before requesting fast response and restores a changed setting at screen off. V1 uses the FT3168 and keeps the existing adapter path.
+
+The first trial still allowed an idle redraw to start before a second pointer sample. In 1.3.15 the square gives a new drag up to 48 ms to cross the scroll threshold before scheduling an ordinary idle refresh. Once the scroll begins, the display timer is made ready immediately. The 312-pixel idle animation uses a repeating 8-to-13 pixel scaler, including partially visible strips.
+
+Use `python bench_swipe.py --port COM8` on idle Home. The USB `start_ms` includes command and polling delay. On the square, `drag_us` and `drag_render_us` start at LVGL's first press and end at scroll recognition and the start of the first slide render respectively. Neither measures physical contact to visible pixels. The `glass` report also counts real presses in `touch_down` and presses caught between strips in `touch_early`. Scripted swipes bypass the touch controller. Check both directions by hand after several idle seconds, then let the screen sleep and verify `touch_override` returns to zero.
+
+### Square measurements
+
+The USB-powered V2 at 0° completed all ten scripted swipes on each build. The avatar and edge animation resumed on 1.3.14 and the display reported zero faults. For comparison, the first two columns after the version report the median time from the first LVGL press to recognition, grouped by scripted drag duration.
+
+| Local firmware | 320 ms drag | 850 ms drag | Submitted FPS |
+| --- | ---: | ---: | ---: |
+| 1.3.13 | Unmeasured | Unmeasured | 24.74 |
+| 1.3.14 | 137.8 ms | 146.5 ms | 24.36 |
+
 ## Rectangular glow layout on 1.3.13
 
 The enhanced 1.8 layout reserves the first 33 pixels for the glow and six more for clearance. Speaker and battery centres sit at (70, 70) and (298, 70) on the 368 by 448 screen. The two hardware key indicators swap sides and order at 180 degrees. The paging dots have their own row below the captions. Check the speaker in its expanded state and try swiping into Voice Notes in both orientations.
@@ -66,7 +83,7 @@ The enhanced 1.8 layout reserves the first 33 pixels for the glow and six more f
 
 The 1.8 shares the tile snap, deferred Voice Notes inspection, retained RGB565 strips and per-refresh avatar frame with the 1.75C. The 368 × 448 display uses seven 64-row strips. A swipe can temporarily retain up to 334,880 bytes of PSRAM, with a 288 KiB reserve. The two LVGL buffers together use 46 KiB more PSRAM than the old 32-row configuration. Internal DMA chunk sizes stay unchanged. The square sends every column. Direct CO5300 writes use the 16-column offset on confirmed V2 hardware. V1 and unidentified panels keep the BSP write path.
 
-After the standby comparison, start on idle Home in portrait or inverted portrait and run `python bench_swipe.py --port COM8` with the appropriate port. The benchmark uses a 236-pixel drag at the vertical centre and the same two destinations and durations as the round benchmark. Record the orientation, first entry to Voice Notes, subsequent entries, display faults and submitted FPS separately. Inspect for a horizontal offset, tearing and stale pixels at both edges. Check the glow and avatar resume on returning Home. The LVGL 9.6.0 comparison matched all 128 rectangular frames and reused 14,021,760 of 21,102,592 pixels. No hardware timings have been recorded for this trial yet.
+Start on idle Home in portrait or inverted portrait and run `python bench_swipe.py --port COM8` with the appropriate port. The benchmark uses a 236-pixel drag at the vertical centre and the same two destinations and durations as the round benchmark. Record the orientation, first entry to Voice Notes, subsequent entries, display faults and submitted FPS separately. Inspect for a horizontal offset, tearing and stale pixels at both edges. Check the glow and avatar resume on returning Home. The LVGL 9.6.0 comparison matched all 128 rectangular frames and reused 14,021,760 of 21,102,592 pixels.
 
 The optional `--lines` parameter accepts even values from 16 to 64 on the 1.8 and up to 76 on the 1.75C. A non-default size disables retained strips for that run and subsequent swipes until reset to the default or rebooted. This changes both rendering strategy and strip height.
 

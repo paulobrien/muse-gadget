@@ -84,20 +84,24 @@ class Glass(unittest.TestCase):
                 subprocess.run([str(exe), board], check=True)
 
     @unittest.skipUnless(shutil.which("gcc"), "requires GCC")
-    def test_round_movie(self):
+    def test_movie_refresh(self):
         ui = (MUSE / "muse_ui.c").read_text(encoding="utf8")
         start = ui.index("static const muse_avatar_image_t *s_movie;")
         watch = ui.index("static void mode_watch(")
+        drag = ui.index("static void prioritise_drag(")
         with tempfile.TemporaryDirectory() as d:
             path = Path(d)
             (path / "movie.inc").write_text(
-                ui[start:ui.index("\n#endif", start)] + "\n" +
+                ui[start:ui.index("\n}", ui.index("static void movie_refresh(", start)) + 2] + "\n" +
+                "#if CONFIG_MUSE_BOARD_WAVESHARE_S3_18\n" + ui[drag:ui.index("\n}", drag) + 2] + "\n#endif\n" +
                 ui[watch:ui.index("\n}", watch) + 2])
             exe = path / "movie"
-            subprocess.run(["gcc", "-O2", "-std=c11", "-Wall", "-Wextra", "-Werror",
-                            "-I", d, str(Path(__file__).with_name("glass_movie.c")),
-                            "-o", str(exe)], check=True)
-            subprocess.run([str(exe)], check=True)
+            for square in (0, 1):
+                subprocess.run(["gcc", f"-DCONFIG_MUSE_BOARD_WAVESHARE_S3_18={square}",
+                                "-O2", "-std=c11", "-Wall", "-Wextra", "-Werror",
+                                "-I", d, str(Path(__file__).with_name("glass_movie.c")),
+                                "-o", str(exe)], check=True)
+                subprocess.run([str(exe)], check=True)
 
     @unittest.skipUnless(shutil.which("gcc"), "requires GCC")
     def test_panel_strip_size(self):
@@ -109,7 +113,7 @@ class Glass(unittest.TestCase):
             path = Path(d)
             (path / "size.inc").write_text(
                 ui[state:ui.index("\n#if CONFIG_MUSE_AVATAR_SYNC", state)] + "\n" +
-                ui[start:ui.index("\n#endif", start)] + "\n" +
+                ui[start:ui.index("\n}", start) + 2] + "\n" +
                 ui[ui.index("void muse_ui_slide_lines("):ui.index("static void tile_changed_cb(")] +
                 ui[paint:ui.index("\n#endif", paint)])
             exe = path / "size"

@@ -50,6 +50,9 @@ def swipe(port, dest, ms, width, height):
     fields = ("slide_intervals", "slide_us", "bands", "send_us", "te_us", "wire_bytes", "wait_us",
               "render_us", "passes", "blit_us", "copy_us", "reuse_px", "reuse_us")
     counts = {k: (after[k] - before[k]) % 2**32 for k in fields if k in before}
+    for key in ("drag_us", "drag_render_us"):
+        if key in after:
+            counts[key] = after[key]
     print(json.dumps(dict(lines=before.get("lines"), dest=dest, gesture_ms=ms, start_ms=paused, settled_ms=elapsed, **counts)), flush=True)
     port.write(b">page=face\n")
     time.sleep(1.35)

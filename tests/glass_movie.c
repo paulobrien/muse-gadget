@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-/* Exercise the actual round refresh callback with a simulated frame producer. */
+/* Exercise both display shapes with a simulated frame producer. */
 #include <assert.h>
 #include <stdbool.h>
 #include <stdatomic.h>
@@ -26,12 +26,42 @@ static void lv_timer_ready(int timer) {assert(timer==s_frame_timer);ready++;}
 #define muse_state_mode(p) MUSE_MODE_IDLE
 #define mic_ring_sync() ((void)0)
 #define turn_dot_sync() ((void)0)
+#if CONFIG_MUSE_BOARD_WAVESHARE_S3_18
+static int64_t s_drag_start, now;
+static int s_indev = 1;
+static int deferred;
+static atomic_bool s_swipe_paused;
+#define lv_indev_get_display(i) (i)
+#define lv_display_get_refr_timer(d) (d)
+#define lv_timer_reset(timer) do {assert((timer) == s_indev); ++deferred;} while (0)
+#define esp_timer_get_time() now
+#define LV_INDEV_STATE_PRESSED 1
+#define lv_indev_get_state(i) (i)
+#endif
 #include "movie.inc"
 
 int main(void)
 {
     atomic_store(&s_glass_mode,GLASS_HOME);
     current=&a;
+#if CONFIG_MUSE_BOARD_WAVESHARE_S3_18
+    s_drag_start = 5000;
+    now = 25000;
+    prioritise_drag();
+    assert(deferred == 1);
+    atomic_store(&s_swipe_paused, true);
+    prioritise_drag();
+    atomic_store(&s_swipe_paused, false);
+    s_last_mode = 1;
+    prioritise_drag();
+    s_last_mode = MUSE_MODE_IDLE;
+    now = 53000;
+    prioritise_drag();
+    assert(deferred == 1);
+    mode_watch(NULL);
+    assert(!ready && !refs);
+    now = 165000;  // A long press must not keep the movie paused.
+#endif
     mode_watch(NULL);
     assert(ready==1 && !refs);
     movie_refresh(true,1000);
