@@ -15,6 +15,7 @@ The two daily Wi-Fi test boards are the Waveshare S3-18 V2 and the round 32 MiB 
 
 - [x] Add [rotation and lift controls](docs/boards.md#rotation-and-lift-to-wake) to the enhanced Wi-Fi build. Map touch and hardware hints to the new orientation.
 - [ ] Check the sensor axes, lift, rotated touch, button alignment and orientation lock on each PCB. Compare battery life with and without lift wake.
+- [ ] Validate [standby motion detection](experiments/motion/README.md) on hardware. Probe GPIO21 on the 32 MiB 1.75C, then test timestamped accelerometer batches on the 1.8 V2. Compare each with its own 50 ms baseline.
 - [ ] Test the existing Wi-Fi voice note queue with Conversation off. A paired device can hold up to four 15-second notes in PSRAM, subject to available memory. Check reconnection, full queue, retries and owner changes.
 - [x] Prototype [Voice Notes](docs/voice-notes.md) on Wi-Fi with 10 kbps local recording, review, delete and confirmed multipart sending to one side chat. Preserve both OTA slots and refuse foreign queue data.
 - [ ] Verify offline capture, power interruption, recovery, deletion and unpairing on hardware. Check actual side-chat acknowledgements, continuity across parts, transcript quality and the final summary. Measure recording quality, codec speed, battery and flash wear on a full-length note.
