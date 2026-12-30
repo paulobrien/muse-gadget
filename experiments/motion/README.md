@@ -1,6 +1,6 @@
 # Lift to wake in standby
 
-The round 32 MiB board has a candidate interrupt pin. The rectangular board needs a different approach. These are findings from the published circuits and host replay against SDK revision `9a47fb3d`. The physical interrupt paths and energy savings still need bench tests.
+The 32 MiB 1.75C trial uses GPIO21 for wake on motion. The rectangular board needs a different approach. The original replay used SDK revision `9a47fb3d`. Battery savings still need an unplugged comparison.
 
 ## Wiring
 
@@ -9,7 +9,7 @@ The round 32 MiB board has a candidate interrupt pin. The rectangular board need
 | [1.75C schematic, sheet 1](https://github.com/waveshareteam/ESP32-S3-Touch-AMOLED-1.75C/blob/c2f5ee1/hardware/schematic/ESP32-S3-Touch-AMOLED-1.75C-schematic.pdf) | U3 pin 4, QMI_INT1, connects to GPIO21 in the sensor block. The pin table appears to place it on the GPIO38 row. The BSP and vendor pin file use GPIO38 for the display clock. | Observe GPIO21 as an input only. Leave GPIO38 alone. Check that motion status and GPIO transitions agree. This finding applies to the 32 MiB C variant. |
 | [1.8 schematic](https://files.waveshare.com/wiki/ESP32-S3-Touch-AMOLED-1.8/ESP32-S3-Touch-AMOLED-1.8.pdf) | U5 pin 4 goes to EXIO6, P6 of TCA9554 U7. U7 pin 13 ends at the R24 pull-up. No ESP32 connection or alternate QMI_INT2 destination is shown. GPIO21 is touch. | Assume no direct motion wake on the stock board. Check the actual V2 revision before concluding that a wiring modification is required. |
 
-## Current cost
+## Polling baseline
 
 [The input task](../../sdk/esp32/components/muse/muse_input.c) replaces the 1 s rest or 10 s Wi-Fi nap timeout with the motion poll interval. With lift enabled, normal standby checks every 50 ms. [The driver](../../sdk/esp32/components/muse/boards/qmi8658_motion.c) reads status and then six bytes for each fresh acceleration sample. The round overnight run showed 39.9 I²C1 lock acquisitions per second, 24.5 light-sleep cycles per second and 87% in light sleep. These are whole-system counters. A lock acquisition is not a transaction count or a measurement of energy.
 
@@ -29,9 +29,29 @@ Both ordered batch policies preserved the five capture outcomes and two syntheti
 
 The second experiment removes samples from 12 s into the cycle capture until a simulated interrupt. At 16,546 ms the stock classifier lost its reference after a gap longer than 500 ms and missed the pickup. Preserving the settled state for this known rest interval recovered the wake at 16,604 ms. Resuming at 16,770 ms missed it even with the reference. This isolates classifier behaviour. The experiment does not predict when the real sensor will interrupt.
 
-## Hardware trials
+## Local 1.3.1 round trial
 
-1. **Round board.** Use the [QMI8658C wake-on-motion function, section 9](https://files.waveshare.com/wiki/common/QMI8658C.pdf) with the gyro off. Arm only after a stable pose. First count edges with the CPU awake and check status, polarity, clearing and rearming. Exercise slow tilts as well as short lifts. The output can toggle repeatedly. Confirm an event before sleeping again, including a transition while arming. Reading STATUS1 clears the wake flag.
-2. Integrate a separate motion notification alongside [the button wait](../../sdk/esp32/components/muse/muse_board.c) using [ESP-IDF light-sleep GPIO wake](https://docs.espressif.com/projects/esp-idf/en/stable/esp32s3/api-reference/system/sleep_modes.html#gpio-wakeup-from-light-sleep). The interrupt handler should only mask and notify. Resume normal sampling in the input task and let the classifier decide whether to light the screen. Preserve a confirmed resting reference only across deliberate sleep. Clear pending impulses and keep the current reset on true data gaps. Suspend the one-second no-data watchdog only while intentionally armed. Use timed health checks and revert to polling on stuck lines, missed motion or sensor errors.
+The enhanced 32 MiB 1.75C build uses the existing Lift to wake preference. Allow at least five seconds after the display goes dark with the gadget resting face up. Lift it without pressing either button or touching the screen. Try a quick vertical lift, a slower tilt towards you and a set-down. Check a manual button wake separately. Keep the 1.8 on its current firmware.
+
+Read `>motion` over USB before and after. Counters start again on reboot.
+
+| Field | Meaning |
+| --- | --- |
+| `armed`, `arms` | Whether the sensor currently watches for movement, and the number of times it has armed. |
+| `irqs` | Input task saw a hardware interrupt. A bump may increase this without waking the display. |
+| `wakes` | Classifier confirmed a pickup while asleep. |
+| `checks`, `drift` | Timed health checks and returns to tracking after slow movement. |
+| `fallback` | Zero is normal. Nonzero uses ordinary polling for this boot if the IMU is available. 1 indicates arming or pin verification failed, 2 a failed health read, 3 a discrepancy between the line and the sensor, 4 a failed shutdown command requiring a sensor reset. |
+
+The sensor can suppress fresh accelerometer samples in wake-on-motion mode. Health checks verify wake status and the accelerometer enable bit. Drift is checked only when data is available. A wake flag makes the driver resume normal sampling even if there was no fresh sample in standby.
+
+The sensor is eligible after 1.5 seconds of stable readings with a resting reference. When armed, the input task waits for interrupts alongside button input and checks the sensor once per second. The 45 mg threshold and three-sample blanking interval are trial values. With the display on, rotation uses the usual fast path. To exercise the host fakes run `python3 -m unittest discover -s tests -p test_round_standby.py` with a C compiler.
+
+## Hardware checks
+
+The round 1.3.1 trial at SDK revision `a557bce0` passed the GPIO21 polarity check on USB power. It stayed armed for 21 timed checks, disarmed on a console wake, then rearmed and reached 30 cumulative checks without a fallback. The first trials exposed two behaviours absent from the original host fakes. The command did not complete within the original 8 ms wait, and the first timed check could see no fresh sample. The tests cover both cases.
+
+1. **Round board.** Check real events from [the QMI8658C, section 9](https://files.waveshare.com/wiki/common/QMI8658C.pdf) with slow and quick lifts. Verify interrupt delivery on battery with [ESP-IDF light sleep](https://docs.espressif.com/projects/esp-idf/en/stable/esp32s3/api-reference/system/sleep_modes.html#gpio-wakeup-from-light-sleep). The line can toggle repeatedly. Reading STATUS1 clears the wake flag.
+2. Compare interrupt and wake counts before and after a pickup. A rise in `irqs` confirms the input task received a GPIO interrupt. A rise in `wakes` means the classifier accepted the motion. A fallback with code 3 suggests that the pin and the sensor flag disagreed.
 3. **1.8 V2.** Try a 150 ms timed FIFO read, keeping the board's 200 ms maximum wait for the PMU button. Section 8 of the sensor datasheet describes the FIFO. Verify its operation at the actual accelerometer rate first. Do not mix ordinary output register reads with FIFO reads. Check command completion time, overflow and partial reads. Reconstruct monotonic sample times across batches and reset on lost history. Revert to ordinary reads for faults and while awake. Compare total bus and CPU cost because the FIFO command sequence adds work per batch.
 4. Test manual sleep, false wakes on set-down, desk vibration, slow and quick lifts, quiet hours, face-down quiet, touch, buttons, rotation and USB reconnect. Compare with lift off and with the original detector on the same device and firmware settings. Record missed lifts, false wakes, pickup-to-display latency, bus locks, sleep residency and measured current when available. Keep the ordinary detector as a fallback until this is demonstrated on each board.
