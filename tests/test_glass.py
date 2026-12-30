@@ -93,12 +93,12 @@ class Glass(unittest.TestCase):
             path = Path(d)
             (path / "movie.inc").write_text(
                 ui[start:ui.index("\n}", ui.index("static void movie_refresh(", start)) + 2] + "\n" +
-                "#if CONFIG_MUSE_BOARD_WAVESHARE_S3_18\n" + ui[drag:ui.index("\n}", drag) + 2] + "\n#endif\n" +
+                ui[drag:ui.index("\n}", drag) + 2] + "\n" +
                 ui[watch:ui.index("\n}", watch) + 2])
             exe = path / "movie"
             for square in (0, 1):
                 subprocess.run(["gcc", f"-DCONFIG_MUSE_BOARD_WAVESHARE_S3_18={square}",
-                                "-O2", "-std=c11", "-Wall", "-Wextra", "-Werror",
+                                f"-DCONFIG_MUSE_BOARD_WAVESHARE_S3_175C={1-square}", "-O2", "-std=c11", "-Wall", "-Wextra", "-Werror",
                                 "-I", d, str(Path(__file__).with_name("glass_movie.c")),
                                 "-o", str(exe)], check=True)
                 subprocess.run([str(exe)], check=True)

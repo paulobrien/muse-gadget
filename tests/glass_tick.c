@@ -63,7 +63,12 @@ typedef struct { int target, code; } lv_event_t;
 #define LV_EVENT_SCROLL_BEGIN 1
 #define lv_obj_is_scrolling(o) scrolling
 static bool decoder_paused, scrolling, slide;
-#define CONFIG_MUSE_BOARD_WAVESHARE_S3_175C 1
+static int64_t s_drag_start;
+static atomic_uint s_drag_recognised_us;
+static bool s_drag_first;
+static int s_indev = 1;
+#define lv_indev_active() 1
+#define lv_display_get_refr_timer(d) (d)
 typedef int lv_anim_t;
 typedef unsigned lv_display_t;
 static lv_display_t tiles = 2;
@@ -176,8 +181,10 @@ int main(int argc, char **argv)
     tile_scroll_cb(&event);
     assert(!decoder_paused && s_panel_edge && !slide);
     event.code = LV_EVENT_SCROLL_BEGIN;
+    s_drag_start = esp_timer_get_time() - 21000;
     areas = 0;
     tile_scroll_cb(&event);
+    assert(s_drag_first && s_drag_recognised_us == 21000);
     assert(decoder_paused && !s_panel_edge && glass.mode == GLASS_OFF);
     scrolling = true;
     event.code = 0;

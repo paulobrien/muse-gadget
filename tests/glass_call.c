@@ -2,7 +2,7 @@
 #include <assert.h>
 #include "muse_glass.h"
 
-#define ROUND_CALL_MIC 1
+#define MUSE_GLASS 1
 #define LV_OBJ_FLAG_HIDDEN 1
 static muse_glass_t glass, *s_glass = &glass;
 static bool s_mic_ring_ready, s_avatar_up, s_face_active, s_dark, s_call_mic_on;

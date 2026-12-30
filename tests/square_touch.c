@@ -42,6 +42,18 @@ static void read_panel(lv_indev_t *i, lv_indev_data_t *out) {
     ++reads;
     *out = device;
 }
+typedef int lv_timer_t;
+typedef int lv_display_t;
+typedef struct { struct { int int_gpio_num; } config; } panel_t, *esp_lcd_touch_handle_t;
+#define GPIO_NUM_NC (-1)
+#define LV_DEF_REFR_PERIOD 15
+#define LV_EVENT_FLUSH_START 7
+static int period;
+static lv_indev_read_cb_t installed;
+#define lv_indev_get_read_cb(i) read_panel
+#define lv_indev_set_read_cb(i, cb) (installed = (cb))
+#define lv_timer_set_period(t, ms) (period = (ms))
+#define lv_display_add_event_cb(d, cb, code, i) assert((d) && (code) == LV_EVENT_FLUSH_START)
 #include "touch.inc"
 
 int main(void) {
@@ -61,8 +73,14 @@ int main(void) {
     touch_speed(true);
     assert(s_retry && !reg);
     offline = 0;
-    s_adapter_read = read_panel;
     lv_indev_t input = 0;
+    lv_display_t display = 0;
+    panel_t hw = {{GPIO_NUM_NC}};
+    touch_capture(&display, &input, &hw, NULL);
+    assert(!installed);
+    hw.config.int_gpio_num = 3;
+    touch_capture(&display, &input, &hw, retry_touch_speed);
+    assert(installed == touch_read && period == 8);
     lv_indev_data_t out = {0};
     device = (lv_indev_data_t){{70, 220}, 1, false};
     touch_between_strips(&input);
@@ -99,8 +117,22 @@ int main(void) {
     device.state = 0;
     touch_read(&input, &out);
     assert(!out.state && s_early == 2);
-    s_dark = true;
+    touch_pause(true);
+    assert(period == LV_DEF_REFR_PERIOD);
     device.state = 1;
     touch_between_strips(&input);
     assert(!s_pending);
+    touch_pause(false);
+    assert(period == 8);
+    // Round panel has no CST820 power hook.
+    touch_capture(&display, &input, &hw, NULL);
+    int before = writes;
+    s_retry = true;
+    touch_between_strips(&input);
+    assert(s_pending);
+    touch_pause(true);
+    assert(!s_pending);
+    touch_pause(false);
+    installed(&input, &out);
+    assert(out.state && writes == before && s_retry);
 }

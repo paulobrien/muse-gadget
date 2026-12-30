@@ -34,6 +34,79 @@ The offline packager checks the board IDs in the configuration and application, 
 
 `CONFIG_MUSE_ENHANCED_UI` is the opt-in switch in the live voice overlay. The SDK keeps the established default on the 1.8. The other SDK board defaults stay unchanged. The experimental overlay adds avatar sync, outfit colours and QR support. The Wi-Fi conversation path enables gesture interruption, follow-ups, local metrics, the breathing fallback and animation cues. The progress ring sits behind cut-out avatars and stays visible over opaque, brightly coloured backgrounds. The controls use the display shape and the board driver supplies the physical button locations. Calibration, echo probing and the separate hybrid BLE experiment remain 1.8-only in the wrapper.
 
+## Comparing the 1.3.16 local trials
+
+These trials target the 1.8 and 1.75C Wi-Fi builds. They share the Home,
+Voice Notes, Latest Reply and Settings pages, outfit colours, personal
+animations, tap to interrupt, QR Wi-Fi setup, long Ogg Opus notes, Hey Muse,
+Wake to call and signed OTA verification. The 16 MiB round 1.75 uses another
+board profile and is outside this comparison.
+
+Both builds now give a new drag priority over idle animation. On an
+interrupt-driven CST820 or CST9217 the adapter checks for the first point
+between display strips, reads every 8 ms while awake and restores the usual
+period at screen off. An old point cannot confirm a new pairing prompt.
+The V1 FT3168 retains its normal input path. Both boards expose `drag_us`,
+`drag_render_us`, `touch_down` and `touch_early` through `>glass`. The last
+two count physical presses through the early capture adapter.
+
+Both use the shorter fade near the hands, with the longer fade under the
+torso. This preserves more of the source image. Pixels cut off in the original
+clip remain missing. A red microphone glyph replaces the recording border on
+the illuminated call face. The border remains for Voice Notes and when the
+call face is unavailable.
+
+Live conversation audio uses three 160-frame DMA buffers per direction at
+16 kHz. This gives 30 ms of capacity per direction and saves 7,680 bytes
+of stereo sample storage across both directions on the 1.8 compared with
+six 240-frame buffers. This is a buffer calculation. Measure real latency
+and check for audio dropouts on hardware.
+
+| Constraint | 1.8 | 1.75C |
+| --- | --- | --- |
+| Screen and animation | 368 × 448, 64-row strips, 312 px idle pose | 466 × 466, 76-row strips, 304 px idle pose, skip invisible corners |
+| Panel and touch | V2 CO5300 with 16-column offset and CST820 power control. V1 SH8601 uses the vendor display path | CO5300 with 6-column offset, tearing-effect signal and mirrored CST9217 touch |
+| Orientation and controls | Upright or inverted, side keys, BOOT talks | Four angles, rotated key hints, PWR talks |
+| Audio | ES8311 for both paths, left microphone slot | ES8311 output and ES7210 dual microphones with separate gain steps |
+| Lift detection | Poll the accelerometer with corrected axes | GPIO21 motion interrupt during settled standby with polling fallback |
+| Power and boot | Verify V2 peripherals before disabling spare rails | Board-specific low-cell shutdown and charge-dark boot |
+| Storage | 16 MiB | 32 MiB, upper half unused to preserve the current partition map |
+
+Both expose **Display → Sleep when charged** using the AXP2101's charge-done
+signal. The default keeps the normal screen timeout. **Never** keeps a lit
+screen on once the charger reports completion until USB is unplugged. This
+does not change the charging voltage, current or displayed percentage.
+
+The personal **Hey Molly** trainer and Filming mode remain a round-only
+demo by choice. The USB trainer was built for that test unit. Both boards
+support the standard **Hey Muse** model. The round firmware also defers BLE
+initialisation to keep enough contiguous internal RAM for the Wi-Fi session.
+
+To reproduce, build one board at a time from the same clean SDK commit.
+These commands compile and compare local images without signing, publishing
+or flashing them.
+
+```powershell
+foreach ($board in 's3-18','s3-175c') {
+    pwsh -NoProfile -File .\Build-Muse.ps1 -Board $board -Experimental -PublicPreview -WakeWord -ReleaseVersion 1.3.16
+    if ($LASTEXITCODE) { throw "Build failed for $board" }
+}
+.\.venv\Scripts\python.exe -B check_amoled_builds.py
+```
+
+Both local images built at `1.3.16+g80062677`. The comparison verified
+the board IDs, common partition map and 228 matching Muse, LVGL and PSRAM
+settings. Each 4 MiB application slot has 1,110,016 bytes spare after
+reserving the signature sector. All 64 project and 145 targeted SDK host
+tests passed. The 1.3.15 timings below are the earlier square baseline.
+
+For a physical comparison, wait for the personal idle animation on each
+board before running `bench_swipe.py`. Check a quick swipe in each direction,
+a tap and a long press. Check that both animations resume. On the square
+also test a call, interrupt playback, record and replay a local note, and
+repeat after sleep. On the round check the first touch after wake in each
+orientation. Keep firmware and signature files specific to each board.
+
 ## Everyday controls in the 1.1.3 test build
 
 From Home, swipe right for [Voice Notes](voice-notes.md) or left for Settings. On firmware 1.1.7, swipe right again from Voice Notes on either board for [Latest Reply](#local-116-trial). Swipe back towards Home to leave the recorder. This stops an active recording and keeps the local copy. Sending and deleting each need a separate confirmation.
@@ -74,6 +147,13 @@ The USB-powered V2 at 0° completed all ten scripted swipes on each build. The a
 | --- | ---: | ---: | ---: |
 | 1.3.13 | Unmeasured | Unmeasured | 24.74 |
 | 1.3.14 | 137.8 ms | 146.5 ms | 24.36 |
+| 1.3.15 | 23.2 ms | 53.2 ms | 28.38 |
+
+The 1.3.15 row uses the run after the personal animation finished syncing.
+Across all ten swipes, median recognition fell from 141.4 ms on 1.3.14 to
+25.0 ms on 1.3.15. Both the avatar and glow resumed on Home with zero
+display faults. A separate run during the download with a still image
+measured 32.0 ms and 18.93 submitted FPS.
 
 ## Rectangular glow layout on 1.3.13
 

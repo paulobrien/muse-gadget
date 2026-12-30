@@ -80,15 +80,11 @@ int main(void)
     slide_render(&end);
     assert(s_slide_render == us && s_slide_passes == 1 && a.data_size == row * SLIDE_H);
     b.data_size = row * 32;
-#if CONFIG_MUSE_BOARD_WAVESHARE_S3_18
     s_drag_start = 100;
     s_drag_recognised_us = 800;
     s_drag_first = true;
-#endif
     slide_render(&begin);
-#if CONFIG_MUSE_BOARD_WAVESHARE_S3_18
     assert(!s_drag_first && s_drag_render_us == 1134 && s_drag_recognised_us == 800);
-#endif
     assert(b.data_size == row * 32);
     slide_render(&end);
     assert(!s_slide_buf && s_slide_passes == 2 && s_slide_render == us);
