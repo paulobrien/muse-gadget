@@ -32,6 +32,9 @@ static esp_partition_t flash = { J_SECTORS * 4096, 0xe30000 };
 static uint8_t data[J_SECTORS*4096], meta[128], chat[16];
 static size_t meta_n, chat_n;
 static unsigned reads, plays, posts, target;
+static bool quiet_mode;
+static unsigned quiet_at;
+static bool muse_motion_quiet(void) { return quiet_mode; }
 static bool connected, ack_ok, synthetic, cancel_body;
 static unsigned finished;
 #define esp_partition_find_first(t,s,n) (&flash)
@@ -101,7 +104,7 @@ static int muse_audio_read(int16_t *p, size_t n)
 }
 static int muse_audio_write(int16_t *p, size_t n)
 {
-    if (n == 320) ++plays;
+    if (n == 320 && ++plays == quiet_at) quiet_mode = true;
     return ESP_OK;
 }
 static void muse_audio_write_end(void) {}
@@ -173,6 +176,15 @@ int main(void)
     assert(saved.cuts[0]==20);
     assert(!saved.cuts[1] && !saved.cuts[2]);
     assert(action(J_CHECK).frames==target);
+    quiet_at=15;
+    v=action(J_PLAY);
+    assert(plays==15 && quiet_mode && v.frames==target && !posts);
+    action(J_PLAY);  /* still quiet */
+    assert(plays==15);
+    quiet_mode=false;
+    action(J_CHECK);
+    assert(plays==15);
+    plays=quiet_at=0;
     action(J_PLAY);
     assert(plays==target);
     action(J_SEND);
