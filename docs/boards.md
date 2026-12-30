@@ -56,6 +56,14 @@ The gadget samples a 24 × 24 grid from the portrait once per revision. It favou
 
 Both modes keep the background black. Recording, warnings and mute retain their status colours. The USB console command `>outfit?` reports the selected mode as `match` and the two sampled RGB colours as integers. Zeroes mean no usable pair. It does not export the picture.
 
+## Round page swipes in the local 1.3.2 trial
+
+On the 32 MiB 1.75C, horizontal page drags and their final snap pause the avatar and edge effects. The display sends consecutive full-width strips as a burst, synchronising with the panel scan on the first strip. Each strip uses one write window for its DMA pieces. The driver skips columns hidden behind the bezel with a two-pixel margin and retains the original source stride. At the configured 76-line buffer height this reduces an entire page from 434,312 to 389,688 bytes. The final snap takes 140–220 ms in LVGL before rendering and scheduling overhead. Vertical volume and Settings list gestures keep their existing behaviour.
+
+To compare on USB, leave the round board at 90° on Home with a looping avatar. Send `>press=377,233,79,233,320` and poll `>glass` roughly every 30 ms. Measure from the command to the first `paused=0` following `paused=1`. Wait for Settings, return with `>page=face`, let Home animate for a second and repeat. Try 850 ms as well. On 1.3.1+ga557bce0 the three 320 ms runs settled in 901, 894 and 897 ms. The two 850 ms runs took 1,388 and 1,390 ms. These are approximate USB observations including polling and UI timer delays.
+
+On 1.3.2 divide the increase in `slide_us` by the increase in `slide_intervals` for the mean time in microseconds between full-width top strips queued within a swipe. `slide_max_us` is the largest interval since boot. Holding still mid-gesture can increase the interval. These measure frame submission, not final panel scanout. Check visually for tearing, edge residue, missed taps and interrupted drags, and verify that the glow resumes on return to Home. Run `tests/test_glass.py` for the four turn mappings and the streaming, animation and pause checks.
+
 ## Glass motion in the local 1.3.0 trial
 
 Swipe between Home, Voice Notes, Latest Reply and Settings. The light band

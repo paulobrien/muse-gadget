@@ -62,7 +62,14 @@ typedef struct { int target, code; } lv_event_t;
 #define lv_event_get_code(e) ((e)->code)
 #define LV_EVENT_SCROLL_BEGIN 1
 #define lv_obj_is_scrolling(o) scrolling
-static bool decoder_paused, scrolling;
+static bool decoder_paused, scrolling, slide;
+#define CONFIG_MUSE_BOARD_WAVESHARE_S3_175C 1
+typedef int lv_anim_t;
+static lv_anim_t *anim;
+#define lv_event_get_scroll_anim(e) anim
+#define lv_anim_set_duration(a, v) (*(a) = (v))
+#define lv_anim_speed_clamped(speed, lo, hi) ((speed) + (lo) + (hi))
+static void muse_edge_slide(bool enabled) { slide = enabled; }
 static void muse_avatar_motion_swiping(bool active) { decoder_paused = active; }
 #include "swipe.inc"
 
@@ -161,7 +168,7 @@ int main(int argc, char **argv)
     tile_scroll_cb(&event);
     event = (lv_event_t){s_tv, 0};
     tile_scroll_cb(&event);
-    assert(!decoder_paused && s_panel_edge);
+    assert(!decoder_paused && s_panel_edge && !slide);
     event.code = LV_EVENT_SCROLL_BEGIN;
     areas = 0;
     tile_scroll_cb(&event);
@@ -170,11 +177,16 @@ int main(int argc, char **argv)
     event.code = 0;
     tile_scroll_cb(&event);
     swipe_pause(scrolling);
-    assert(s_swipe_count == 1 && decoder_paused);
+    assert(s_swipe_count == 1 && decoder_paused && slide);
+    int duration = 0;
+    anim = &duration;
+    event.code = LV_EVENT_SCROLL_BEGIN;
+    tile_scroll_cb(&event);
+    assert(duration == s_w * 2 + 140 + 220 && slide);
     tick(280, GLASS_OFF, false);
     scrolling = false;
     swipe_pause(scrolling);
-    assert(!decoder_paused && !s_swipe_paused);
+    assert(!decoder_paused && !s_swipe_paused && !slide);
     s_glass_visible = true;
     glass_tick(false);
     assert(s_panel_edge && glass.mode == GLASS_HOME);

@@ -42,6 +42,7 @@ static int esp_lcd_panel_draw_bitmap(int panel,int x,int y,int end,int stop,void
     now+=150;
     return fail;
 }
+static void slide_status(void) {}
 #include "panel.inc"
 int main(int argc,char **argv){
     (void)argv;

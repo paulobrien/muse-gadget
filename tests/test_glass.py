@@ -10,6 +10,22 @@ MUSE = Path(__file__).resolve().parents[1] / "sdk/esp32/components/muse"
 
 class Glass(unittest.TestCase):
     @unittest.skipUnless(shutil.which("gcc"), "requires GCC")
+    def test_round_slide(self):
+        driver = (MUSE / "boards/muse_lcd_bands.c").read_text(encoding="utf8")
+        state = driver.index('#include "muse_round_slide.h"')
+        queue = driver.index("static esp_err_t queue_band(")
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d)
+            (path / "state.inc").write_text(driver[state:driver.index("#elif PANEL_EDGE", state)] +
+                                             driver[driver.index("typedef struct {", state):driver.index("static const char *TAG", state)])
+            (path / "queue.inc").write_text(driver[queue:driver.index("static void redraw_all", queue)])
+            exe = path / "slide"
+            subprocess.run(["gcc", "-O2", "-std=c11", "-Wall", "-Wextra", "-Werror",
+                            "-I", d, "-I", str(MUSE / "boards"), "-I", str(MUSE), str(Path(__file__).with_name("glass_slide.c")),
+                            "-o", str(exe)], check=True)
+            subprocess.run([str(exe)], check=True)
+
+    @unittest.skipUnless(shutil.which("gcc"), "requires GCC")
     def test_call_mic(self):
         ui = (MUSE / "muse_ui.c").read_text(encoding="utf8")
         start = ui.index("static void mic_ring_sync(void)")
