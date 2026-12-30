@@ -75,11 +75,13 @@ int main(void) {
             path = Path(folder)
             fixture = path / "layout.c"
             fixture.write_text(harness)
-            for board, idle in (("175C", -9), ("175", -9), ("18", -25)):
+            for board, idle, glass in (("175C", -9, 0), ("175", -9, 0), ("18", -25, 0),
+                                       ("18", -9, 1), ("175C", 6, 1)):
                 with self.subTest(board=board):
                     binary = path / "layout"
                     subprocess.run(["cc", "-std=c11", "-Werror", f"-DEXPECTED={idle}",
                                     f"-DCONFIG_MUSE_BOARD_WAVESHARE_S3_{board}=1",
+                                    f"-DMUSE_GLASS={glass}", f"-DCOMPACT_BADGES={int(board == '18')}",
                                     fixture, "-o", binary], check=True)
                     subprocess.run([binary], check=True, timeout=10)
 

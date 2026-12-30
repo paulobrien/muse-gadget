@@ -8,7 +8,12 @@
 #include "muse_rotation.h"
 
 #define CONFIG_MUSE_ENHANCED_UI 1
-#if CONFIG_MUSE_BOARD_WAVESHARE_S3_175C
+#if CONFIG_MUSE_BOARD_WAVESHARE_S3_18
+#include "muse_glass.h"
+#define MUSE_GLASS 1
+#define KEY_POS(v) (v)
+#define EDGE_INSET 14
+#elif CONFIG_MUSE_BOARD_WAVESHARE_S3_175C
 #include "muse_glass.h"
 #define MUSE_GLASS 1
 #define KEY_POS(v) ((v)*10/11)
@@ -74,7 +79,11 @@ static void lv_obj_align(lv_obj_t *o, int align, int x, int y)
                 (s_w-o->w)/2 * (align == LV_ALIGN_LEFT_MID ? -1 : 1));
     o->y = y;
 }
-#define COMPACT_BADGES (!muse_board->round)
+#if CONFIG_MUSE_BOARD_WAVESHARE_S3_175C
+#define COMPACT_BADGES 0
+#else
+#define COMPACT_BADGES 1
+#endif
 #include "turned_face.h"
 
 static void check_face(bool round, bool swapped)
@@ -82,6 +91,16 @@ static void check_face(bool round, bool swapped)
     board.round = round;
     s_w = round ? 466 : 368;
     s_h = round ? 466 : 448;
+    const int diameter = round ? 8 : 6;
+    const int dots_top = dot_centre(diameter) - diameter / 2;
+#if CONFIG_MUSE_BOARD_WAVESHARE_S3_18
+    assert(s_h - dots_top - diameter >= GLASS_RECT_SAFE);
+    assert(dots_top - (s_h - GLASS_RECT_FOOT) >= 6);
+#elif MUSE_GLASS
+    assert(s_h - dots_top - diameter >= GLASS_INSET + GLASS_ROUND_DEPTH + 8);
+#else
+    assert(dots_top == -diameter / 2);  /* legacy code keeps the supplied centre */
+#endif
     board.talk_hint = round ? (muse_button_hint_t){LV_ALIGN_CENTER,153,swapped ? 129 : -129}
                             : (muse_button_hint_t){LV_ALIGN_RIGHT_MID,-14,-122};
     board.aux_hint = round ? (muse_button_hint_t){LV_ALIGN_CENTER,153,swapped ? -129 : 129}
@@ -92,14 +111,14 @@ static void check_face(bool round, bool swapped)
     caption.y = 161; caption.h = 36;
 #if MUSE_GLASS
     caption.h = 34;
-    caption.y = 159 - caption.h/2;
+    caption.y = (round ? 159 : s_h/2 - GLASS_RECT_FOOT) - caption.h/2;
 #endif
     s_answers[ANSWER_HEARD] = (answer_layout_t){308,60,110,{0}};
     s_read_art = -90;
     s_ring_in = s_w/2-(round ? EDGE_INSET : 21);
     int r = (SPEAKER_PX + SPEAKER_GROW_PX) / 2;
     int reach = SPEAKER_PX / 2 + SPEAKER_TOUCH_PX + RIM_CLEAR;
-    muse_control_pos_t pos = muse_speaker_position(s_w,s_h,round,s_ring_in,r,true);
+    muse_control_pos_t pos = face_speaker_position(s_ring_in,r);
     s_spk_x = pos.x; s_spk_y = pos.y;
     turn = MUSE_PANEL_UPRIGHT;
     orient_controls();
@@ -121,8 +140,13 @@ static void check_face(bool round, bool swapped)
             assert(s_h/2 + speaker.y - r >= 66);
         } else {
             int cx = s_w/2 + speaker.x, cy = s_h/2 + speaker.y;
+#if CONFIG_MUSE_BOARD_WAVESHARE_S3_18
+            assert(cx-r >= GLASS_RECT_SAFE && cy-r >= GLASS_RECT_SAFE);
+            assert(cx >= 56 && cy >= 56 && s_name_space >= 158);
+#else
             assert(hypot(cx-56,cy-56) + r <= 56 - 8);
             assert(s_name_space >= 172);
+#endif
         }
         assert(s_read_top >= speaker.y + r + 8 && s_read_top >= s_read_art + 8);
         if (before != s_read_top) assert(s_page_for == -1);
@@ -130,15 +154,21 @@ static void check_face(bool round, bool swapped)
         for (int j = 0; j < 2; j++) {
             lv_obj_t *hint = hints[j];
             muse_xy_t native = muse_inverse_vector(hint->x, hint->y, (4-turn)%4);
+#if CONFIG_MUSE_BOARD_WAVESHARE_S3_18
+            assert(native.x == s_w/2-GLASS_RECT_SAFE-hint->w/2);
+            assert(native.y == (j ? GLASS_RECT_KEY_Y : -GLASS_RECT_KEY_Y));
+            assert(s_h/2-abs(native.y)-hint->h/2 >= GLASS_RECT_SAFE);
+#else
             assert(native.x == (round ? KEY_POS(153) : s_w/2-14-hint->w/2));
             int native_y = j ? board.aux_hint.y : board.talk_hint.y;
             assert(native.y == (round ? KEY_POS(native_y) : native_y));
+#endif
             if (round && EDGE_INSET > 14)
                 assert(hypot(abs(hint->x)+hint->w/2,abs(hint->y)+hint->h/2) <= s_ring_in-3);
             int dx = abs(hint->x) - abs(speaker.x), dy = hint->y - speaker.y;
             assert(abs(dx) >= reach+hint->w/2 || abs(dy) >= reach+hint->h/2);
             lv_obj_t **hides = s_answers[ANSWER_HEARD].hides;
-            bool overlap = hint->y > 0 && abs(hint->x)-hint->w/2 < 154;
+            bool overlap = hint->y + (hint->h+1)/2 > 110 && abs(hint->x)-hint->w/2 < 154;
             assert((hides[0] == hint || hides[1] == hint) == overlap);
         }
         if (round && EDGE_INSET > 14) {
@@ -165,8 +195,10 @@ int main(void)
         assert(muse_target_turn(0,1,4,true) == 3);
         assert(muse_target_turn(3,1,4,true) == 2);
     }
+#if !CONFIG_MUSE_BOARD_WAVESHARE_S3_18
     check_face(true,false);
     check_face(true,true);
+#endif
     if (MUSE_PANEL_UPRIGHT) return 0;
     bool *holds[] = { &s_dark,&asleep,&voice,&busy,&s_indev,&s_volume_swiping,&s_touch_talk_down,
                       &confirm,&keypad,&update,&live,&portal };

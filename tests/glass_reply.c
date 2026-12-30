@@ -50,7 +50,7 @@ int main(void)
                 assert(a->lines > 0 && a->top >= s_read_top);
                 assert(a->top + a->h <= reply_bottom(a->w, s_ring_in));
                 assert(fits_across(a->w, a->top, s_ring_in));
-                if (!round) assert(a->w <= 296);
+                if (!round) { assert(a->w <= 296); assert(a->top + a->h <= 224-GLASS_RECT_FOOT); }
             }
         }
     }
