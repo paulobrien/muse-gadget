@@ -1,5 +1,7 @@
 # Waveshare AMOLED Wi-Fi builds
 
+See [Comparing standby battery use](battery.md) for the 1.8 and 1.75C history graphs, USB export and power rail investigation.
+
 Use the exact Waveshare part number printed on the board. Compare the PCB and vendor pinout as well, especially for a board sold under a generic name. Screen size, case style and USB ID 303A:1001 are insufficient. Stop if the board identity or detected flash capacity disagrees with the profile.
 
 | Build target | Waveshare ESP32-S3-Touch-AMOLED | Display | Flash | Talk button | Test status |

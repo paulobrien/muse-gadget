@@ -51,7 +51,8 @@ The two daily Wi-Fi test boards are the Waveshare S3-18 V2 and the round 32 MiB 
 
 - [ ] Verify the [Wi-Fi conversation build](docs/wifi-conversation.md) on the board. Check greeting on and off, tap to interrupt, hold to speak, follow-ups and the return to voice notes. Restart and confirm both settings persist.
 - [ ] Test a new outfit with no idle clip. Verify the breathing portrait, available poses, later upgrade to idle and recovery after an interrupted download.
-- [ ] Repeat the overnight battery comparison from a full charge. Record duration, battery percentage, screen state, wake count and firmware revision. Check touch to wake on battery and USB.
+- [x] Add 1.8 and 1.75C charge state, power rail readback, voltage history and the offline [battery report](docs/battery.md).
+- [ ] Repeat the [overnight battery comparison](docs/battery.md) from a full charge. Record duration, battery percentage, screen state, wake count and firmware revision. Check touch to wake on battery and USB.
 - [ ] Collect local turn timings before and after changes. Compare setup, first audible speech, interruptions and echo on the same Wi-Fi connection.
 
 ## Community installer and releases

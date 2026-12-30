@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Muse · Battery comparison</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#10161d;color:#e9eff5;font:16px/1.5 system-ui,sans-serif}
+main{width:min(1040px,94vw);margin:3rem auto}h1{font-size:clamp(1.8rem,4vw,2.6rem);letter-spacing:-.04em;margin:0}
+h2,h3,p{margin:0}h2{font-size:1.15rem}h3{font-size:1rem}p,small,footer{color:#abbac9}
+#boards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,350px),1fr));gap:1rem;margin:1.6rem 0}
+section,article{background:#18222e;border:1px solid #304052;padding:1.2rem;border-radius:1rem}
+b{font-size:1.6rem;display:block;margin:.35rem 0;font-variant-numeric:tabular-nums}
+section{margin-bottom:1rem}svg{width:100%;display:block;touch-action:pan-y;overflow:visible}
+text{font:13px system-ui,sans-serif;fill:#b1c1d0}output{display:block;font-size:.92rem;font-variant-numeric:tabular-nums}
+footer{font-size:.87rem}.live{color:#ffd493}article{border-top:3px solid var(--accent)}
+label{display:inline-flex;align-items:center;gap:.6rem;margin-bottom:.45rem;cursor:pointer}
+input{width:1.2rem;height:1.2rem;accent-color:#66dfc1}
+#scope{margin-bottom:1rem;font-size:.9rem}
+article h2{color:var(--accent)}small{display:block;margin-top:.5rem}
+</style>
+<main>
+<h1>Battery comparison</h1>
+<p>Gadget readings at collection time and the last measured battery run</p>
+<div id="boards"></div>
+<label><input id="align" type="checkbox">Compare longest uninterrupted battery runs</label>
+<p id="scope"></p>
+<div id="plots"></div>
+<footer>Solid lines show battery use. Dashed lines show USB power. Gaps mark restarts or missing readings.
+The timeline excludes time powered off.
+Gauge levels come from the power chip. Voltage is measured separately. Neither measures current.</footer>
+</main>
+<script>
+const devices=/*READINGS*/[];
+const colors=['#66dfc1','#a9baff'];
+const duration=s=>Math.floor(s/3600)+'h '+String(Math.floor(s/60)%60).padStart(2,'0')+'m';
+const pct=v=>Number.isFinite(v)&&v>=0?v+'%':'—';
+const volts=v=>v>0?(v/1000).toFixed(3)+' V':'—';
+function add(parent,tag,text){
+  const el=document.createElement(tag); el.textContent=text||''; parent.append(el); return el;
+}
+function svg(parent,tag,props,text){
+  const el=document.createElementNS('http://www.w3.org/2000/svg',tag);
+  for(const [k,v] of Object.entries(props)) el.setAttribute(k,v);
+  if(text!==undefined) el.textContent=text;
+  parent.append(el);return el;
+}
+// Ignore short replug events and never compare across a restart. Prefer
+// the latest of two equally long continuous runs.
+function longest(points){
+  let start=0, first=0, last=-1, span=0;
+  points.forEach((p,i)=>{
+    if(p[3]&1){start=i+1;return;}
+    if(p[3]&8) start=i;
+    const elapsed=p[0]-points[start][0];
+    if(elapsed>0 && elapsed>=span){first=start;last=i;span=elapsed;}
+  });
+  return points.slice(first,last+1);
+}
+let end=300;
+devices.forEach((d,i)=>{
+  const card=add(document.querySelector('#boards'),'article');
+  card.style.setProperty('--accent',colors[i]);
+  const previous=!d.last_run.started&&d.saved_run;
+  const l=d.live,r=previous||d.last_run;
+  add(card,'h2',d.name);
+  add(card,'b',pct(l.battery_pct)+'  ·  '+volts(l.battery_mv));
+  const phase=l.charge_done?'Charge complete':l.charging?'Charging':l.usb?'USB idle':'On battery';
+  add(card,'div',phase+'  ·  Target '+volts(l.target_mv)).className='live';
+  add(card,'p','Charger state '+l.phase.replaceAll('_',' '));
+  add(card,'p','Enabled rails  '+(l.rails.join(', ')||'none'));
+  if(r.started){
+    add(card,'small',(previous?'Before restart':r.running?'Running':'Last run')+'  ·  '+duration(r.secs));
+    add(card,'div',r.battery_pct.map(pct).join(' → ')+'  ·  '+r.battery_mv.map(volts).join(' → '));
+    add(card,'p','Screen off '+pct(r.screen_off)+'  ·  Light sleep '+(r.slept==null?'—':pct(r.slept)));
+  }else add(card,'p','No battery run since boot');
+  add(card,'small',d.fw+'  ·  '+d.when.replace('T',' '));
+  if(!d.storage) add(card,'small','History is in RAM only').className='live';
+  d.run=longest(d.points);
+});
+function plot(title,index,format){
+  const wrap=add(document.querySelector('#plots'),'section');
+  add(wrap,'h3',title);
+  const valid=p=>index===1?p[1]>0:p[2]>=0;
+  const values=devices.flatMap(d=>d.samples.filter(valid).map(p=>p[index]));
+  if(!values.length){add(wrap,'p','Waiting for readings');return;}
+  const chart=svg(wrap,'svg',{role:'img','aria-label':title});
+  const outputs=devices.map((d,i)=>{
+    const el=add(wrap,'output');el.style.color=colors[i];return el;
+  });
+  function render(){
+    chart.replaceChildren();
+    const W=Math.max(275,chart.clientWidth), left=70, width=W-left-15;
+    chart.setAttribute('viewBox','0 0 '+W+' 222');
+    const pad=index===1?20:2;
+    const lo=Math.max(0,Math.min(...values)-pad);
+    const hi=Math.min(index===1?8191:100,Math.max(...values)+pad);
+    const X=s=>left+width*s/end, Y=v=>177-(v-lo)*156/(hi-lo);
+    for(let i=0;i<=4;i++){
+      const y=177-i*39;
+      svg(chart,'line',{x1:left,y1:y,x2:W-15,y2:y,stroke:'#354658'});
+      svg(chart,'text',{x:left-9,y:y+4,'text-anchor':'end'},format(Math.round(lo+(hi-lo)*i/4)));
+    }
+    const ticks=W<530?2:5;
+    for(let i=0;i<=ticks;i++){
+      const sec=end*i/ticks;
+      svg(chart,'text',{x:X(sec),y:201,'text-anchor':i===0?'start':i===ticks?'end':'middle'},duration(sec));
+    }
+    devices.forEach((d,i)=>{
+      // Keep each USB segment in one path so the dash pattern survives
+      // when consecutive timestamps are only a few screen pixels apart.
+      let prev, path='';
+      function finish(){
+        if(path) svg(chart,'path',{d:path,fill:'none',stroke:colors[i],
+          'stroke-width':2.5,'stroke-dasharray':prev[3]&1?'5 4':'none'});
+        path='';prev=null;
+      }
+      for(const p of d.samples){
+        if(!valid(p)){finish();continue;}
+        if(p[3]&8) finish();
+        const pos=X(p[0])+' '+Y(p[index]);
+        if(prev) path+=' L'+pos;
+        if(!prev||((prev[3]^p[3])&7)){
+          svg(chart,'circle',{cx:X(p[0]),cy:Y(p[index]),r:3,fill:colors[i]});
+          finish();path='M'+pos;
+        }
+        prev=p;
+      }
+      finish();
+    });
+    const cursor=svg(chart,'line',{x1:left,x2:left,y1:18,y2:180,stroke:'#a8bfd8','stroke-dasharray':'3 4'});
+    function show(sec){
+      cursor.setAttribute('visibility',sec===null?'hidden':'visible');
+      if(sec!==null) for(const x of ['x1','x2'])cursor.setAttribute(x,X(sec));
+      devices.forEach((d,i)=>{
+        const points=d.samples;
+        const p=sec===null?points.at(-1):points.reduce((a,b)=>!a||Math.abs(b[0]-sec)<Math.abs(a[0]-sec)?b:a,null);
+        const pastEnd=sec!==null&&points.length&&sec>points.at(-1)[0];
+        outputs[i].textContent=d.name+'  ·  '+(pastEnd?'End of data':p?duration(p[0])+'  ·  '+format(p[index])+'  ·  '+
+          (p[3]&4?'Complete':p[3]&2?'Charging':p[3]&1?'USB':'Battery'):'No samples');
+      });
+    }
+    chart.onpointermove=e=>show(Math.max(0,Math.min(end,(e.clientX-chart.getBoundingClientRect().left-left)*end/width)));
+    chart.onpointerleave=()=>show(null);
+    show(null);
+  }
+  render();
+}
+const align=document.querySelector('#align');
+align.disabled=devices.some(d=>!d.run.length);
+function refresh(){
+  document.querySelector('#plots').replaceChildren();
+  document.querySelector('#scope').textContent=align.checked?
+    'Each trace starts at its first retained sample in the longest continuous stretch on battery. The runs may be from different times.':
+    'Each trace starts at its oldest retained sample. The cards above always show the latest readings.';
+  end=300;
+  for(const d of devices){
+    const points=align.checked?d.run:d.points;
+    d.samples=points.map(p=>[p[0]-points[0][0],...p.slice(1)]);
+    if(d.samples.length) end=Math.max(end,d.samples.at(-1)[0]);
+  }
+  plot('Battery level',2,pct);
+  plot('Cell voltage',1,volts);
+}
+align.onchange=refresh;
+window.addEventListener('resize',refresh);
+refresh();
+</script></html>
