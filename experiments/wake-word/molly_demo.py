@@ -19,7 +19,12 @@ def read_status(link):
             try:
                 data = json.loads(raw.partition(b'@molly ')[2])
                 keys = ('state', 'count', 'busy', 'cut', 'best')
-                return {k: int(data[k]) for k in keys}
+                status = {k: int(data[k]) for k in keys}
+                if "film" in data:
+                    status["film"] = bool(int(data["film"]))
+                if "trained" in data:
+                    status["trained"] = bool(int(data["trained"]))
+                return status
             except (ValueError, KeyError, TypeError):
                 continue
     return None
@@ -38,7 +43,7 @@ def show(port):
         obj.pack(anchor="w", fill="x", pady=4)
         return obj
 
-    label("MUSE     /     1.75C     •     USB DEMO", 10, ON, True)
+    label("MUSE     /     1.75C     •     VOICE DEMO", 10, ON, True)
     headline = label("Connecting…", 24, FG, True)
     copy = label("", 12, DIM, height=3)
     count = label("", 11, ON, True)
@@ -49,18 +54,23 @@ def show(port):
     pending = 0
     failures = 0
     last = OFF
+    filming = False
 
     def enable(enabled):
-        for button in (take, test, arm, reset):
+        for button in (take, test, arm, reset, film):
             button.configure(state="normal" if button in enabled else "disabled")
 
     def disconnect():
-        nonlocal link, passed
+        nonlocal link
         if link:
             link.close()
         link = None
-        passed = False
         enable(())
+        if filming or passed:
+            headline.configure(text="Gadget disconnected")
+            copy.configure(text="Use Settings → Sound → Filming mode on the gadget. Return to Molly to listen. Switch the screen off to stop. Reconnect USB to check the profile.")
+            count.configure(text="Offline  •  The PC cannot stop a call")
+            return
         headline.configure(text="Waiting for the gadget")
         copy.configure(text=f"Keep the round gadget on {port} and close any other serial monitors. Retrying…")
         count.configure(text="")
@@ -73,7 +83,7 @@ def show(port):
         if op == "clear":
             passed = False
         try:
-            if op in ("take", "test", "arm"):
+            if op in ("take", "test", "arm", "film"):
                 link.write(b'w')
             link.write(b'>molly.' + op.encode() + b'\n')
             pending = time.monotonic() + .20
@@ -95,15 +105,23 @@ def show(port):
     test = button("Practice", "test")
     arm = button("Arm one call", "arm")
     reset = button("Clear", "clear")
+    film = tk.Button(root, text="Start filming  ·  15 min", font=("Segoe UI", 12, "bold"),
+                     command=lambda: send("film"), relief="flat", cursor="hand2",
+                     bg=ON, fg=DARK, disabledforeground="#577880", pady=10, takefocus=False)
+    film.pack(fill="x")
     enable(())
-    label("Training and practice stay on the gadget. Only a live call sends audio to Muse. Close this window to clear the examples.", 10, DIM, height=3)
+    label("Only live calls send audio to Muse. Close leaves a practised profile on the gadget. Clear erases it. Screen off ends filming.", 10, DIM, height=3)
 
     def update(data):
-        nonlocal passed, last
+        nonlocal passed, last, filming
+        filming = data.get("film", False)
+        supported = "film" in data
         state, n = data["state"], data["count"]
         if state == OFF or n < 3:
             passed = False
-        if state == PASS:
+        if "trained" in data:
+            passed = data["trained"]
+        elif state == PASS:
             passed = True
         take.configure(text=f"Train {min(n+1, 3)} of 3" if n < 3 else "Trained")
         messages = {
@@ -122,13 +140,21 @@ def show(port):
         if n == 3:
             messages[READY] = (("Ready for another take", "Click Arm one call when you’re ready to film again.") if passed else
                                ("Three examples saved", "Click Practice, then say “Hey Molly” once. This check unlocks live calls."))
+        if supported and passed:
+            messages[PASS] = messages[READY] = ("Ready to film", "Click Start filming here or unplug and use Settings → Sound → Filming mode. Your profile lasts 30 minutes between sessions.")
+        if filming:
+            messages[LIVE] = ("Ready to unplug", "On Home, say “Hey Molly” and wait for the call to connect. Pause two seconds between calls. Stop in Settings → Sound → Filming mode.")
+            messages[HIT] = ("Wake phrase detected", "End the call on the gadget. Wait two seconds after the audio stops, then say “Hey Molly” for another take.")
         title, hint = messages[state]
         headline.configure(text=title, fg=ON if state in (TAKE, TEST, LIVE, PASS) else FG)
         copy.configure(text=hint)
         count.configure(text=f"{n} of 3 examples     •     " + ("Microphone test" if state in (TEST, TAKE) else
                         "Live call enabled" if state in (LIVE, HIT) else "Live trigger off"))
-        enable(() if state == HIT else (reset,) if state in (LIVE, TAKE, TEST) else
-               (take, reset) if n < 3 else (arm, test, reset) if passed else (test, reset))
+        if filming:
+            count.configure(text="Filming  •  Repeated calls enabled")
+        choices = (arm, test, reset, film) if supported else (arm, test, reset)
+        enable((reset,) if filming else () if state == HIT else (reset,) if state in (LIVE, TAKE, TEST) else
+               (take, reset) if n < 3 else choices if passed else (test, reset))
         last = state
 
     def poll():
@@ -160,7 +186,10 @@ def show(port):
     def close():
         if link:
             try:
-                link.write(b'>molly.clear\n')
+                if not passed:
+                    link.write(b'>molly.clear\n')
+                elif not filming:
+                    link.write(b'>molly.cancel\n')
                 link.flush()
             except serial.SerialException:
                 pass
