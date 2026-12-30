@@ -134,9 +134,10 @@ class Journal(unittest.TestCase):
             source = Path(tmp) / "controls.c"
             source.write_text(ui_harness())
             exe = Path(tmp) / "controls"
-            for c in (0, 1):
+            for c, square in ((0, 0), (1, 0), (0, 1)):
                 subprocess.run(["cc", "-std=c11", "-Wall", "-Wextra", "-Werror", "-I", M,
-                                f"-DCONFIG_MUSE_BOARD_WAVESHARE_S3_175C={c}", source, "-o", exe], check=True)
+                                f"-DCONFIG_MUSE_BOARD_WAVESHARE_S3_175C={c}",
+                                f"-DCONFIG_MUSE_BOARD_WAVESHARE_S3_18={square}", source, "-o", exe], check=True)
                 subprocess.run([exe], check=True, timeout=10)
 
     def test_offline_capture_recovery_and_manual_send(self):

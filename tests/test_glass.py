@@ -10,20 +10,21 @@ MUSE = Path(__file__).resolve().parents[1] / "sdk/esp32/components/muse"
 
 class Glass(unittest.TestCase):
     @unittest.skipUnless(shutil.which("gcc"), "requires GCC")
-    def test_round_slide(self):
+    def test_panel_slide(self):
         driver = (MUSE / "boards/muse_lcd_bands.c").read_text(encoding="utf8")
         state = driver.index('#include "muse_round_slide.h"')
         queue = driver.index("static esp_err_t queue_band(")
         with tempfile.TemporaryDirectory() as d:
             path = Path(d)
-            (path / "state.inc").write_text(driver[state:driver.index("#elif PANEL_EDGE", state)] +
+            (path / "state.inc").write_text(driver[state:driver.index("#endif", state)] +
                                              driver[driver.index("typedef struct {", state):driver.index("static const char *TAG", state)])
             (path / "queue.inc").write_text(driver[queue:driver.index("static void redraw_all", queue)])
             exe = path / "slide"
-            subprocess.run(["gcc", "-O2", "-std=c11", "-Wall", "-Wextra", "-Werror",
-                            "-I", d, "-I", str(MUSE / "boards"), "-I", str(MUSE), str(Path(__file__).with_name("glass_slide.c")),
-                            "-o", str(exe)], check=True)
-            subprocess.run([str(exe)], check=True)
+            for square in (0, 1):
+                subprocess.run(["gcc", f"-DCONFIG_MUSE_BOARD_WAVESHARE_S3_18={square}", "-O2", "-std=c11", "-Wall", "-Wextra", "-Werror",
+                                "-I", d, "-I", str(MUSE / "boards"), "-I", str(MUSE), str(Path(__file__).with_name("glass_slide.c")),
+                                "-o", str(exe)], check=True)
+                subprocess.run([str(exe)], check=True)
 
     @unittest.skipUnless(shutil.which("gcc"), "requires GCC")
     def test_call_mic(self):
@@ -74,7 +75,7 @@ class Glass(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             (Path(d) / "tick.inc").write_text(ui[start:ui.index("\n#endif", start)])
             swipe = ui.index("static atomic_bool s_swipe_paused;")
-            (Path(d) / "swipe.inc").write_text(ui[swipe:ui.index("\n#endif\n\n#if MUSE_GLASS && CONFIG_MUSE_BOARD_WAVESHARE_S3_175C", swipe)])
+            (Path(d) / "swipe.inc").write_text(ui[swipe:ui.index("\n#endif\n\n#if MUSE_GLASS", swipe)])
             exe = Path(d) / "tick"
             subprocess.run(["gcc", "-O2", "-std=c11", "-Wall", "-Wextra", "-Werror",
                             "-I", d, "-I", str(MUSE), str(MUSE / "muse_glass.c"),
@@ -99,7 +100,7 @@ class Glass(unittest.TestCase):
             subprocess.run([str(exe)], check=True)
 
     @unittest.skipUnless(shutil.which("gcc"), "requires GCC")
-    def test_round_strip_size(self):
+    def test_panel_strip_size(self):
         ui = (MUSE / "muse_ui.c").read_text(encoding="utf8")
         state = ui.index('#include "boards/muse_slide_rows.h"')
         paint = ui.index("static void slide_block_overlays(void)\n{")
@@ -107,18 +108,19 @@ class Glass(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             path = Path(d)
             (path / "size.inc").write_text(
-                ui[state:ui.index("\n#endif", state)] + "\n" +
+                ui[state:ui.index("\n#if CONFIG_MUSE_AVATAR_SYNC", state)] + "\n" +
                 ui[start:ui.index("\n#endif", start)] + "\n" +
                 ui[ui.index("void muse_ui_slide_lines("):ui.index("static void tile_changed_cb(")] +
                 ui[paint:ui.index("\n#endif", paint)])
             exe = path / "size"
-            subprocess.run(["gcc", "-O2", "-std=c11", "-Wall", "-Wextra", "-Werror",
-                            "-I", d, "-I", str(MUSE), str(Path(__file__).with_name("glass_strip_size.c")),
-                            "-o", str(exe)], check=True)
-            subprocess.run([str(exe)], check=True)
+            for square in (0, 1):
+                subprocess.run(["gcc", f"-DCONFIG_MUSE_BOARD_WAVESHARE_S3_18={square}", "-O2", "-std=c11", "-Wall", "-Wextra", "-Werror",
+                                "-I", d, "-I", str(MUSE), str(Path(__file__).with_name("glass_strip_size.c")),
+                                "-o", str(exe)], check=True)
+                subprocess.run([str(exe)], check=True)
 
     @unittest.skipUnless(shutil.which("gcc"), "requires GCC")
-    def test_round_stream(self):
+    def test_panel_stream(self):
         driver = (MUSE / "boards/muse_lcd_bands.c").read_text(encoding="utf8")
         start = driver.index("#define QSPI_CMD(")
         end = driver.index("static void send_band_pieces(", start)
@@ -126,10 +128,11 @@ class Glass(unittest.TestCase):
             path = Path(d)
             (path / "stream.inc").write_text(driver[start:end])
             exe = path / "stream"
-            subprocess.run(["gcc", "-O2", "-std=c11", "-Wall", "-Wextra", "-Werror",
-                            "-I", d, str(Path(__file__).with_name("glass_stream.c")),
-                            "-o", str(exe)], check=True)
-            subprocess.run([str(exe)], check=True)
+            for square in (0, 1):
+                subprocess.run(["gcc", f"-DCONFIG_MUSE_BOARD_WAVESHARE_S3_18={square}", "-O2", "-std=c11", "-Wall", "-Wextra", "-Werror",
+                                "-I", d, str(Path(__file__).with_name("glass_stream.c")),
+                                "-o", str(exe)], check=True)
+                subprocess.run([str(exe)], check=True)
 
     @unittest.skipUnless(shutil.which("gcc"), "requires GCC")
     def test_panel_worker(self):

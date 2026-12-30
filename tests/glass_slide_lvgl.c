@@ -14,13 +14,13 @@ static lv_obj_t *s_tv;
 #define muse_edge_slide_drain() ((void)0)
 #include "paint.inc"
 
-static uint16_t a[466*76], b[466*76], img[466*466], other[466*466];
+static uint16_t a[SLIDE_W*SLIDE_H], b[SLIDE_W*SLIDE_H], img[SLIDE_W*SLIDE_SCREEN_H], other[SLIDE_W*SLIDE_SCREEN_H];
 
 static void flush(lv_display_t *d, const lv_area_t *area, uint8_t *src)
 {
     for (int y = area->y1;y <= area->y2;y++) {
         int w = (area->x2-area->x1+1)*2;
-        memcpy(img+y*466+area->x1, src, w);
+        memcpy(img+y*SLIDE_W+area->x1, src, w);
         src += w;
     }
     lv_display_flush_ready(d);
@@ -29,7 +29,7 @@ static void flush(lv_display_t *d, const lv_area_t *area, uint8_t *src)
 int main(void)
 {
     lv_init();
-    lv_display_t *d = lv_display_create(466, 466);
+    lv_display_t *d = lv_display_create(SLIDE_W, SLIDE_SCREEN_H);
     lv_display_set_color_format(d, LV_COLOR_FORMAT_RGB565_SWAPPED);
     lv_display_set_buffers(d, a, b, sizeof(a), LV_DISPLAY_RENDER_MODE_PARTIAL);
     lv_display_set_tile_cnt(d, 1);
@@ -61,7 +61,7 @@ int main(void)
     lv_obj_update_layout(screen);
     lv_refr_now(d);
     for (int i = 1; i <= 128; i++) {
-        int pos = 480+((i <= 64 ? i : 129-i)*33)%900;
+        int pos = SLIDE_W+14+((i <= 64 ? i : 129-i)*33)%(2*SLIDE_W-32);
         if (i % 13 == 0) lv_obj_set_y(overlay, (i*7)%380 - 190);
         lv_obj_set_hidden(overlay, i%11 < 3);
         lv_obj_scroll_to_x(s_tv, pos, LV_ANIM_OFF);
@@ -81,7 +81,7 @@ int main(void)
             return 2;
         }
     }
-    printf("128 full screen comparisons passed. Reused %u pixels\n", s_reused);
+    printf("%dx%d, 128 full screen comparisons passed. Reused %u pixels\n", SLIDE_W, SLIDE_SCREEN_H, s_reused);
     slide_cache_drop();
     return s_reused == 0;
 }

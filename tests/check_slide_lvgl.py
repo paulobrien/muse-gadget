@@ -30,7 +30,7 @@ def check(out):
     ui = (MUSE / "muse_ui.c").read_text()
     state = ui.index('#include "boards/muse_slide_rows.h"')
     paint = ui.index("static void slide_block_overlays(void)\n{")
-    (out / "paint.inc").write_text(ui[state:ui.index("\n#endif", state)] + "\n" +
+    (out / "paint.inc").write_text(ui[state:ui.index("\n#if CONFIG_MUSE_AVATAR_SYNC", state)] + "\n" +
                                     ui[paint:ui.index("\n#endif", paint)])
     gcc = ["gcc", "-pthread", "-DLV_CONF_INCLUDE_SIMPLE", "-I.", "-Iinclude", "-I", str(MUSE)]
 
@@ -43,9 +43,10 @@ def check(out):
     with ThreadPoolExecutor(max_workers=8) as pool:
         objects = list(pool.map(compile_object, enumerate((out / "src").rglob("*.c"))))
     subprocess.run(["ar", "rcs", "liblv.a", *objects], cwd=out, check=True)
-    subprocess.run([*gcc, HERE / "glass_slide_lvgl.c", "liblv.a", "-lm", "-o", "check"],
-                   cwd=out, check=True)
-    subprocess.run(["./check"], cwd=out, timeout=30, check=True)
+    for square in (0, 1):
+        subprocess.run([*gcc, f"-DCONFIG_MUSE_BOARD_WAVESHARE_S3_18={square}", HERE / "glass_slide_lvgl.c", "liblv.a", "-lm", "-o", "check"],
+                       cwd=out, check=True)
+        subprocess.run(["./check"], cwd=out, timeout=30, check=True)
 
 
 if __name__ == "__main__":

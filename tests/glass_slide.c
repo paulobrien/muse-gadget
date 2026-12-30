@@ -4,7 +4,10 @@
 #include "boards/muse_round_slide.h"
 
 enum { D = MUSE_SLIDE_DIAMETER, DMA = D * 4 };
-static uint16_t src[D * D], dst[DMA + 1];
+static uint16_t src[D * D];
+#if !CONFIG_MUSE_BOARD_WAVESHARE_S3_18
+static uint16_t dst[DMA + 1];
+#endif
 
 #include <stdatomic.h>
 #define PANEL_EDGE 1
@@ -27,6 +30,28 @@ enum { ESP_OK, ESP_FAIL, pdTRUE = 1 };
 
 int main(void)
 {
+#if CONFIG_MUSE_BOARD_WAVESHARE_S3_18
+    s_cols = SLIDE_W;
+    s_rows = SLIDE_SCREEN_H;
+    muse_edge_slide(true);
+    for (turn = 0; turn <= 2; turn += 2) {
+        int bands = 0;
+        for (int y = 0; y < 448; y += SLIDE_H) {
+            assert(queue_band(NULL, NULL, 0, y, 368, y+SLIDE_H, src, NULL) == ESP_OK);
+            assert(band.slide && !band.inset && band.continuation == (y != 0));
+            assert(band.x1 == 0 && band.x2 == 368);
+            assert(band.y1 == (turn ? 448-y-SLIDE_H : y));
+            assert(band.y2 == band.y1 + SLIDE_H);
+            ++bands;
+        }
+        assert(bands == 7);
+    }
+    assert(queue_band(NULL, NULL, 2, 0, 368, 64, src, NULL) == ESP_OK && !band.slide);
+    edge_epoch = 1;
+    assert(queue_band(NULL, NULL, 0, 0, 368, 64, src, NULL) == ESP_OK && !band.slide);
+    slide_status();
+    return 0;
+#else
     assert(queue_band(NULL, NULL, 0, 0, D, 76, src, NULL) == ESP_OK && !band.slide);
     muse_edge_slide(true);
     edge_epoch = 1;
@@ -98,4 +123,5 @@ int main(void)
     }
     slide_status();
     return 0;
+#endif
 }

@@ -1,4 +1,4 @@
-"""Repeat the 1.75C Home swipe benchmark. Prints timing counters only."""
+"""Repeat the 1.75C or 1.8 Home swipe benchmark. Prints timing counters only."""
 import argparse
 import json
 import time
@@ -24,13 +24,16 @@ def query(port, command, tag=None):
     raise SystemExit(f"Missing {command} response")
 
 
-def swipe(port, dest, ms):
+def swipe(port, dest, ms, width, height):
     before = query(port, "glass")
     if before["mode"] != 1 or before["paused"] or "slide_us" not in before:
         raise SystemExit("Expected an idle Home screen with slide counters")
-    x1, x2 = (79, 377) if dest == "notes" else (377, 79)
+    x1, x2 = round(79 * width / 466), round(377 * width / 466)
+    if dest != "notes":
+        x1, x2 = x2, x1
+    y = height // 2
     start = time.monotonic()
-    port.write(f">press={x1},233,{x2},233,{ms}\n".encode())
+    port.write(f">press={x1},{y},{x2},{y},{ms}\n".encode())
     paused = None
     while time.monotonic() - start < 2.8:
         time.sleep(.027)
@@ -55,13 +58,21 @@ def swipe(port, dest, ms):
 
 def run(port, lines=None):
     port.write(b"\n")
-    if query(port, "status")["board"] != "Waveshare ESP32-S3-Touch-AMOLED-1.75C":
-        raise SystemExit("Expected a round 1.75C")
+    board = query(port, "status")["board"]
+    if board == "Waveshare ESP32-S3-Touch-AMOLED-1.75C":
+        width, height, angles, limit = 466, 466, (90,), 76
+    elif board == "Waveshare ESP32-S3-Touch-AMOLED-1.8":
+        width, height, angles, limit = 368, 448, (0, 180), 64
+    else:
+        raise SystemExit("Expected a 1.75C or 1.8")
+    if lines is not None and lines > limit:
+        raise SystemExit(f"Maximum strip size for this board is {limit}")
     if query(port, "notes.status", "notes")["action"]:
         raise SystemExit("Voice Notes busy")
     motion = query(port, "motion")
-    if motion["angle"] != 90:
-        raise SystemExit("Use the 90 degree orientation for comparison")
+    if motion["angle"] not in angles:
+        raise SystemExit(f"Use one of these orientations for comparison: {angles}")
+    print(board, motion["angle"], "degrees")
     if motion["asleep"]:
         port.write(b"w")
     time.sleep(2)
@@ -69,7 +80,7 @@ def run(port, lines=None):
         port.write(f">slide.lines={lines}\n".encode())
         if query(port, "glass").get("lines") != lines:
             raise SystemExit("Could not set strip size")
-    results = [swipe(port, dest, ms) for dest in ("notes", "settings") for ms in (320, 320, 320, 850, 850)]
+    results = [swipe(port, dest, ms, width, height) for dest in ("notes", "settings") for ms in (320, 320, 320, 850, 850)]
     if query(port, "glass")["mode"] == 1 and motion["asleep"]:
         port.write(b"z")
     micros = sum(r["slide_us"] for r in results)
@@ -80,9 +91,9 @@ def run(port, lines=None):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--port", required=True, help="USB port of the idle 1.75C on Home")
+    parser.add_argument("--port", required=True, help="USB port of the idle 1.75C or 1.8 on Home")
     parser.add_argument("--lines", type=int, choices=range(16, 77, 2), metavar="EVEN",
-                        help="Set a volatile 1.75C strip size (16–76 lines) for this and subsequent swipes")
+                        help="Volatile strip height in lines (1.8 up to 64, 1.75C up to 76)")
     args = parser.parse_args()
     with serial.Serial(port=None, baudrate=115200, timeout=.1, write_timeout=2) as device:
         device.port = args.port

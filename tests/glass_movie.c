@@ -5,7 +5,7 @@
 #include <stdatomic.h>
 #include <stdint.h>
 #include <stddef.h>
-#define ROUND_MOVIE 1
+#define GLASS_MOVIE 1
 enum { MUSE_AVATAR_FAST_SMOOTH=1, GLASS_HOME=1, MUSE_MODE_IDLE=0 };
 typedef struct { unsigned revision; } muse_avatar_image_t;
 typedef int lv_timer_t;

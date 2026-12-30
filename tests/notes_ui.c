@@ -51,7 +51,7 @@ int main(void)
     assert(!count);
     muse_notes_tile_visible(true);
     muse_notes_tile_visible(true);
-#if CONFIG_MUSE_BOARD_WAVESHARE_S3_175C
+#if CONFIG_MUSE_BOARD_WAVESHARE_S3_175C || CONFIG_MUSE_BOARD_WAVESHARE_S3_18
     assert(!count);
     muse_notes_tile_tick();
 #endif
@@ -89,7 +89,7 @@ int main(void)
     on_journal(s_quick.main);
     assert(count == 4);
     muse_notes_tile_visible(true);
-#if CONFIG_MUSE_BOARD_WAVESHARE_S3_175C
+#if CONFIG_MUSE_BOARD_WAVESHARE_S3_175C || CONFIG_MUSE_BOARD_WAVESHARE_S3_18
     assert(count == 4 && !s_quick.confirm);
     muse_notes_tile_tick();
     assert(count == 4);
