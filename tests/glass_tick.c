@@ -74,6 +74,7 @@ static lv_anim_t *anim;
 #define lv_event_get_scroll_anim(e) anim
 #define lv_anim_set_duration(a, v) (*(a) = (v))
 #define lv_anim_speed_clamped(speed, lo, hi) ((speed) + (lo) + (hi))
+static void slide_cache_drop(void) {}
 static void muse_edge_slide(bool enabled) { slide = enabled; }
 static void muse_avatar_motion_swiping(bool active) { decoder_paused = active; }
 #include "swipe.inc"

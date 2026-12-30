@@ -74,7 +74,7 @@ class Glass(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             (Path(d) / "tick.inc").write_text(ui[start:ui.index("\n#endif", start)])
             swipe = ui.index("static atomic_bool s_swipe_paused;")
-            (Path(d) / "swipe.inc").write_text(ui[swipe:ui.index("\n#endif\n\nstatic void tile_changed_cb", swipe)])
+            (Path(d) / "swipe.inc").write_text(ui[swipe:ui.index("\n#endif\n\n#if MUSE_GLASS && CONFIG_MUSE_BOARD_WAVESHARE_S3_175C", swipe)])
             exe = Path(d) / "tick"
             subprocess.run(["gcc", "-O2", "-std=c11", "-Wall", "-Wextra", "-Werror",
                             "-I", d, "-I", str(MUSE), str(MUSE / "muse_glass.c"),
@@ -95,6 +95,25 @@ class Glass(unittest.TestCase):
             exe = path / "movie"
             subprocess.run(["gcc", "-O2", "-std=c11", "-Wall", "-Wextra", "-Werror",
                             "-I", d, str(Path(__file__).with_name("glass_movie.c")),
+                            "-o", str(exe)], check=True)
+            subprocess.run([str(exe)], check=True)
+
+    @unittest.skipUnless(shutil.which("gcc"), "requires GCC")
+    def test_round_strip_size(self):
+        ui = (MUSE / "muse_ui.c").read_text(encoding="utf8")
+        state = ui.index('#include "boards/muse_slide_rows.h"')
+        paint = ui.index("static void slide_block_overlays(void)\n{")
+        start = ui.index("static void slide_render(")
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d)
+            (path / "size.inc").write_text(
+                ui[state:ui.index("\n#endif", state)] + "\n" +
+                ui[start:ui.index("\n#endif", start)] + "\n" +
+                ui[ui.index("void muse_ui_slide_lines("):ui.index("static void tile_changed_cb(")] +
+                ui[paint:ui.index("\n#endif", paint)])
+            exe = path / "size"
+            subprocess.run(["gcc", "-O2", "-std=c11", "-Wall", "-Wextra", "-Werror",
+                            "-I", d, "-I", str(MUSE), str(Path(__file__).with_name("glass_strip_size.c")),
                             "-o", str(exe)], check=True)
             subprocess.run([str(exe)], check=True)
 

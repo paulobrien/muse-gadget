@@ -44,15 +44,16 @@ def swipe(port, dest, ms):
         raise SystemExit("Drag or snap timed out")
     if after["mode"] != 0 or after["fault"] != before["fault"]:
         raise SystemExit("Unexpected destination state or display fault")
-    fields = ("slide_intervals", "slide_us", "bands", "send_us", "te_us", "wire_bytes", "wait_us")
+    fields = ("slide_intervals", "slide_us", "bands", "send_us", "te_us", "wire_bytes", "wait_us",
+              "render_us", "passes", "blit_us", "copy_us", "reuse_px", "reuse_us")
     counts = {k: (after[k] - before[k]) % 2**32 for k in fields if k in before}
-    print(json.dumps(dict(dest=dest, gesture_ms=ms, start_ms=paused, settled_ms=elapsed, **counts)), flush=True)
+    print(json.dumps(dict(lines=before.get("lines"), dest=dest, gesture_ms=ms, start_ms=paused, settled_ms=elapsed, **counts)), flush=True)
     port.write(b">page=face\n")
     time.sleep(1.35)
     return counts
 
 
-def run(port):
+def run(port, lines=None):
     port.write(b"\n")
     if query(port, "status")["board"] != "Waveshare ESP32-S3-Touch-AMOLED-1.75C":
         raise SystemExit("Expected a round 1.75C")
@@ -64,6 +65,10 @@ def run(port):
     if motion["asleep"]:
         port.write(b"w")
     time.sleep(2)
+    if lines is not None:
+        port.write(f">slide.lines={lines}\n".encode())
+        if query(port, "glass").get("lines") != lines:
+            raise SystemExit("Could not set strip size")
     results = [swipe(port, dest, ms) for dest in ("notes", "settings") for ms in (320, 320, 320, 850, 850)]
     if query(port, "glass")["mode"] == 1 and motion["asleep"]:
         port.write(b"z")
@@ -76,9 +81,11 @@ def run(port):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", required=True, help="USB port of the idle 1.75C on Home")
+    parser.add_argument("--lines", type=int, choices=range(16, 77, 2), metavar="EVEN",
+                        help="Set a volatile 1.75C strip size (16–76 lines) for this and subsequent swipes")
     args = parser.parse_args()
     with serial.Serial(port=None, baudrate=115200, timeout=.1, write_timeout=2) as device:
         device.port = args.port
         device.dtr = device.rts = False
         device.open()
-        run(device)
+        run(device, args.lines)
