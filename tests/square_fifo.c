@@ -87,6 +87,16 @@ int main(int argc, char **argv) {
         now += 150;
         assert(!muse_motion_tick(now) && bursts == j + 1);
     }
+    if (IS("four")) {
+        /* A four-sample batch with exactly two samples above 1.15 g.
+         * A 37 ms interval would miss the classifier's 40 ms dwell. */
+        reg[0x15] = 12;
+        fifo[11] = fifo[17] = 179;
+        fifo[23] = 192;
+        assert(muse_motion_tick(now + 150));
+        assert(muse_motion_wake_count() == 1 && !reg[0x14]);
+        return 0;
+    }
     if (IS("button")) asleep = false;
     if (IS("schedule")) scheduled = true;
     if (IS("disable")) lift = false;

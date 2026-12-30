@@ -20,7 +20,7 @@ class RoundStandby(unittest.TestCase):
     def test_square_fifo(self):
         self.run_board("18", "square_fifo.c", (
             "lift", "button", "timeout", "disable", "schedule", "wrap", "overflow",
-            "partial", "empty", "read", "start", "oversize", "slow", "late", "legacy",
+            "partial", "empty", "read", "start", "oversize", "slow", "late", "legacy", "four",
         ))
 
     def run_board(self, board, harness, cases):

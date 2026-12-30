@@ -65,6 +65,7 @@ def deliveries(samples, period, phase, policy):
     for t, *axes in samples:
         read = t + (phase - t) % period
         buckets.setdefault(read, []).append((t, axes))
+    previous = None
     for read, batch in buckets.items():
         if policy == "latest":
             batch = batch[-1:]
@@ -73,10 +74,19 @@ def deliveries(samples, period, phase, policy):
                 t = read
             elif policy == "21Hz":
                 t = read - round((len(batch) - 1 - i) * 1000 / 21)
+            elif policy == "1.3.17":
+                # read_batch() in muse_motion.c bounds the inferred sample
+                # span by time since the preceding successful batch.
+                count = len(batch)
+                span = ((count - 1) * 1000 + 10) // 21
+                if previous is not None:
+                    span = min(span, read - previous - 1)
+                t = read if count == 1 else read - ((count - 1 - i) * span + (count - 1) // 2) // (count - 1)
             yield t, axes, read, 0
+        previous = read
 
 
-POLICIES = ("latest", "burst", "one-clock", "ordered", "21Hz")
+POLICIES = ("latest", "burst", "one-clock", "ordered", "21Hz", "1.3.17")
 
 
 def run(exe):
@@ -147,7 +157,7 @@ def run(exe):
             brake = sum(bool(events[cases["brake", policy, period, i]]) for i in range(period))
             print(f"{policy:9} {period} {misses['pickup']:8}/{period} {misses['cycle']:9}/{period}"
                   f" {extra:13} {max(delays, default='-'):16} {lift:12} {brake:13}")
-            if policy == "ordered":
+            if policy in ("ordered", "1.3.17"):
                 assert not extra and not lift and not brake and not any(misses.values()) and max(delays) < period
 
 

@@ -15,8 +15,8 @@ The 32 MiB 1.75C trial uses GPIO21 for wake on motion. The rectangular board nee
 
 ## 1.8 local 1.3.17 trial
 
-The signed local build is `1.3.17+g12fa68df`. Its app is 3,084,288 bytes
-and its SHA-256 is `6e0928bdc8d8bf2aac62309f397d1ee46bcac2b17aaee042f2222db594406717`.
+The signed local build is `1.3.17+g06b2c4b5`. Its app is 3,084,288 bytes
+and its SHA-256 is `0b3f78e4648c19b7298fc06fcd391329e2c57774d6fed8b890c19f6a4521a5b0`.
 The build is a candidate for testing after the existing overnight run.
 Export both [battery histories](../../docs/battery.md#run-an-overnight-comparison)
 before restarting either board.
@@ -30,6 +30,13 @@ power-button wait. The firmware follows sections 5.10 and 8 of the
 It replays XYZ samples in order through the existing axis conversion and lift
 classifier, estimating their times at 21 Hz and ending at the poll time. The
 IMU supplies sample order. The individual timestamps are estimates.
+
+In the first simulation, dividing a 150 ms window by four samples could
+put two readings only 37 ms apart, below the 40 ms lift threshold. Four
+samples span three intervals. Preserving that spacing reduced the maximum
+added detection delay from 252 to 149 ms across 150 simulated poll phases.
+The five captures and two synthetic cases produced no missed or extra
+wakes. These are replay results before hardware testing.
 
 Run `>motion` while resting and after a lift. `fifo` reports current use,
 `batches` and `samples` are cumulative successful reads since boot.
