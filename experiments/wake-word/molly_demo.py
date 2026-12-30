@@ -11,6 +11,9 @@ BG, FG, DIM, ON, DARK = "#111821", "#f4f8ff", "#bac8dc", "#89efd2", "#091622"
 
 
 def read_status(link):
+    # Each command also echoes a snapshot, often from before the audio
+    # task picked it up. Don't accumulate one old reply per button press.
+    link.reset_input_buffer()
     link.write(b'>molly.status\n')
     end = time.monotonic() + .45
     while time.monotonic() < end:
@@ -55,13 +58,24 @@ def show(port):
     failures = 0
     last = OFF
     filming = False
+    timer = None
+    requested_at = observed_at = None
+    report = ""
+
+    def schedule(delay, callback):
+        nonlocal timer
+        if timer is not None:
+            root.after_cancel(timer)
+        timer = root.after(delay, callback)
 
     def enable(enabled):
         for button in (take, test, arm, reset, film):
             button.configure(state="normal" if button in enabled else "disabled")
 
     def disconnect():
-        nonlocal link
+        nonlocal link, requested_at, observed_at, report
+        requested_at = observed_at = None
+        report = ""
         if link:
             link.close()
         link = None
@@ -75,22 +89,49 @@ def show(port):
         copy.configure(text=f"Keep the round gadget on {port} and close any other serial monitors. Retrying…")
         count.configure(text="")
 
+    def countdown(seconds):
+        nonlocal requested_at, pending
+        if seconds:
+            headline.configure(text=f"Get ready… {seconds}", fg=FG)
+            copy.configure(text="Wait for Speak now, then say “Hey Molly” once.")
+            schedule(1000, lambda: countdown(seconds - 1))
+            return
+        try:
+            link.write(b'>molly.take\n')
+            requested_at = time.monotonic()
+            pending = requested_at + .04
+            headline.configure(text="Opening microphone…")
+            schedule(45, poll)
+        except (OSError, serial.SerialException):
+            pending = 0
+            disconnect()
+            schedule(1500, poll)
+
     def send(op):
-        nonlocal pending, passed
+        nonlocal pending, passed, requested_at, observed_at, report
         if not link or pending:
             return
         enable(())
+        requested_at = observed_at = None
+        report = ""
         if op == "clear":
             passed = False
         try:
             if op in ("take", "test", "arm", "film"):
                 link.write(b'w')
+            if op == "take":
+                # Wake first. The capture window starts only after the countdown.
+                pending = float("inf")
+                countdown(2)
+                return
             link.write(b'>molly.' + op.encode() + b'\n')
-            pending = time.monotonic() + .20
+            pending = time.monotonic() + .06
             headline.configure(text="Getting ready…")
-        except serial.SerialException:
+            schedule(65, poll)
+        except (OSError, serial.SerialException):
             pending = 0
             disconnect()
+            schedule(1500, poll)
 
     def button(title, action, primary=False):
         b = tk.Button(actions, text=title, font=("Segoe UI", 11, "bold"),
@@ -113,7 +154,7 @@ def show(port):
     label("Only live calls send audio to Muse. Close leaves a practised profile on the gadget. Clear erases it. Screen off ends filming.", 10, DIM, height=3)
 
     def update(data):
-        nonlocal passed, last, filming
+        nonlocal passed, last, filming, requested_at, observed_at, report
         filming = data.get("film", False)
         supported = "film" in data
         state, n = data["state"], data["count"]
@@ -145,11 +186,23 @@ def show(port):
         if filming:
             messages[LIVE] = ("Ready to unplug", "On Home, say “Hey Molly” and wait for the call to connect. Pause two seconds between calls. Stop in Settings → Sound → Filming mode.")
             messages[HIT] = ("Wake phrase detected", "End the call on the gadget. Wait two seconds after the audio stops, then say “Hey Molly” for another take.")
+        if requested_at is not None:
+            now = time.monotonic()
+            if state == TAKE:
+                if observed_at is None:
+                    observed_at = now
+                report = f"Listening  •  {now-observed_at:.1f} s"
+            else:
+                cue = f"{now-observed_at:.1f} s" if observed_at is not None else "missed"
+                report = f"Total {now-requested_at:.1f} s  •  Prompt {cue}"
+                requested_at = observed_at = None
         title, hint = messages[state]
         headline.configure(text=title, fg=ON if state in (TAKE, TEST, LIVE, PASS) else FG)
         copy.configure(text=hint)
         count.configure(text=f"{n} of 3 examples     •     " + ("Microphone test" if state in (TEST, TAKE) else
                         "Live call enabled" if state in (LIVE, HIT) else "Live trigger off"))
+        if report and state in (TAKE, READY, QUIET, LENGTH):
+            count.configure(text=f"{n} of 3 examples  •  {report}")
         if filming:
             count.configure(text="Filming  •  Repeated calls enabled")
         choices = (arm, test, reset, film) if supported else (arm, test, reset)
@@ -181,7 +234,7 @@ def show(port):
         except (OSError, serial.SerialException):
             pending = 0
             disconnect()
-        root.after(120 if pending or last in (TAKE, TEST, LIVE) else 600 if link else 1500, poll)
+        schedule(65 if pending or last == TAKE else 120 if last in (TEST, LIVE) else 600 if link else 1500, poll)
 
     def close():
         if link:
@@ -197,7 +250,7 @@ def show(port):
         root.destroy()
 
     root.protocol("WM_DELETE_WINDOW", close)
-    root.after(100, poll)
+    schedule(100, poll)
     root.after(250, root.lift)
     root.mainloop()
 
