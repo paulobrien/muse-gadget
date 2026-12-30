@@ -2,11 +2,25 @@
 
 The 1.3.8 trial adds a battery history to the Waveshare 1.8 and 1.75C Wi-Fi builds. It leaves charger settings, gauge readings and the boards' power rail policies unchanged.
 
+## Square rail trial
+
+Use the 1.3.9 trial on the 1.8 V2 and keep the 1.75C on 1.3.8. The [1.8 driver](../sdk/esp32/components/muse/boards/board_waveshare_s3_18.c) now checks for the [V2 touch controller](https://github.com/waveshareteam/ESP32-S3-Touch-AMOLED-1.8/blob/main/examples/factory/original/README.md) at 0x15, the ES8311 at 0x18 and the QMI8658 at 0x6B. If all three respond, it clears DCDC2–4, ALDO2–4, BLDO1–2, CPUSLDO and DLDO1–2. DCDC1, ALDO1, DCDC5, RTCLDO, the charger and the gauge keep their previous settings.
+
+The firmware reads back the changed registers after 100 ms and probes all three devices again. On failure it attempts to restore the original enables. It skips the change if the initial probes or PMU reads fail. Verify the result with `>power.live` after boot and again with the screen asleep. The trial changes hardware registers. Reverting the app alone does not guarantee that the PMU resets to its factory state.
+
+For the comparison, use **60 seconds**, **Hey Muse off**, **Lift to wake on**, **Face-down quiet off** and **Auto** orientation on both. The round gadget uses an interrupt for lift detection while the square polls the accelerometer. Keep the gadgets stationary to minimise accidental wakes. The square's previous run is the best reference for the effect of the new rail policy. The two boards have different cells, chargers and standby behaviour.
+
+### USB checks on the 1.8 V2
+
+The signed square trial `1.3.9+g45dc1f04` reported DCDC1 and ALDO1 awake, asleep on USB and awake again. The earlier 1.3.8 baseline had 13 outputs enabled. Its 4.20 V charge target remained unchanged. The round 1.3.8 reference still reported two outputs and a 4.10 V target. These are the regulator enable bits read on USB. They do not measure current or identify the cause of the standby loss.
+
+The square booted online, passed the peripheral check, decoded and rendered the avatar, accepted an injected swipe, opened Battery, returned Home and cycled sleep and wake. The local speaker and microphone loopback returned tone levels above the measured noise floor at all eight gain settings. Volume and microphone gain were restored. A real voice call and an unplugged run are separate checks.
+
 ## Run an overnight comparison
 
 1. On each gadget, open **Settings → Battery**. Scroll to the two charts. The level comes from the AXP2101 gauge. Voltage is the chip's separate battery measurement. **Full** means the charger has reported completion, even if the gauge reads 95%. **USB idle** means the external supply is present without confirmed completion.
 2. Use the same Wi-Fi network, sleep timeout, lift and quiet settings on both boards. Turn wake word off. Charge both until **Full**, or record the actual state if one never gets there. Save any earlier history you want to keep.
-3. With both plugged in, tap **Start over** on each within a minute of the other. This clears battery history and the usage meter. It leaves the gauge calibration and other settings intact. Let each collect a plugged-in reading, then disconnect them together.
+3. Disconnect both together. Each unplug starts a new usage run automatically. For a clean timeline, you can optionally tap **Start over** before disconnecting. This clears past battery history and the usage meter while keeping gauge calibration and other settings intact.
 4. Leave both face up, side by side and undisturbed for the same 12–16 hours. Keep them away from motion and avoid calls. Record the unplug and return times. Note any restarts or unexpected wakes.
 5. Reconnect without pressing Reset. Wait a minute for the power monitor. Run the export from the repository root with the correct local ports. Either board also works alone.
 
@@ -38,7 +52,7 @@ The [published schematic](https://files.waveshare.com/wiki/ESP32-S3-Touch-AMOLED
 | ALDO2–4 | No matching loads identified | Check enable bits |
 | BLDO1–2, CPUSLDO, DLDO1–2 | No loads apparent | Check enable bits |
 
-The [round board driver](../sdk/esp32/components/muse/boards/board_waveshare_s3_175c.c) already requests just DCDC1 and ALDO1 among software-controlled outputs. The [1.8 driver](../sdk/esp32/components/muse/boards/board_waveshare_s3_18.c) keeps its existing policy. A set bit cannot tell us the current drawn by that rail. If an extra output is enabled, confirm the wiring first. For a subsequent controlled test, change only one confirmed spare at a time and compare sleep and wake, touch, motion, Wi-Fi, audio, RTC and battery behaviour on that same board. If only the expected outputs are enabled, prioritise sleep residency, peripheral standby and cell condition.
+The [round board driver](../sdk/esp32/components/muse/boards/board_waveshare_s3_175c.c) already requests just DCDC1 and ALDO1 among software-controlled outputs. The 1.8 baseline on 1.3.8 left all enables as found. A set bit cannot tell us the current drawn by that rail. The square trial tests the combined effect of the 11 spare outputs. If the difference is substantial, a follow-up on that board can isolate individual outputs. Otherwise prioritise sleep residency, peripheral standby and cell condition.
 
 ## Read-only serial commands
 
