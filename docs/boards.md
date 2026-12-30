@@ -64,6 +64,17 @@ To compare on USB, leave the round board at 90° on Home with a looping avatar. 
 
 On 1.3.2 divide the increase in `slide_us` by the increase in `slide_intervals` for the mean time in microseconds between full-width top strips queued within a swipe. `slide_max_us` is the largest interval since boot. Holding still mid-gesture can increase the interval. These measure frame submission, not final panel scanout. Check visually for tearing, edge residue, missed taps and interrupted drags, and verify that the glow resumes on return to Home. Run `tests/test_glass.py` for the four turn mappings and the streaming, animation and pause checks.
 
+### USB comparison on the 1.75C
+
+The same board ran both builds at 90° on USB power with lift enabled and Hey Muse off. The three short swipes came first. Each swipe ran from Home to Settings, with a direct return to Home between runs. Times include the simulated gesture and the delay until the firmware reported that effects were no longer paused.
+
+| Gesture | 1.3.1+ga557bce0 (ms) | 1.3.2+ged4a3ad1 (ms) | Mean time saved |
+| --- | --- | --- | --- |
+| 320 ms | 901, 894, 897 | 643, 650, 610 | 263 ms (29%) |
+| 850 ms | 1,388, 1,390 | 1,166, 1,165 | 224 ms (16%) |
+
+Across these five trials, the mean time beyond the programmed swipe fell from 562 to 315 ms (44%). The 47 measured frame intervals on 1.3.2 averaged 72.3 ms with a maximum of 92.8 ms. This is about 14 submitted frames per second during movement. The earlier build lacks those counters, so only settling times can be compared directly. After the test, Home resumed avatar and edge animation, the edge fault counter remained zero and motion wake rearmed. Check for tearing and uneven motion by eye.
+
 ## Glass motion in the local 1.3.0 trial
 
 Swipe between Home, Voice Notes, Latest Reply and Settings. The light band
