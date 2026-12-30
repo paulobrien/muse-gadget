@@ -13,6 +13,48 @@ The 32 MiB 1.75C trial uses GPIO21 for wake on motion. The rectangular board nee
 
 [The input task](../../sdk/esp32/components/muse/muse_input.c) replaces the 1 s rest or 10 s Wi-Fi nap timeout with the motion poll interval. With lift enabled, normal standby checks every 50 ms. [The driver](../../sdk/esp32/components/muse/boards/qmi8658_motion.c) reads status and then six bytes for each fresh acceleration sample. The round overnight run showed 39.9 I²C1 lock acquisitions per second, 24.5 light-sleep cycles per second and 87% in light sleep. These are whole-system counters. A lock acquisition is not a transaction count or a measurement of energy.
 
+## 1.8 local 1.3.17 trial
+
+The signed local build is `1.3.17+g12fa68df`. Its app is 3,084,288 bytes
+and its SHA-256 is `6e0928bdc8d8bf2aac62309f397d1ee46bcac2b17aaee042f2222db594406717`.
+The build is a candidate for testing after the existing overnight run.
+Export both [battery histories](../../docs/battery.md#run-an-overnight-comparison)
+before restarting either board.
+
+This trial applies to the 1.8 Wi-Fi conversation profile with rotation and long
+notes. It keeps the 20 ms awake path and the 50 ms fallback. Once asleep with
+lift enabled and a resting reference, the input task starts the accelerometer's
+16-sample FIFO. It wakes for a batch every 150 ms, within the existing 200 ms
+power-button wait. The firmware follows sections 5.10 and 8 of the
+[QMI8658A datasheet](https://files.waveshare.com/wiki/common/QMI8658A_Datasheet_Rev_A.pdf).
+It replays XYZ samples in order through the existing axis conversion and lift
+classifier, estimating their times at 21 Hz and ending at the poll time. The
+IMU supplies sample order. The individual timestamps are estimates.
+
+Run `>motion` while resting and after a lift. `fifo` reports current use,
+`batches` and `samples` are cumulative successful reads since boot.
+Expect roughly three samples per batch. A lift, button wake or quiet schedule
+ends batching. A fault resets the sensor and disables batching for the rest
+of that boot. If the reset itself fails, the existing motion fault handling
+applies. `fifo_error` reports the reason.
+
+| Value | Meaning |
+| --- | --- |
+| 0 | No fallback recorded |
+| 1 | Sensor configuration or FIFO reset failed |
+| 2 | No samples after 300 ms |
+| 3 | Invalid length, overflow, read or handshake error, or timing discontinuity |
+| 4 | Observed rate outside 16–26 samples per second over at least two seconds |
+
+Run `python -m unittest discover -s tests -p test_round_standby.py` with a
+host C compiler. The simulated buses exercise both drivers, including malformed
+batches, timer wrap, controller timeouts and fault recovery. Confirm the
+physical chip's command acknowledgements, data rate and orientation on USB
+before an unplugged run. Check slow and quick lifts, set-downs, quiet hours,
+button wake and repeat sleep. Keep the same timeout, gesture and wake word
+settings as the baseline. Compare sleep time, I²C activity and voltage loss
+per hour on this board. Fewer polls alone cannot establish a battery saving.
+
 ## Replay
 
 Run `python3 experiments/motion/replay.py` with a host C compiler and the SDK checked out. The script builds [the production classifier](../../sdk/esp32/components/muse/muse_motion_core.c) in a temporary directory. It uses the five SDK captures and two synthetic cases. The synthetic cases use two 50 ms samples at 1.2 g, with or without a preceding 0.85 g lowering sample. Each policy is tested at every integer millisecond phase of a 100, 150 or 200 ms schedule. Phases reuse the same movements. They are not independent user trials.

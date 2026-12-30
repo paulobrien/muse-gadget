@@ -12,6 +12,18 @@ MUSE = ESP / "components/muse"
 
 class RoundStandby(unittest.TestCase):
     def test_interrupt_and_recovery(self):
+        self.run_board("175C", "round_standby.c", (
+            "lift", "button", "bump", "miss", "pin", "timeout", "disable", "drift",
+            "schedule", "face", "slow", "legacy", "silent", "reset", "repeat", "spurious",
+        ))
+
+    def test_square_fifo(self):
+        self.run_board("18", "square_fifo.c", (
+            "lift", "button", "timeout", "disable", "schedule", "wrap", "overflow",
+            "partial", "empty", "read", "start", "oversize", "slow", "late", "legacy",
+        ))
+
+    def run_board(self, board, harness, cases):
         with tempfile.TemporaryDirectory() as tmp:
             work = Path(tmp)
             for name in ("freertos", "driver"):
@@ -19,8 +31,8 @@ class RoundStandby(unittest.TestCase):
             for name in ("freertos/task.h", "driver/gpio.h", "esp_sleep.h", "muse_settings.h",
                          "muse_state.h", "esp_log.h", "esp_check.h", "freertos/FreeRTOS.h"):
                 (work / name).touch()
-            (work / "sdkconfig.h").write_text("""
-#define CONFIG_MUSE_BOARD_WAVESHARE_S3_175C 1
+            (work / "sdkconfig.h").write_text(f"""
+#define CONFIG_MUSE_BOARD_WAVESHARE_S3_{board} 1
 #define CONFIG_MUSE_MOTION_GESTURES 1
 #define CONFIG_MUSE_SCREEN_ROTATION 1
 #define CONFIG_MUSE_LONG_NOTES 1
@@ -63,13 +75,10 @@ int muse_settings_rotation(void), muse_settings_upright(void);
             subprocess.run([
                 "cc", "-std=c11", "-Wall", "-Wextra", "-Werror", "-Wno-unused-parameter",
                 "-I", work, "-I", MUSE, "-I", ESP / "tests/pmu_fakes",
-                "-include", work / "muse_board.h", ROOT / "tests/round_standby.c",
+                "-include", work / "muse_board.h", ROOT / "tests" / harness,
                 work / "muse_motion.c", MUSE / "muse_motion_core.c", MUSE / "boards/qmi8658_motion.c",
                 "-lm", "-o", work / "test",
             ], check=True)
-            for case in (
-                "lift", "button", "bump", "miss", "pin", "timeout", "disable", "drift",
-                "schedule", "face", "slow", "legacy", "silent", "reset", "repeat", "spurious",
-            ):
+            for case in cases:
                 with self.subTest(case=case):
                     subprocess.run([work / "test", case], check=True, timeout=5)
