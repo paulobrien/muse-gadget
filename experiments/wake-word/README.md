@@ -2,7 +2,20 @@
 
 This local Chrome lab tests whether a few examples can recognise "Hey Molly" from the same speaker. It never opens a serial port, triggers a Muse message or changes the installer. It is deliberately separate from the flasher build.
 
-## Try it
+## Film a local “Hey Molly” demo on the round 1.75C
+
+The separate 1.3.10 trial firmware includes an on-device matcher. The normal wake setting still uses “Hey Muse”. Leave that setting **off** during the demo. This experiment is intended for a supervised recording with a trusted USB host. Anyone with console access can operate it.
+
+1. Connect the paired round gadget over USB. Leave it online on the avatar screen with sound on and quiet mode off. Close other serial monitors.
+2. From the repository root, run `.\.venv\Scripts\pythonw.exe experiments\wake-word\molly_demo.py --port COM18` with the actual USB port. The controller uses Tk and pyserial.
+3. Click **Train** three times. After each click, wait for **Speak now** and say “Hey Molly” once at the filming distance. Each take lasts 2.3 seconds.
+4. Click **Practice** and say the phrase. The device must match it locally before a live take is allowed. If it misses, repeat or clear and retrain in a quiet room.
+5. Click **Arm one call**. Within 90 seconds, say “Hey Molly”, pause for the connection, then ask your question. This starts a real Muse call and the conversation can appear in your history. End the call on the gadget. Arm again for a retake.
+6. Close the window or press **Clear** when finished. Disconnection from USB power, reboot or ten idle minutes also discard the examples. The saved wake setting stays unchanged.
+
+The gadget computes 12 cepstral coefficients every 20 ms and compares them with the three examples using dynamic time warping. It learns the sound of whatever you repeat. Similar names can trigger it. There is no speaker authentication. The trainer reads status and scores only. Enrolment and practice never post a call or a note. Voice features live in volatile gadget memory.
+
+## Try the browser lab
 
 With the flasher dependencies installed (`npm ci --prefix flasher`), run `node experiments/wake-word/build.mjs` from the repository root. Open `.local/Muse-Wake-Lab.html` in desktop Chrome. The standalone file has no network dependencies.
 
