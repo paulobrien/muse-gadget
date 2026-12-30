@@ -14,6 +14,7 @@ static bool s_notes_visible, busy;
 static unsigned leaves, count;
 static uint32_t now;
 void muse_journal_view(journal_view_t *v) { *v = state; }
+bool muse_journal_valid(void) { return true; }
 void muse_journal_leave(void) { ++leaves; }
 bool muse_journal_request(journal_action_t a)
 {
@@ -50,6 +51,10 @@ int main(void)
     assert(!count);
     muse_notes_tile_visible(true);
     muse_notes_tile_visible(true);
+#if CONFIG_MUSE_BOARD_WAVESHARE_S3_175C
+    assert(!count);
+    muse_notes_tile_tick();
+#endif
     assert(count == 1 && request == J_CHECK);
     state.ready = true;
     muse_notes_tile_tick();
@@ -84,6 +89,20 @@ int main(void)
     on_journal(s_quick.main);
     assert(count == 4);
     muse_notes_tile_visible(true);
+#if CONFIG_MUSE_BOARD_WAVESHARE_S3_175C
+    assert(count == 4 && !s_quick.confirm);
+    muse_notes_tile_tick();
+    assert(count == 4);
+    muse_notes_tile_visible(false);
+    state.ready = false;
+    muse_notes_tile_visible(true);
+    muse_notes_tile_visible(false);
+    muse_notes_tile_tick();
+    assert(count == 4);
+    muse_notes_tile_visible(true);
+    muse_notes_tile_tick();
+    state.ready = true;
+#endif
     assert(count == 5 && !s_quick.confirm);
     now = UINT32_MAX - 2000;
     on_journal(s_quick.delete_btn);

@@ -56,6 +56,30 @@ The gadget samples a 24 × 24 grid from the portrait once per revision. It favou
 
 Both modes keep the background black. Recording, warnings and mute retain their status colours. The USB console command `>outfit?` reports the selected mode as `match` and the two sampled RGB colours as integers. Zeroes mean no usable pair. It does not export the picture.
 
+## Round swipe timing on both sides of Home
+
+For a repeatable test, leave the 32 MiB 1.75C on Home at 90° with USB power, no call or recording and a looping avatar. Close any serial monitor. From the repository root run `python bench_swipe.py --port COM18` with the correct port. Leave the display untouched for the test. It wakes a sleeping unit, injects three 320 ms and two 850 ms swipes to Voice Notes, then repeats towards Settings. Each swipe travels 298 pixels and returns directly to Home after the timer stops. The script restores sleep on completion if needed. It never presses the Record or Send controls.
+
+- `settled_ms` measures USB time from the gesture command through the first observation of the paused flag clearing. It includes the programmed drag, snap and polling delay. Allow about one USB poll of uncertainty (roughly 50 ms). This measures motion. The first storage check can still be completing after the page stops.
+- Calculate submission FPS as `1,000,000 × sum(slide_intervals) / sum(slide_us)`. The first queued top strip starts each sample. Time between gestures is excluded. The measurement cannot detect tearing or time the panel's final scan.
+- On 1.3.3 and later, `send_us` covers work from the start of sending a strip through queueing its last DMA piece, including scan waits (`te_us`). The final transfer can still be in flight. `wire_bytes` counts pixel payload. On 1.3.4, `wait_us` measures the UI's time in the display flush wait callback while sliding. Rendering and transfers overlap, so these durations cannot be added.
+
+The 1.3.3 trial defers the initial Voice Notes storage and codec checks until a settled UI tick. Revisits use the ready state in memory. The journal still inspects flash before acting. It also transposes 2×2 blocks for quarter turns, keeps the fast avatar scaler for clipped rows and syncs at the start of a burst of moving frames. After a gap of 100 ms or more the next full frame synchronises again. The 1.3.4 trial also draws each moving strip as one LVGL tile, shares the tileview's black background and uses a 100–154 ms snap. Normal draw tiling resumes when the gesture ends.
+
+### Results on the same USB-powered round unit
+
+| Firmware | Notes 320 ms | Notes 850 ms | Settings 320 ms | Settings 850 ms | Submission FPS |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 1.3.2+ged4a3ad1 | 818 ms | 1,327 ms | 651 ms | 1,192 ms | 13.26 |
+| 1.3.3+g44643dd3 | 627 ms | 1,146 ms | 643 ms | 1,146 ms | 16.31 |
+| 1.3.4+gb3ff4800 | 583 ms | 1,078 ms | 560 ms | 1,084 ms | 17.61 |
+
+The baseline and first trial use one complete ten-gesture run each. The baseline includes one 401 ms stall towards Voice Notes. A repeat on 1.3.3 gave 16.24 FPS. The final row combines two complete runs (17.55 and 17.67 FPS, 198 intervals in 11.244 seconds of movement). A separate incomplete 1.3.4 run lost one serial status response and is excluded. The first post-boot swipe to Voice Notes in that run settled at 520 ms. The board stayed online. The harness retries status queries only.
+
+The mean time beyond the programmed gesture went from 412 to 243 ms. The initial pause flag appeared at about 168 ms on 1.3.4 versus 143 ms on 1.3.2, within a polling interval of each other. The measurable gain was during motion and settling. The last two runs averaged 56.8 ms per submitted interval. The sender accounted for 30.4 ms per frame but the UI waited just 0.95 ms per frame in the flush callback. Reaching 30 FPS takes a 33.3 ms interval. Profile the cost of rendering and sharing CPU time with the sender before increasing display bandwidth.
+
+After returning Home, a steady 12-second sample recorded 188 distinct avatar frames and 363 edge updates with zero avatar gaps over 100 ms, zero edge faults and lift detection rearmed during sleep. These were offline page gestures with an empty Voice Notes queue. Check for visual tearing and confirm touch response by hand.
+
 ## Round page swipes in the local 1.3.2 trial
 
 On the 32 MiB 1.75C, horizontal page drags and their final snap pause the avatar and edge effects. The display sends consecutive full-width strips as a burst, synchronising with the panel scan on the first strip. Each strip uses one write window for its DMA pieces. The driver skips columns hidden behind the bezel with a two-pixel margin and retains the original source stride. At the configured 76-line buffer height this reduces an entire page from 434,312 to 389,688 bytes. The final snap takes 140–220 ms in LVGL before rendering and scheduling overhead. Vertical volume and Settings list gestures keep their existing behaviour.

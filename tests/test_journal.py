@@ -52,7 +52,7 @@ static bool crypt_page(store_t *s, journal_store_t *j, unsigned i, unsigned n, b
 
 def ui_harness():
     ui = extract("muse_settings_ui.c", "typedef struct {\n    lv_obj_t *status, *main, *label, *play,", "static void build_journal(")
-    ui += extract("muse_settings_ui.c", "void muse_notes_tile_visible(", "#endif")
+    ui += extract("muse_settings_ui.c", "void muse_notes_tile_visible(", "\n#endif\n\nstatic void build_sound_page")
     return (ROOT / "tests/notes_ui.c").read_text().replace("/* NOTES_UI */", ui)
 
 
@@ -134,8 +134,10 @@ class Journal(unittest.TestCase):
             source = Path(tmp) / "controls.c"
             source.write_text(ui_harness())
             exe = Path(tmp) / "controls"
-            subprocess.run(["cc", "-std=c11", "-Wall", "-Wextra", "-Werror", "-I", M, source, "-o", exe], check=True)
-            subprocess.run([exe], check=True, timeout=10)
+            for c in (0, 1):
+                subprocess.run(["cc", "-std=c11", "-Wall", "-Wextra", "-Werror", "-I", M,
+                                f"-DCONFIG_MUSE_BOARD_WAVESHARE_S3_175C={c}", source, "-o", exe], check=True)
+                subprocess.run([exe], check=True, timeout=10)
 
     def test_offline_capture_recovery_and_manual_send(self):
         with tempfile.TemporaryDirectory() as tmp:

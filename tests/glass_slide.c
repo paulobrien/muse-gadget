@@ -42,6 +42,7 @@ int main(void)
                 int end = top + lines > D ? D : top + lines;
                 if (!top) sim_time += 40000;
                 assert(queue_band(NULL, NULL, 0, top, D, end, src + top*D, NULL) == ESP_OK);
+                assert(band.burst == (!top && sim_time != 40000));
                 assert(band.slide && band.continuation == (top != 0) && band.turn == turn && !band.epoch);
                 int cut = band.inset;
                 assert(cut >= 0 && cut < D / 2 && !(cut & 1));
@@ -81,6 +82,20 @@ int main(void)
     assert(s_slide_intervals == 4*59-1 && s_slide_max == 40000);
     assert(s_slide_us == s_slide_intervals * 40000);
     assert(queue_band(NULL, NULL, 0, 0, D, 76, src, NULL) == ESP_OK && !band.slide);
+    muse_edge_slide(true);
+    assert(queue_band(NULL, NULL, 0, 0, D, 76, src, NULL) == ESP_OK && !band.burst);
+    sim_time += 30000;
+    assert(queue_band(NULL, NULL, 0, 0, D, D, src, NULL) == ESP_OK && !band.burst);
+    sim_time += 100000;
+    assert(queue_band(NULL, NULL, 0, 0, D, D, src, NULL) == ESP_OK && !band.burst);
+    /* Exercise the fallback on half-word aligned buffers. */
+    for (turn = 1; turn <= 3; turn += 2) {
+        muse_slide_copy(dst + 1, src + 1, 76, 4, 2, 4, turn);
+        for (int i = 0; i < 4 * 76; ++i) {
+            muse_xy_t p = muse_touch_position((turn == 1 ? D-76 : 0)+i%76, 6+i/76, D, D, turn);
+            assert(dst[i+1] == src[1+p.y*D+p.x]);
+        }
+    }
     slide_status();
     return 0;
 }

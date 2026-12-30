@@ -65,6 +65,11 @@ typedef struct { int target, code; } lv_event_t;
 static bool decoder_paused, scrolling, slide;
 #define CONFIG_MUSE_BOARD_WAVESHARE_S3_175C 1
 typedef int lv_anim_t;
+typedef unsigned lv_display_t;
+static lv_display_t tiles = 2;
+#define lv_obj_get_display(obj) (&tiles)
+#define lv_display_get_tile_cnt(disp) (*(disp))
+#define lv_display_set_tile_cnt(disp, v) (*(disp) = (v))
 static lv_anim_t *anim;
 #define lv_event_get_scroll_anim(e) anim
 #define lv_anim_set_duration(a, v) (*(a) = (v))
@@ -182,11 +187,11 @@ int main(int argc, char **argv)
     anim = &duration;
     event.code = LV_EVENT_SCROLL_BEGIN;
     tile_scroll_cb(&event);
-    assert(duration == s_w * 2 + 140 + 220 && slide);
+    assert(duration == s_w * 3 + 100 + 154 && slide && tiles == 1);
     tick(280, GLASS_OFF, false);
     scrolling = false;
     swipe_pause(scrolling);
-    assert(!decoder_paused && !s_swipe_paused && !slide);
+    assert(!decoder_paused && !s_swipe_paused && !slide && tiles == 2);
     s_glass_visible = true;
     glass_tick(false);
     assert(s_panel_edge && glass.mode == GLASS_HOME);
