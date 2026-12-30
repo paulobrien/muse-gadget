@@ -27,6 +27,7 @@ The two daily Wi-Fi test boards are the Waveshare S3-18 V2 and the round 32 MiB 
 - [ ] Test recognition, false triggers, power use and the audio sent after activation on each board. Check dark-screen USB power changes, mute, quiet hours, lock and microphone handoff with calls and Voice Notes on hardware. Review model notices and release packaging before publishing or considering a custom "Hey Molly" model.
 - [x] Prototype a [local Chrome wake-word trainer](experiments/wake-word/README.md) and measure recognition with synthetic speech, similar names and noise. Overlapping voices remain a problem.
 - [x] Compare the original matcher and a [pretrained few-shot detector](experiments/wake-word/README.md#compare-a-pretrained-model) on identical clips in the offline Chrome lab. The latter caught more voices and produced more false matches.
+- [ ] Prototype a [three-second Hey Muse score test](docs/echomuse.md) using the existing runner on both boards. Keep the trial local and suppress calls.
 - [ ] Test real voices before integrating a trainer in the Chrome flasher. Use the gadget microphone and measure false wakes in a detection-only mode. Keep training local, validate the profile on the device and allow reverting to the built-in model without sharing the signing key.
 - [x] Choose multipart boundaries near quiet pauses and retain them for retries. Verify duration, confirmation expiry and cancellation with synthetic inputs.
 - [x] Add optional quiet hours, USB clock sync and About diagnostics. Test hour boundaries and midnight wrap on the host.
@@ -41,6 +42,8 @@ The two daily Wi-Fi test boards are the Waveshare S3-18 V2 and the round 32 MiB 
 - [x] Add the [local 1.2.0 glass effects](docs/boards.md#glass-effects-in-the-local-120-trial) to both AMOLED boards, including tilt, voice levels and confirmation of a saved Voice Note.
 - [ ] Check the top badges, page dots, all rotations and the transition to speaking on several outfits on the round screen.
 - [x] Add a simulator and independent panel updates for [1.3.0](docs/boards.md#glass-motion-in-the-local-130-trial). Measure completed transfers separately from the avatar.
+- [ ] Investigate intermittent inactive motion after USB flashing on the 1.75C. Check sensor initialization and interrupt arming across USB and software resets.
+- [ ] Profile first and last strips and inter-strip stalls on the [1.3.7 round renderer](docs/boards.md#round-rendering-trials). Track settling latency separately from frame rate.
 - [ ] Compare the 1.3.0 rim in daylight and low light. Check audio continuity during calls, the saved-note glow, and battery use with the screen awake against 1.1.8.
 - [x] Adapt [#933](https://github.com/meta/muse-gadget-sdk/pull/933) for both Wi-Fi profiles with a separate [Wake to call](docs/boards.md#wake-to-call-in-the-local-121-trial) opt-in.
 - [ ] On both boards check the default short message, switch persistence, wake-initiated call and physical hang-up. Confirm no wake on a locked device or during a long note, and no dark-screen listening on battery.
