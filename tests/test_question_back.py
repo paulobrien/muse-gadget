@@ -14,7 +14,7 @@ class QuestionBack(unittest.TestCase):
         ui = (MUSE / "muse_ui.c").read_text(encoding="utf8")
         picker = (MUSE / "muse_options_ui.c").read_text(encoding="utf8")
         handlers = picker[picker.index("uint32_t muse_options_ui_generation("):
-                          picker.index("static lv_obj_t *label(")]
+                          picker.index("static void style_button(")]
         lift = ui[ui.index("static void swipe_lift(void)\n{"):]
         with tempfile.TemporaryDirectory() as tmp:
             exe = Path(tmp) / "back"
