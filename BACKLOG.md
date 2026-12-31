@@ -107,6 +107,6 @@ The two daily Wi-Fi test boards are the Waveshare S3-18 V2 and the round 32 MiB 
 
 ## Parked
 
-- [ ] Evaluate the hybrid Bluetooth voice build on a spare board. Verify backup and recovery first. Booting that profile can clear pairing and Wi-Fi settings.
+- [ ] [Test phone-backed push-to-talk](docs/ble-investigation.md#hardware-acceptance-plan) over cellular on a spare gadget. Both build profiles disable the BLE offline queue. Existing pairing can still be cleared on boot. Before rollout, add a non-destructive opt-in path, retain long Voice Notes and measure standby drain.
 
 Keep test notes free of credentials, personal media and recordings. Move verified work to the relevant guide with the tested revision.

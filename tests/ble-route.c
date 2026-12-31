@@ -26,6 +26,19 @@ int main(void) {
         queued+=r==MG_ROUTE_QUEUE;
     }
     assert(wifi+ble+held+queued==256);
+    // Our dual-transport lab builds leave the Voice Notes partition alone.
+    // A phone can request the queue, but cannot make it available.
+    mg_route_inputs_t p = {.queue_enabled=true, .wifi_ready=true};
+    assert(mg_route_decide(MG_POLICY_AUTO, &p)==MG_ROUTE_WIFI);
+    p.client_connected = p.client_ready = p.ptt_enabled = p.unproven = p.held_ok = true;
+    assert(mg_route_decide(MG_POLICY_AUTO, &p)==MG_ROUTE_WIFI);
+    p.wifi_ready = false;
+    assert(mg_route_decide(MG_POLICY_AUTO, &p)==MG_ROUTE_HELD);
+    p.unproven = false;
+    assert(mg_route_decide(MG_POLICY_AUTO, &p)==MG_ROUTE_BLE);
+    p.client_connected = false;
+    // The Wi-Fi handler can still report offline. This is not a delivery receipt.
+    assert(mg_route_decide(MG_POLICY_AUTO, &p)==MG_ROUTE_WIFI);
     printf("256 flag combinations, three policies. Auto selections: Wi-Fi path %u, BLE %u, queue %u, held %u\n",
            wifi,ble,queued,held);
 }

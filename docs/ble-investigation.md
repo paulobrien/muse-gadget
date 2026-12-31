@@ -1,29 +1,70 @@
-# Muse over Bluetooth on the S3-18 and Amazfit Active 3 Premium
+# Bluetooth voice on the Waveshare 1.8 V2 and 1.75C
 
-Investigated 18 December 2026. The [BLE preview](https://github.com/facebookincubator/muse-gadget-sdk/releases/tag/ble-preview) is already an ancestor of the pinned SDK fork at `6823c8d2`. The findings below apply to that checkout and watch app 0.5.3. No production relay changes are needed to run these offline checks.
+## Can I take the gadget out today?
 
-## Decision
+Yes, with a 2.4 GHz phone hotspot. Save it as [another network](boards.md#personal-settings-in-144) before leaving home. With no connection you can still record [Voice Notes](voice-notes.md) and send them manually later. **Bluetooth → Phone setup** on the public 1.4.4 build handles provisioning. It cannot carry voice.
 
-Test the hybrid firmware first on a spare S3-18. Keep Zepp and the private relay for the watch. A documented phone-side authorisation handoff would make onboarding much easier. A separate supported media interface would be needed to replace the relay as well.
+## What the phone could do
 
-## ESP32 experiment
+The [official SDK](https://github.com/meta/muse-gadget-sdk) supports a separate Bluetooth Low Energy (BLE) voice service in the Muse phone app. The first test should use the existing app on cellular. There is no need for the Amazfit relay or an Android headset connection. Phone support for our two board profiles still needs checking on hardware.
 
-**Booting the hybrid build can remove pairing and saved Wi-Fi.** Existing Wi-Fi builds do not create the BLE proof key. The [startup check](../sdk/esp32/main/app.c) in `app_run` tests `mg_proof_k` when BLE audio is enabled. A missing key on an already configured device can invoke `unusable_setup_at_boot` and the owner reset flow. Even an app-only update can hit this. Restoring only the Wi-Fi firmware cannot recover erased settings.
+| Action | Expected behaviour in this experiment |
+| --- | --- |
+| Hold the physical talk button | A connected phone that has proved ownership, subscribed and enabled push-to-talk gets the audio, even on working Wi-Fi. Release to finish. The phone can stream a reply to the speaker. |
+| Phone still connecting | A ready Wi-Fi path can take the turn. Otherwise the firmware can hold audio briefly for a connecting client. A route decision alone does not confirm delivery. |
+| No ready phone | The hybrid tries the existing Wi-Fi path. With neither connection, do not expect an answer or a saved recording. |
+| Start a Live call | The [separate Live call request](../sdk/esp32/components/muse/muse_call.c) needs a compatible client to answer. Test it separately from push-to-talk. |
+| Move out of Wi-Fi during a call | No supported handover of an active call was found. Start another turn after the phone connects. |
+| Send a long note, update firmware or fetch an outfit | The phone does not provide general internet access in this profile. Use 1.4.4 and Wi-Fi for these tasks. |
 
-Build in PowerShell 7 using the existing ESP-IDF 6.0.3 setup from the [Windows guide](windows.md).
+The [router](../sdk/esp32/components/muse_gadget_ble/mg_route.c) decides per press. The SDK also offers a [phone-backed device session](../sdk/esp32/components/muse_gadget_ble/README.md#device-session) on BLE-only builds. Those turn off the existing Wi-Fi service, including its updater. A phone-backed session is a separate project if we later need more than voice.
+
+## Why this stays separate
+
+Compared our SDK at [8d55bb4a](https://github.com/paulobrien/muse-gadget-sdk/tree/8d55bb4a) with [upstream 85de4517](https://github.com/meta/muse-gadget-sdk/tree/85de4517). Both still check for a BLE proof key on boot. The current release pairs without creating that key. Its absence can trigger an owner reset in a hybrid build, clearing saved Wi-Fi, pairing and owner data. [Boot checks](../sdk/esp32/main/app.c) run even on an app-only install. Switching firmware slots does not undo erasure.
+
+The [Wi-Fi Voice Notes store](../sdk/esp32/components/muse/muse_journal_store.c) and the [BLE offline queue](../sdk/esp32/components/muse_gadget_ble/mg_ble.c) both use the 1,900,544-byte `mg_queue` partition. The [experiment](../sdkconfig.hybrid) disables the BLE queue. This prevents normal BLE queue writes but **does not prevent owner reset**. The SDK also [excludes](../sdk/esp32/components/muse/Kconfig) tap-to-interrupt, the custom Wi-Fi conversation mode and long Voice Notes when BLE audio is enabled. These lab images omit wake-word training and community OTA.
+
+The [SDK's BLE notes](../sdk/esp32/README.md) distinguish verifying the client from encrypting the radio link. Treat test audio as potentially audible to others. Use a private test environment and a harmless prompt.
+
+## Build only
+
+Use PowerShell 7 and the [ESP-IDF 6.0.3 toolchain](windows.md#set-up-the-toolchain-again-if-needed). Run these from the repository root one at a time because ESP-IDF shares a component directory.
 
 ```powershell
-.\Build-Muse.ps1 -Hybrid
+.\Build-Muse.ps1 -Hybrid -Board s3-18
+.\Build-Muse.ps1 -Hybrid -Board s3-175c
 ```
 
-The verified application image was 3,149,824 bytes with 1,044,480 bytes free in its 4 MiB slot. The partition table matched the experimental Wi-Fi build byte for byte. The symbol table included `mg_ble_live_call`, `mg_voice_route`, `mg_queue_mount` and `muse_voice_call_start`. The full `mg_session_open` entry point was absent. The configuration contained no SDK token and the binary scan found no SDK token pattern. SHA-256 of this local image is `e52cec058c128684075effd34ac72bb0f1f51d3aba5229f01b1f71068e81e9eb`. A rebuild may differ.
+Outputs go to `$HOME/esp/b18blelab` and `$HOME/esp/b175cblelab`. Both use the respective Wi-Fi base profile, automatic routing, SBC and LC3. The build rejects public release options, an enabled BLE queue and bench automation. Leave the normal USB installer and OTA channels on the Wi-Fi profile.
 
-The isolated build directory is `$HOME/esp/b18dual`. The [overlay](../sdkconfig.hybrid) uses the original S3-18 identity, flash layout and memory settings. It keeps the experimental avatar features and Wi-Fi voice, enables SBC, LC3, automatic push-to-talk routing, the BLE Live call option, watchdogs and boot guard. The existing Wi-Fi build commands and flasher are unchanged. The [1.75C gadget overlay](../sdk/esp32/devices/sdkconfig.muse-waveshare-s3-175c-gadget) uses the wrong product code for this board. Do not flash that board's image here.
+## Offline results
 
-- [Routing](../sdk/esp32/components/muse_gadget_ble/mg_route.c) is selected per press. A connected, subscribed, proven client that enabled push-to-talk wins even on working Wi-Fi. Otherwise a ready Wi-Fi path wins. During a connection burst a turn can be held. With no client the offline queue must be enabled and have space. A Wi-Fi path selection alone does not guarantee delivery.
-- [Device session](../sdk/esp32/components/muse_gadget_ble/Kconfig) requires standalone mode. Hybrid audio does not give every Wi-Fi feature a cellular fallback. There is no documented handoff of an active call between transports. The S3-18's custom tap-to-interrupt [depends on BLE audio being off](../sdk/esp32/components/muse/Kconfig). The software AEC experiment, BLE video, HID and unbenchmarked optional Opus codec are excluded.
-- Start with a spare or a fresh, verified full backup of the working device, plus access to the original SDK token and network credentials. Keep backups private. Plan for fresh setup. Use a trusted environment with synthetic or non-sensitive audio. The [preview notes](https://github.com/facebookincubator/muse-gadget-sdk/releases/tag/ble-preview) warn about unencrypted traffic. A successful token proof does not establish confidentiality for every stream.
-- First verify panel, touch, battery, audio, paired name and available heap. Establish a Wi-Fi baseline with the phone disconnected. Pair through Muse, verify a short BLE turn, then disable the access point and try on cellular. Check speaker playback and Live call separately. Lock the phone, then disconnect and reconnect. Confirm whether queued clips deliver once, with the queue explicitly enabled. Finally compare power and free memory over identical screen-off intervals. These hardware checks are outstanding.
+Both local builds at SDK `8d55bb4a` produced different 3,215,360-byte images, leaving 978,944 bytes in each 4 MiB slot. Each matched its Wi-Fi partition table, board identifier and flash capacity. The linked applications contain the BLE voice router, playback, Live call and Wi-Fi call entry points. Neither linked `mg_queue_mount`. These are build checks only. No board was flashed.
+
+The Linux test run passed 146 SDK checks covering BLE, push-to-talk, playback, link policy, codecs and UI. The 76 project checks include [all 256 combinations of routing inputs](../tests/ble-route.c), a phone joining and leaving without queue storage, and [filtered monitor output](../tests/test_ble_route.py). Use an LF checkout for the SDK’s vendored byte comparisons.
+
+## Check the route over USB
+
+On an already provisioned lab gadget, close other serial monitors and run this from PowerShell with the [local Python environment](../README.md#develop). Replace `COM8` with the USB port for the board under test.
+
+```powershell
+.\.venv\Scripts\python.exe ble_monitor.py COM8 --seconds 90
+```
+
+The [monitor](../ble_monitor.py) sends no console commands and writes no files. It prints elapsed time, the selected route, capture counts, call phases and playback underruns when present in firmware logs. `Talk route held` is provisional. Look for a subsequent Bluetooth or discard event. `Talk route ble` means the phone path was selected. Only an audible reply with Wi-Fi unavailable confirms an end-to-end call.
+
+## Hardware acceptance plan
+
+1. Start with one spare or explicitly disposable gadget. Before changing an existing device, verify a fresh full backup and the restore path, send any notes you want to keep and have the owner’s pairing details ready. Get approval for the reset. Keep the other board on Wi-Fi as a control.
+2. Pair from the Muse app with community devices enabled. Confirm setup on the gadget. Check Wi-Fi alone, touch, sound and display orientation. Record the exact phone OS and Muse version.
+3. Keep Bluetooth and mobile data on. Switch off the phone hotspot and ensure the gadget cannot reach any saved network. Open Muse in the foreground. Hold the talk button, ask for a count to ten and release. Look for `press goes to ble` in a filtered USB trace **and** hear the full answer on the gadget. Save timings and route names only.
+4. Repeat with the phone locked, then after walking out of Bluetooth range and returning. Check that one press gives one reply, that the speaker stops cleanly and that returning to Wi-Fi works after the phone disconnects. Test Live call separately. Compare idle drain before testing the second board.
+5. Before any public update, preserve Wi-Fi operation for existing owners until they explicitly add Bluetooth, keep note storage separate and test recovery, voice features and battery life on both models.
+
+## Earlier watch investigation
+
+The notes below refer to watch app 0.5.3 and SDK `6823c8d2` on 18 December 2026. The [current watch app](https://github.com/paulobrien/muse-gadget-amazfit) uses Zepp and a private relay.
 
 ## Watch and phone
 

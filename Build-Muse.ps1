@@ -18,11 +18,14 @@ $Board = $Board.ToLowerInvariant()
 if ($RoundTermination25 -and ($Board -ne 's3-175c' -or !$PublicPreview -or !$WakeWord)) {
     throw 'The guarded 25 mA cutoff requires the signed 1.75C wake build.'
 }
-if ($Board -ne 's3-18' -and ($Hybrid -or $MeasureEcho -or $AecDelayChunks)) {
-    throw 'Hybrid and echo calibration profiles are specific to s3-18.'
+if ($Board -ne 's3-18' -and ($MeasureEcho -or $AecDelayChunks)) {
+    throw 'Echo calibration profiles are specific to s3-18.'
 }
 if ($Hybrid) {
-    if ($LiveVoice -or $MeasureEcho -or $AecDelayChunks) { throw 'Use -Hybrid on its own.' }
+    if ($Board -notin 's3-18','s3-175c') { throw 'Hybrid testing requires the 1.8 V2 or the 32 MiB 1.75C.' }
+    if ($LiveVoice -or $MeasureEcho -or $AecDelayChunks -or $WakeWord -or $PublicPreview -or $ReleaseVersion) {
+        throw 'Hybrid is an isolated build-only profile. Use -Hybrid with -Board only.'
+    }
     Write-Warning 'Build only. Booting this image without a BLE proof key can unpair the device and clear saved Wi-Fi. See docs/ble-investigation.md.'
     $Experimental = $true
 }
@@ -38,7 +41,7 @@ $model = 'CONFIG_MUSE_DEVICE_MODEL_ID="muse-gadget-waveshare-' + $Board + '"'
 $flash = if ($Board -eq 's3-175c') { '32MB' } else { '16MB' }
 $log = Join-Path $PSScriptRoot 'build.log'
 if ($LiveVoice -or $Experimental) {
-    $profile = if ($Hybrid) { 'dual' } elseif ($MeasureEcho) { 'probe' } elseif ($AecDelayChunks) { "aec$AecDelayChunks" } elseif ($Experimental) { 'exp' } else { 'live' }
+    $profile = if ($Hybrid) { 'blelab' } elseif ($MeasureEcho) { 'probe' } elseif ($AecDelayChunks) { "aec$AecDelayChunks" } elseif ($Experimental) { 'exp' } else { 'live' }
     $build += $profile
     $voiceFile = Join-Path $PSScriptRoot 'sdkconfig.live-voice'
     $settings = Get-Content $voiceFile
@@ -174,7 +177,13 @@ try {
     }
     if ($cfg -match '^CONFIG_GADGET_SDK_TOKEN="[^"]+') { throw 'Unexpected embedded token' }
     if ($LiveVoice -or $Experimental) {
-        if ($Hybrid -and $cfg -match '^CONFIG_MUSE_(GADGET_BLE_STANDALONE|TAP_TO_INTERRUPT)=y$') { throw 'Unexpected hybrid configuration' }
+        if ($Hybrid) {
+            # The BLE offline queue occupies the same partition as saved Wi-Fi Voice Notes.
+            if ($cfg -notcontains '# CONFIG_MUSE_GADGET_BLE_QUEUE is not set' -or
+                $cfg -match '^CONFIG_MUSE_(GADGET_BLE_QUEUE|GADGET_BLE_STANDALONE|GADGET_AUTOMATION|TAP_TO_INTERRUPT|COMMUNITY_OTA|LONG_NOTES)=y$') {
+                throw 'Unexpected hybrid configuration. Do not install this image.'
+            }
+        }
         if ($Experimental -and !$Hybrid -and ($cfg -notcontains 'CONFIG_MUSE_S3_CONVERSATION=y' -or $cfg -contains 'CONFIG_MUSE_GADGET_BLE_AUDIO=y')) { throw 'Expected Wi-Fi conversation firmware' }
         if ($Experimental -and !$Hybrid -and ($cfg -notcontains 'CONFIG_MUSE_SCREEN_ROTATION=y' -or $cfg -notcontains 'CONFIG_MUSE_MOTION_GESTURES=y')) { throw 'Expected rotation and motion controls' }
         if ($Experimental -and !$Hybrid -and $Board -in 's3-18','s3-175c' -and $cfg -notcontains 'CONFIG_MUSE_LATEST_REPLY=y') {

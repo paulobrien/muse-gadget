@@ -1,4 +1,4 @@
-# S3-18 experiment. Retain the Wi-Fi session and the board's own identity.
+# S3-18 V2 and S3-175C build-only experiment. Retain the Wi-Fi session and the board's own identity.
 CONFIG_MUSE_GADGET_BLE_AUDIO=y
 # CONFIG_MUSE_GADGET_BLE_STANDALONE is not set
 CONFIG_MUSE_GADGET_BLE_ROUTE_AUTO=y
@@ -12,3 +12,5 @@ CONFIG_ESP_TASK_WDT_INIT=y
 CONFIG_ESP_TASK_WDT_PANIC=y
 CONFIG_ESP_TASK_WDT_TIMEOUT_S=15
 CONFIG_MUSE_BOOTGUARD=y
+# Preserve the mg_queue partition used by Wi-Fi Voice Notes.
+# CONFIG_MUSE_GADGET_BLE_QUEUE is not set

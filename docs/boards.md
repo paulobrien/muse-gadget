@@ -32,7 +32,7 @@ The offline packager checks the board IDs in the configuration and application, 
 
 ## What is shared
 
-`CONFIG_MUSE_ENHANCED_UI` is the opt-in switch in the live voice overlay. The SDK keeps the established default on the 1.8. The other SDK board defaults stay unchanged. The experimental overlay adds avatar sync, outfit colours and QR support. The Wi-Fi conversation path enables gesture interruption, follow-ups, local metrics, the breathing fallback and animation cues. The progress ring sits behind cut-out avatars and stays visible over opaque, brightly coloured backgrounds. The controls use the display shape and the board driver supplies the physical button locations. Calibration, echo probing and the separate hybrid BLE experiment remain 1.8-only in the wrapper.
+`CONFIG_MUSE_ENHANCED_UI` is the opt-in switch in the live voice overlay. The SDK keeps the established default on the 1.8. The other SDK board defaults stay unchanged. The experimental overlay adds avatar sync, outfit colours and QR support. The Wi-Fi conversation path enables gesture interruption, follow-ups, local metrics, the breathing fallback and animation cues. The progress ring sits behind cut-out avatars and stays visible over opaque, brightly coloured backgrounds. The controls use the display shape and the board driver supplies the physical button locations. Calibration and echo probing remain 1.8-only. The isolated [Bluetooth experiment](ble-investigation.md) targets the 1.8 V2 and 32 MiB 1.75C.
 
 ## Comparing the 1.3.16 local trials
 
