@@ -118,7 +118,7 @@ int main(void) {
             subprocess.run([str(exe)], check=True)
 
     @unittest.skipUnless(shutil.which(CC[0]), "requires a host C compiler")
-    def test_voice_session_must_be_connected_to_prefer_wifi(self):
+    def test_legacy_hybrid_requires_connected_voice_session(self):
         # The hybrid builds use the voice session, not the text-only Link implementation.
         session = (MG.parent / 'muse/muse_chat_session.cpp').read_text()
         start = session.index('bool muse_hatch_ready(void)\n{')
@@ -156,6 +156,119 @@ int main(void) {
             exe = path.with_suffix('.exe' if os.name == 'nt' else '')
             subprocess.run([*CC, "-std=c11", "-Wall", "-Werror", "-I", str(MG / "include"),
                             str(path), str(MG / 'mg_route.c'), '-o', str(exe)], check=True)
+            subprocess.run([str(exe)], check=True)
+
+    @unittest.skipUnless(shutil.which(CC[0]), "requires a host C compiler")
+    def test_square_wifi_first_after_idle_and_during_failure_recovery(self):
+        def function(file, name):
+            source = (MG.parent / "muse" / file).read_text(encoding="utf8")
+            start = source.index(name + "\n{")
+            return source[start:source.index("\n}", start) + 2] + "\n"
+
+        session = "muse_chat_session.cpp"
+        code = r'''
+#include <assert.h>
+#include <stdint.h>
+#include <string.h>
+#include "mg_route.h"
+#define CONFIG_MUSE_GADGET_BLE_ROUTE_WIFI_FIRST 1
+#define CONFIG_MUSE_SQUARE_BT_VOICE 1
+#define CONFIG_MUSE_HATCH 1
+#define CONFIG_MUSE_REALTIME_VOICE 1
+#define portENTER_CRITICAL(x)
+#define portEXIT_CRITICAL(x)
+#define strlcpy(dst,src,n) ((void)0)
+#define ESP_LOGW(...)
+typedef enum { MUSE_HATCH_UNTESTED, MUSE_HATCH_TESTING, MUSE_HATCH_REACHABLE,
+               MUSE_HATCH_UNREACHABLE } muse_hatch_state_t;
+static muse_hatch_state_t s_result;
+static bool s_direct_failed, s_connected, online=true, s_cmds=true, configured=true;
+static bool phone=true, fail;
+static bool muse_wifi_connected(void) { return online; }
+static bool muse_hatch_configured(void) { return configured; }
+static bool muse_voice_call_ready(void) { return true; }
+static bool muse_voice_in_call(void) { return false; }
+static bool muse_voice_phone_busy(void) { return false; }
+static bool mg_ble_ptt_ready(void) { return phone; }
+static bool mg_ble_output_ok(void) { return phone; }
+static bool muse_settings_bt_voice(void) { return true; }
+enum { FACE_RESPONDING=1, kNoNet=0, s_vm_direct=0, P_IDLE=0 };
+static int s_face;
+static struct { int phase; } s_turn;
+static struct { char vm_id[2]; } s_vm;
+static int64_t s_auto_next_us, s_auto_backoff_us=5000000;
+static int64_t now_us(void) { return 600000001; }
+static bool connection_answers(void) { return true; }
+static void disconnect(const char *why) { s_connected=false; }
+static void turn_fail(const char *why) { assert(0); }
+typedef enum { NOISE_DEVICE_KEY_AUTH_OK, NOISE_DEVICE_KEY_AUTH_CLOSED,
+               NOISE_DEVICE_KEY_AUTH_REJECTED } noise_device_key_auth_result_t;
+static noise_device_key_auth_result_t s_device_close;
+static const char *device_auth_error(int code) { return "failed"; }
+static void forget_vm(void) {}
+static void muse_hatch_report_vm(const char *vm) {}
+static bool resolve_vm(char *err, size_t n) { return true; }
+static bool connect_once(char *err, size_t n, int *status) {
+    *status=fail ? 503 : 101;
+    return s_connected=!fail;
+}
+'''
+        code += function("muse_chat.c", "bool muse_hatch_direct_failed(void)")
+        code += function("muse_chat.c", "void muse_hatch_report(muse_hatch_state_t state, const char *detail)")
+        code += function(session, "bool muse_hatch_ready(void)")
+        code += function(session, "static bool ensure_connected(void)")
+        code += function(session, "static void drop_connection(const char *why)")
+        code += function("muse_voice.c", "static bool wifi_turn_ready(void)")
+        code += function("muse_voice.c", "const char *muse_voice_transport(void)")
+        code += r'''
+static void check(bool wifi) {
+    mg_route_inputs_t p={.client_ready=true,.client_connected=true,.ptt_enabled=true,
+                        .wifi_ready=wifi_turn_ready()};
+    assert(mg_route_decide(MG_POLICY_WIFI_FIRST,&p)==(wifi ? MG_ROUTE_WIFI : MG_ROUTE_BLE));
+    assert(!strcmp(muse_voice_transport(),wifi ? "Wi-Fi" : "BT"));
+}
+int main(void) {
+    check(true);
+    muse_hatch_report(MUSE_HATCH_TESTING,"");
+    check(true);
+    assert(ensure_connected());
+    check(true);
+    disconnect("idle");
+    muse_hatch_report(MUSE_HATCH_UNTESTED,"");
+    s_auto_next_us=INT64_MAX;
+    check(true);
+    assert(!s_connected && s_auto_next_us==INT64_MAX);
+    phone=false;
+    assert(!strcmp(muse_voice_transport(),"Wi-Fi"));
+    phone=true;
+    fail=true;
+    assert(!ensure_connected());
+    assert(s_auto_next_us==now_us()+s_auto_backoff_us);
+    check(false);
+    muse_hatch_report(MUSE_HATCH_TESTING,"");
+    check(false);
+    fail=false;
+    assert(ensure_connected());
+    check(true);
+    drop_connection("receive failed");
+    check(false);
+    assert(ensure_connected());
+    check(true);
+    online=false;
+    drop_connection("Wi-Fi down");
+    check(false);
+    online=true;
+    check(true);
+    configured=false;
+    check(false);
+}
+'''
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "square.c"
+            path.write_text(code)
+            exe = path.with_suffix(".exe" if os.name == "nt" else "")
+            subprocess.run([*CC, "-std=c11", "-Wall", "-Werror", "-I", str(MG / "include"),
+                            str(path), str(MG / "mg_route.c"), "-o", str(exe)], check=True)
             subprocess.run([str(exe)], check=True)
 
     def test_hybrid_defaults_do_not_claim_saved_notes(self):

@@ -4,14 +4,14 @@
 
 Yes, with a 2.4 GHz phone hotspot. Save it as [another network](boards.md#personal-settings-in-144) before leaving home. With no connection you can still record [Voice Notes](voice-notes.md) and send them manually later. **Bluetooth → Phone setup** on the public 1.4.4 build handles provisioning. It cannot carry voice.
 
-## Square 1.5.2 release candidate
+## Square 1.5.3 release candidate
 
 The 1.8 V2 candidate combines the usual square home screen with phone voice fallback. The public installer and the round device stay on 1.4.4 during testing.
 
 **First boot after a slot update** · Keep a saved Wi-Fi network in range and turn Wi-Fi on before installing. A pending image must reach the Muse control service within five minutes to confirm the slot. If you started with Wi-Fi off, enable it in Settings straight away. A working Bluetooth connection alone does not confirm the slot. Wait for `>update.status` to report `valid: true` before testing offline or restarting.
 
 1. Keep an existing pairing. Go to **Settings → Bluetooth → Bluetooth voice**. This switch defaults on and is separate from **Phone setup**. Turning voice off blocks phone microphone requests, talk-button audio and phone reply playback. Setup remains available.
-2. Check the top of the home screen. **Wi-Fi** means the direct call path is available. **BT** means the phone can take a turn or is handling it. A phone connection alone is insufficient. Open Muse and check the pairing if neither route appears. Start a new phone setup only if necessary. Completing a replacement setup can erase notes and settings. Send saved notes first.
+2. Check the top of the home screen. **Wi-Fi** means the gadget will talk to Muse directly, opening the connection when needed. **BT** means the paired phone will take the next turn or is handling the current one. A phone connection alone is insufficient. Open Muse and check the pairing if neither route appears. Start a new phone setup only if necessary. Completing a replacement setup can erase notes and settings. Send saved notes first.
 3. For the spoken test, turn on **Settings → Sound → Conversation**. Hold Talk and speak, then release. End a direct call before changing networks. The next press prefers a ready Wi-Fi session. An active call does not move between transports.
 4. Switch off the gadget's Wi-Fi without forgetting the network. Check for **BT**, then repeat with Muse in the background and the phone locked. Switch Bluetooth voice off and verify no phone turn starts. Turn it back on. Re-enable Wi-Fi and confirm the next turn returns to Wi-Fi.
 5. Record and play saved Voice Notes offline. Sending notes, getting new avatars, wake-triggered calls and community updates still use Wi-Fi. Check touch interruption, rotation, lift to wake, personal wake phrases and restart persistence separately.
@@ -33,7 +33,7 @@ The [SDK Live Call implementation](../sdk/esp32/components/muse_gadget_ble/READM
 
 ### What works away from Wi-Fi
 
-| Feature | Square 1.5.2 with BT showing |
+| Feature | Square 1.5.3 with BT showing |
 | --- | --- |
 | Ask a question | Hold Talk and release to send. Keep the phone nearby, online and running Muse. The answer plays on the gadget. Try locking the phone after connecting. |
 | Live Call | A short Talk press requests a phone session with a compatible client. Hands-free calls and wake-word calls still need Wi-Fi. |
@@ -41,6 +41,12 @@ The [SDK Live Call implementation](../sdk/esp32/components/muse_gadget_ble/READM
 | Personal avatar | A previously saved avatar can load locally. New pictures and animations need Wi-Fi. “Working” can show Molly’s activity from another device or a scheduled task. It does not report avatar download progress. |
 | Latest Reply | This page reads the gadget’s own chat history. Bluetooth voice playback alone does not add an entry. |
 | Firmware updates | Connect USB power and Wi-Fi. Bluetooth voice does not provide a general internet connection to the gadget. |
+
+### Check Wi-Fi priority in 1.5.3
+
+Leave Wi-Fi and Bluetooth voice enabled with Muse connected on the phone. After ten minutes without activity the direct voice session can close to save resources. Wake the screen. It should still show **Wi-Fi** and **Ready**, even when the session status says **Saved**. Hold Talk and speak straight away. The square buffers the start of your question while it reconnects.
+
+If Wi-Fi is unavailable or the direct connection fails, a ready phone can take the next question. Look for **BT** before trying again. The square never automatically resends a failed question. After a successful direct reconnect the next new turn prefers Wi-Fi. A turn already using the phone stays on the phone.
 
 ### What changed in 1.5.2
 
@@ -59,8 +65,8 @@ After replacing a pairing, check **Auto updates** in the avatar settings. If it 
 Build from a clean SDK checkout with the signing setup configured locally. These commands create local files only.
 
 ```powershell
-.\Build-Muse.ps1 -Board s3-18 -Experimental -PublicPreview -WakeWord -BluetoothVoice -ReleaseVersion 1.5.2
-python flasher/release.py s3-18 1.5.2 --wake-word --bluetooth-voice
+.\Build-Muse.ps1 -Board s3-18 -Experimental -PublicPreview -WakeWord -BluetoothVoice -ReleaseVersion 1.5.3
+python flasher/release.py s3-18 1.5.3 --wake-word --bluetooth-voice
 ```
 
 The output is under `sdk/esp32/build-bt18`. The image declares the model and gadget audio (flags 5). The BLE queue and BLE updater are disabled. The 1.4.4 community updater requires model-only flags (4) and rejects this image. Use USB for the trial. A public rollout needs a migration plan before changing the feed. The candidate accepts subsequent signed community updates with the matching board and profile.
@@ -70,6 +76,8 @@ The square profile enables the SDK’s compact legacy chat buffers. This saves 6
 Send `>voice.route` on the USB console to check the displayed route, voice setting, phone link, push-to-talk readiness, conversation setting and busy flag. The command does not simulate a press or open the microphone.
 
 For Live Call testing, `live_ready` shows that the authenticated phone link can receive a request. `live_phase` is the current state. `live_peak` keeps the highest state reached in the last session until another starts or the gadget restarts. A value of 0 means idle, 1 means requested, 2 means the phone reported connecting and 3 means the phone reported Live. Only a spoken test can verify audio in both directions.
+
+On the same square with Wi-Fi connected and the phone ready for push-to-talk, `1.5.2+gd79ec1a7` reported **BT** while the direct session was **Saved**. After installing `1.5.3+g51552d30`, two USB samples four seconds apart showed **Wi-Fi** after the session changed from **Connected** to **Saved**. The update slot was valid and the 16 MiB readback verified that settings, notes and recovery firmware were unchanged. The [routing test](../tests/test_ble_route.py) also simulated a failed reconnect, a retry and recovery. This check did not place a voice call.
 
 The signed `1.5.2+gd79ec1a7` square confirmed its slot, reconnected to Wi-Fi and reported a paired phone ready for push-to-talk. The 16 MiB readback preserved settings, note storage and the 1.4.4 fallback. Live calls still need a listening test.
 
@@ -86,7 +94,7 @@ These are snapshots from one square at different uptimes. The avatar pack also c
 
 The signed `1.5.1+gdf959621` square USB test booted online and confirmed the slot. The install preserved pairing, settings, note storage and the 1.4.4 recovery slot. The enhanced avatar loaded from cache and advanced at about 16 frames per second while idle. The Bluetooth Live Call test still requires the paired phone and a user-initiated call.
 
-On the square, the signed `1.5.0+gc4c32d99` USB install preserved the existing phone pairing, saved settings and note partition. With Wi-Fi off, the phone reconnected and the gadget reported **BT** with push-to-talk ready. Enabling Wi-Fi switched the idle route to **Wi-Fi**, kept the phone connected and confirmed the slot. The locked-phone speech test was on the earlier experimental firmware. Repeat it on 1.5.2. Open Voice Notes once before checking `>notes.status` because the storage scan waits for that page.
+On the square, the signed `1.5.0+gc4c32d99` USB install preserved the existing phone pairing, saved settings and note partition. With Wi-Fi off, the phone reconnected and the gadget reported **BT** with push-to-talk ready. Enabling Wi-Fi switched the idle route to **Wi-Fi**, kept the phone connected and confirmed the slot. The locked-phone speech test was on the earlier experimental firmware. Repeat it on 1.5.3. Open Voice Notes once before checking `>notes.status` because the storage scan waits for that page.
 
 ## Earlier isolated Bluetooth experiments
 
@@ -101,7 +109,7 @@ The [official SDK](https://github.com/meta/muse-gadget-sdk) supports a separate 
 | Move out of Wi-Fi during a call | No supported handover of an active call was found. Start another turn after the phone connects. |
 | Send a long note, update firmware or fetch an outfit | The phone does not provide general internet access in this profile. Use 1.4.4 and Wi-Fi for these tasks. |
 
-The [router](../sdk/esp32/components/muse_gadget_ble/mg_route.c) decides per press. Both hybrid profiles select Wi-Fi first. The [voice session](../sdk/esp32/components/muse/muse_chat_session.cpp) can queue a request before its connection is ready. The [talk button](../sdk/esp32/components/muse/muse_voice.c) also checks the connection status so a ready phone can handle a turn during a reconnect. Without a ready phone, Wi-Fi can still reconnect on demand. A lost connection during a turn will not automatically resend your speech. The SDK also offers a [phone-backed device session](../sdk/esp32/components/muse_gadget_ble/README.md#device-session) on BLE-only builds. Those turn off the existing Wi-Fi service, including its updater. A phone-backed session is a separate project if we later need more than voice.
+The [router](../sdk/esp32/components/muse_gadget_ble/mg_route.c) decides per press. Both hybrid profiles select Wi-Fi first. The [voice session](../sdk/esp32/components/muse/muse_chat_session.cpp) can queue a request before its connection is ready. On the square, the [talk button and home screen](../sdk/esp32/components/muse/muse_voice.c) share a readiness check. A clean idle close allows direct voice. A failed connection keeps the phone preferred during retries until direct voice recovers. The earlier experimental profile requires an open direct session to prefer Wi-Fi. Without a ready phone, Wi-Fi can still reconnect on demand. A lost connection during a turn will not automatically resend your speech. The SDK also offers a [phone-backed device session](../sdk/esp32/components/muse_gadget_ble/README.md#device-session) on BLE-only builds. Those turn off the existing Wi-Fi service, including its updater. A phone-backed session is a separate project if we later need more than voice.
 
 ## Why this stays separate
 
