@@ -104,7 +104,7 @@
         <button id="apply" class="primary" disabled>Connect and apply</button>
         <button id="syncClock" class="secondary">Set clock only via USB</button>
         <small class="hint">Copy this computer’s local time for quiet hours. Repeat after a power loss or time zone change.</small>
-        <details class="personal">
+        <details class="personal" id="voice-notes">
           <summary>Voice Note instructions</summary>
           <p>Apply to future sends, including saved notes. Your instructions go to Muse with each recording. Leave private details out.</p>
           <label for="noteText">What should Muse do?</label>
@@ -115,8 +115,15 @@
         </details>
         <details class="personal" id="wake">
           <summary>Personal wake phrase · experimental</summary>
-          <p>Set listening to Off in Settings → Sound. Record four separate examples of the same short phrase, such as “Hey Molly”. Use a quiet room and say it once per file. Keep each under four seconds.</p>
-          <label for="examples">Choose four audio files together</label>
+          <p>Set listening to Off in Settings → Sound. Say the same short phrase once per recording, for example “Hey Molly”. Use this computer’s microphone in a quiet room.</p>
+          <div id="capture">
+            <div class="takes" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+            <p id="takeStatus" role="status">Record three examples and one practice check.</p>
+            <button id="record" class="primary">Record example 1 of 4</button>
+            <button id="undoTake" class="secondary" hidden>Redo last recording</button>
+            <button id="clearTakes" class="secondary" hidden>Discard recordings</button>
+          </div>
+          <label for="examples">Or choose four audio files together</label>
           <input id="examples" type="file" accept="audio/*" multiple>
           <small class="hint">Three examples train the phrase and the fourth tests it. Processing stays in this browser. The gadget stores a voice pattern in flash. False wakes can send audio to Muse, so leave Wake to call off while testing.</small>
           <button id="phrase" class="primary" disabled>Install phrase via USB</button>

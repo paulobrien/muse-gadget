@@ -108,6 +108,22 @@ On 28 December 2026 both boards passed protected full-flash backup and post-writ
 
 The automatic check expected all six poses. It timed out while the gadgets refreshed their packs. Both subsequently showed five poses (mask 31, no celebration), advancing Home frames and zero decoder errors. The Voice Notes readiness check ran on entry from Home and again from Latest Reply. On the round unit the first simulated swipes did not trigger the check until a normal restart. Retest with physical gestures. No microphone recording or live message was made. The full-length Ogg Opus regression used synthetic audio offline.
 
+### Hosted 1.4.4 preview
+
+Both USB and OTA use the same signed application for each board. The release
+uses SDK [164e2302](https://github.com/paulobrien/muse-gadget-sdk/commit/164e2302476fc4017a8d11cd68e2ef18ffd65a07).
+Enhanced speech is the default. Original stays available. Both images support
+personal wake phrases. The 1.75C includes the guarded charge cutoff. See the
+[power checks and hardware test results](battery.md#round-charge-cutoff-in-144).
+
+| Board | Signed bytes | Application SHA-256 |
+| --- | ---: | --- |
+| 1.8 V2 | 3,084,288 | `32e24e463cecccfcf5cfd153d7b2f71c8eb72a7aa506b898c86751b302430f39` |
+| 1.75C | 3,084,288 | `33aae07b4323cfd04cccf15fba5b69cedfaa44a46e9a0c90a53186770f32545b` |
+
+Release checks used signed image verification and simulated USB hardware.
+On-device installation of this build is a separate Wi-Fi test.
+
 ### Signing and recovery
 
 The publisher keeps the app and manifest private keys encrypted using Windows DPAPI for the current user outside the checkout. Cloudflare receives only public files. The SDK pins the manifest public key and records the application signing fingerprint. The running signed app supplies the RSA trust anchor. A matching Windows identity is required for signing. Never upload the key store, unsigned IDF output, device dumps or the entire staging tree. Preserve a recoverable backup of the Windows signing identity and protected key store separately from the published site. A copy of the encrypted file alone may be insufficient on a replacement PC.

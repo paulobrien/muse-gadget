@@ -263,10 +263,11 @@ avatarSetup(() => show(4), () => show(0), expectedBoard)
 show(0)
 buttons()
 if (location.hash === '#avatars' && navigator.serial) $('avatars').click()
-if (location.hash === '#wake' && available && navigator.serial) {
+if (['#wake', '#voice-notes'].includes(location.hash) && available && navigator.serial) {
   $('avatars').click()
-  $('wake').open = true
-  $('wake').scrollIntoView({ block: 'center' })
+  const section = $(location.hash.slice(1))
+  section.open = true
+  section.scrollIntoView({ block: 'start' })
 }
 if (!available) warn('This board is unavailable. Select a supported model above.')
 else if (!supported) warn('Use desktop Chrome or Edge on localhost or HTTPS for Web Serial and local backup access.')

@@ -17,10 +17,14 @@ The Waveshare ESP32-S3-Touch-AMOLED-1.8 is the default. The [round 1.75C](docs/b
 Listening is optional. For the built-in **Hey Muse**, start with **Settings → Sound → Hey Muse → Screen on**. To use your own phrase, update the gadget first, then follow these steps.
 
 1. Set listening to **Off**. Connect the running, paired gadget by USB data cable.
-2. In desktop Chrome open [Personal wake phrase for the 1.8 V2](https://muse-gadget-flasher.pages.dev/#wake) or [for the 1.75C](https://muse-gadget-flasher.pages.dev/?board=s3-175c#wake). Select four separate recordings of the same short phrase. The browser builds the template from three and checks it against the fourth locally.
+2. In desktop Chrome open [Personal wake phrase for the 1.8 V2](https://muse-gadget-flasher.pages.dev/#wake) or [for the 1.75C](https://muse-gadget-flasher.pages.dev/?board=s3-175c#wake). Click **Record example**, allow microphone access and say the phrase once when prompted. Repeat for three examples and a practice check. Each take stops automatically after three seconds. You can also select four files. The browser checks the examples locally.
 3. Choose **Install phrase via USB**, restart after confirmation and select **Settings → Sound → My phrase → Screen on**. Test on Home. **Screen or USB** also listens with the display asleep on USB power.
 
 Leave **Wake to call** off until you're happy with recognition. Enabling it allows a false detection to start a call and stream microphone audio. See [recording limits and removal](flasher/README.md#install-a-personal-wake-phrase).
+
+## Customise Voice Note instructions
+
+Open [Voice Note instructions for the 1.8 V2](https://muse-gadget-flasher.pages.dev/#voice-notes) or [for the 1.75C](https://muse-gadget-flasher.pages.dev/?board=s3-175c#voice-notes). Enter up to 320 UTF-8 bytes and choose **Save instructions via USB**. They apply when you send a note, including one already recorded.
 
 ## Choose an avatar
 

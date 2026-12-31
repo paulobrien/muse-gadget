@@ -4,7 +4,7 @@ This local Chrome lab tests whether a few examples can recognise "Hey Molly" fro
 
 ## Use a phrase on a gadget
 
-The 1.4.4 release includes [persistent phrase setup](../../flasher/README.md#install-a-personal-wake-phrase) on both boards. Use desktop Chrome to open the [1.8 V2 trainer](https://muse-gadget-flasher.pages.dev/#wake) or [1.75C trainer](https://muse-gadget-flasher.pages.dev/?board=s3-175c#wake). It takes four recordings and a USB connection after the firmware update. The earlier round-only Filming mode has been removed. The flasher imports the feature extractor from this directory. The lab below remains independent of USB.
+The 1.4.4 release includes [persistent phrase setup](../../flasher/README.md#install-a-personal-wake-phrase) on both boards. Use desktop Chrome to open the [1.8 V2 trainer](https://muse-gadget-flasher.pages.dev/#wake) or [1.75C trainer](https://muse-gadget-flasher.pages.dev/?board=s3-175c#wake). Record four examples in the browser or choose existing files. A USB connection is needed to save the pattern on the updated gadget. The earlier round-only Filming mode has been removed. The flasher imports the feature extractor from this directory. The lab below remains independent of USB.
 
 ## Try the browser lab
 

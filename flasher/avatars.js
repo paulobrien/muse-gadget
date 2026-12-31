@@ -2,6 +2,7 @@ const hex = bytes => Array.from(new Uint8Array(bytes), b => b.toString(16).padSt
 const byId = id => document.getElementById(id)
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms))
 import { SetupError, writePersonal } from './personal.js'
+import { wakeRecorder } from './record.js'
 const personal = ['phrase','resetPhrase','instructions','resetInstructions']
 
 export function serviceHost(value) {
@@ -107,6 +108,7 @@ export function avatarSetup(open, leave, expectedBoard) {
   const radios = [...document.querySelectorAll('input[name=mode]')]
   const mode = () => radios.find(r => r.checked).value
   let pending, busy = false
+  const recorder = wakeRecorder($, update)
   function reset() {
     pending = null
     for (const id of ['serviceKey','invite','hostname']) $(id).value = ''
@@ -131,8 +133,12 @@ export function avatarSetup(open, leave, expectedBoard) {
     const bytes = new TextEncoder().encode($('noteText').value.trim()).length
     $('noteBytes').textContent = bytes + ' / 320 UTF-8 bytes'
     $('instructions').disabled ||= !bytes || bytes > 320
-    $('phrase').disabled ||= $('examples').files.length !== 4
-    $('examples').disabled = $('noteText').disabled = busy
+    $('phrase').disabled ||= recorder.files().length !== 4
+    $('noteText').disabled = busy
+    recorder.render(busy)
+    if (recorder.active()) {
+      for (const id of ['apply','syncClock',...personal]) $(id).disabled = true
+    }
   }
   function report(text) {
     $('avatarResult').hidden = false
@@ -144,7 +150,7 @@ export function avatarSetup(open, leave, expectedBoard) {
     update()
   }
   $('change').onchange = update
-  $('leave').onclick = () => { reset(); $('examples').value = $('noteText').value = ''; leave() }
+  $('leave').onclick = () => { reset(); recorder.clear(); $('noteText').value = ''; leave() }
   $('avatars').onclick = $('afterPair').onclick = () => {
     reset()
     radios[0].checked = true
@@ -157,7 +163,7 @@ export function avatarSetup(open, leave, expectedBoard) {
   })
   $('apply').onclick = () => apply(mode())
   $('syncClock').onclick = () => apply('clock')
-  $('examples').onchange = $('noteText').oninput = update
+  $('noteText').oninput = update
   for (const id of personal) $(id).onclick = () => apply(id)
   async function apply(m) {
     if ($(personal.includes(m) ? m : m === 'clock' ? 'syncClock' : 'apply').disabled) return
@@ -166,7 +172,7 @@ export function avatarSetup(open, leave, expectedBoard) {
     try {
       const port = await navigator.serial.requestPort()
       const result = await configure(port,m,async () => {
-        if (personal.includes(m)) return m === 'phrase' ? Array.from($('examples').files) : $('noteText').value
+        if (personal.includes(m)) return m === 'phrase' ? recorder.files() : $('noteText').value
         if (m === 'own') return {host:serviceHost($('hostname').value),key:$('serviceKey').value.trim()}
         const code = $('invite').value.trim()
         if (pending?.code === code && pending.port !== port)
@@ -181,7 +187,7 @@ export function avatarSetup(open, leave, expectedBoard) {
         return {host:invitedHost(code),key:pending.key}
       },report,expectedBoard)
       if (personal.includes(m)) {
-        if (m === 'phrase' || m === 'resetPhrase') $('examples').value = ''
+        if (m === 'phrase' || m === 'resetPhrase') recorder.clear()
         else $('noteText').value = ''
       } else if (m !== 'clock') reset()
       report(result)

@@ -24,7 +24,17 @@ export function makePhrase(samples) {
   return Uint8Array.from(data)
 }
 
-async function readPhrase(files) {
+export async function checkTake(file) {
+  const ctx = new OfflineAudioContext(1, 1, 16000)
+  try {
+    const audio = await ctx.decodeAudioData(await file.arrayBuffer())
+    if (audio.duration > 4) throw Error()
+    const frames = extract(audio.getChannelData(0))
+    crop(frames, frames)
+  } catch { throw new SetupError('Try again. Say the phrase once for 0.32 to 1.8 seconds, with quiet before and after.') }
+}
+
+export async function readPhrase(files) {
   if (files.length !== 4 || files.some(f => !f.size || f.size > 2 * 1024 * 1024))
     throw new SetupError('Choose four short audio files, up to 2 MiB each.')
   const ctx = new OfflineAudioContext(1, 1, 16000)

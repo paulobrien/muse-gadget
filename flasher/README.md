@@ -172,14 +172,14 @@ Use the current flasher with firmware 1.4.0 or later. Select your board, choose 
 ### Install a personal wake phrase
 
 1. Turn listening **Off** in **Settings → Sound**. Finish any call or recording.
-2. Record four short audio files in a quiet room, each with the same phrase once at a consistent distance. Try “Hey Molly”. Use WAV or another browser-decodable format, up to four seconds and 2 MiB per file. Aim for 0.32 to 1.8 seconds of speech with quiet edges.
-3. Open **Personal wake phrase**, choose all four files together and select **Install phrase via USB**. Three examples form the template. The browser uses the fourth to check recognition. Processing runs locally. Only the compact voice pattern goes to the gadget. Treat that pattern and device backups as personal data. The flash is unencrypted.
+2. Open **Personal wake phrase**. In a quiet room, press **Record example**, allow microphone access and say the phrase once after **Speak now**. Try “Hey Molly”. Repeat for three examples and **Record practice check**. Each take stops after three seconds. Aim for 0.32 to 1.8 seconds of speech with quiet edges. Use **Redo last recording** or **Discard recordings** as needed. Alternatively, choose four files together in WAV or another format Chrome can decode, up to four seconds and 2 MiB each.
+3. After a successful practice check or choosing your four files, select **Install phrase via USB**. Three examples form the template. The browser uses the fourth to check recognition. Processing runs locally. Only the compact voice pattern goes to the gadget. Treat that pattern and device backups as personal data. The flash is unencrypted.
 4. After confirmation, restart the gadget. Go to **Settings → Sound → My phrase** and choose **Screen on**. Test on Home. Leave **Wake to call** off until satisfied with recognition. A false wake can send a voice message or start a real call. Speaker, microphone and environment changes can affect accuracy.
 5. To undo it, switch listening off, choose **Restore Hey Muse** and restart. Removing USB or powering down preserves the installed phrase.
 
 ### Change the Voice Notes request
 
-Enter up to 320 UTF-8 bytes under **Voice Note instructions**. For example, “Write a short meeting summary in French. List decisions and owners.” Choose **Save instructions via USB**. The new instructions apply at the next manual send, including previously saved recordings. They go to Muse with the audio. Avoid secrets. **Restore transcript and summary** restores the built-in request. No restart is needed.
+Open **Voice Note instructions** for the [1.8 V2](https://muse-gadget-flasher.pages.dev/#voice-notes) or [1.75C](https://muse-gadget-flasher.pages.dev/?board=s3-175c#voice-notes). Enter up to 320 UTF-8 bytes. For example, “Write a short meeting summary in French. List decisions and owners.” Choose **Save instructions via USB**. The new instructions apply at the next manual send, including previously saved recordings. They go to Muse with the audio. Avoid secrets. **Restore transcript and summary** restores the built-in request. No restart is needed.
 
 ### Stage both wake-enabled images locally
 

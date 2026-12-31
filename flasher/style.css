@@ -83,3 +83,9 @@ footer p{font-size:14px;margin-top:12px}
 .personal textarea,.personal input{width:100%;font:inherit;margin:8px 0;max-width:100%}
 .personal textarea{border:1px solid #bab7cb;border-radius:10px;padding:12px;resize:vertical}
 .personal .hint{display:block;margin-bottom:12px}
+#capture{background:#f5f2ff;border-radius:14px;padding:16px;margin:14px 0}
+#takeStatus{font-size:15px;margin:12px 0}
+.takes{display:flex;gap:6px}
+.takes span{height:6px;flex:1;background:#ddd6ef;border-radius:5px}
+.takes .done{background:var(--purple)}
+.takes .live{background:#c52d56}

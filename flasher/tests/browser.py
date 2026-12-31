@@ -41,6 +41,9 @@ def check(round_board=False):
         assert ("1.75C" if round_board else "1.8") in page.locator("#pairedModel").inner_text()
         assert page.locator("#write").is_hidden() and page.locator("#connect").is_hidden()
         assert not errors, errors
+        page.goto(start + "#voice-notes")
+        page.reload()
+        page.locator("#noteText").wait_for(state="visible", timeout=5000)
         page.goto(start)
         page.reload()  # Removing a fragment alone leaves the settings panel open.
         page.wait_for_timeout(300)
@@ -90,6 +93,45 @@ def check(round_board=False):
                 assert route.fetch().body() == bundle.encode()
             route.fulfill(content_type="text/javascript", body=bundle + "\n" + simulated)
         page.route(URL + "installer.js", simulated_loader)
+        page.goto(start + "#wake")
+        page.reload()
+        # Feed Chrome's real MediaRecorder from Web Audio, never the host microphone.
+        page.evaluate("""() => {
+          const context = new AudioContext()
+          window.testTracks = []
+          navigator.mediaDevices.getUserMedia = async () => {
+            await context.resume()
+            const dst = context.createMediaStreamDestination()
+            const tone = context.createOscillator()
+            tone.connect(dst)
+            const t = context.currentTime + .4
+            tone.frequency.setValueAtTime(300, t)
+            tone.frequency.linearRampToValueAtTime(900, t + .9)
+            tone.start(t)
+            tone.stop(t + .9)
+            window.testTracks.push(...dst.stream.getTracks())
+            return dst.stream
+          }
+        }""")
+        page.locator("#record").click()
+        page.locator("#takeStatus").filter(has_text="Speak now").wait_for(timeout=5000)
+        page.locator("#record").click()
+        assert page.evaluate("testTracks.length === 1 && testTracks[0].readyState === 'ended'")
+        for n in range(1, 5):
+            page.locator("#record").click()
+            page.locator("#capture .done").nth(n-1).wait_for(timeout=7500)
+        assert page.evaluate("testTracks.length === 5 && testTracks.every(t => t.readyState === 'ended')")
+        assert page.locator("#phrase").is_enabled()
+        assert all(url.startswith(URL) for url in requests)
+        page.locator("#phrase").click()
+        page.locator("#avatarResult").filter(has_text="enable My phrase").wait_for(timeout=8000)
+        assert page.locator("#phrase").is_disabled() and page.locator("#capture .done").count() == 0
+        assert not errors, errors
+        if "--settings-only" in sys.argv:
+            browser.close()
+            print("Settings links, microphone cancellation, recording and USB phrase setup passed.", model)
+            return
+        page.goto(start)
         page.reload()
         assert page.evaluate("window.checkSplitFrame()")
         page.locator("#revision").check()
