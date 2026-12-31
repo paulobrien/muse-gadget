@@ -1,8 +1,8 @@
 # Voice Notes on the AMOLED Wi-Fi firmware
 
-**Firmware 1.1.7** sends a new recording as one Ogg Opus attachment, up to 24 minutes 44.8 seconds. The earlier 1.1.5 release and local 1.1.6 build send WAV parts up to 40 seconds each. This applies to the Voice Notes page on both boards. The physical talk button and live calls work as before.
+**Firmware 1.1.7 and later** sends a new recording as one Ogg Opus attachment, up to 24 minutes 44.8 seconds. The earlier 1.1.5 release and local 1.1.6 build send WAV parts up to 40 seconds each. This applies to the Voice Notes page on both boards. The physical talk button and live calls work as before.
 
-## Record, review and send on local 1.4.2
+## Record, review and send on 1.4.4
 
 1. Pair the gadget. **Swipe right from Home** to open Voice Notes. The recorder has its own page on both boards. Swipe right again for Latest Reply.
 2. Tap **Record** for your first note or **+ New** to add another. The timer and waveform show recording activity. Tap **Stop and save**. Leaving the page or reaching capacity also stops the recording.

@@ -1,6 +1,6 @@
 # Private animation updates
 
-This service takes up to six clips supplied by Muse and makes one 192 × 192, 16 fps pack for the Waveshare S3 1.8. The firmware detects a new avatar using the SDK's canonical still path and revision. If Muse publishes a costume without changing either value, the gadget cannot detect it. The service does not generate missing poses, pixel art or speech.
+This service takes up to six clips supplied by Muse and makes one 192 × 192, 16 fps pack for the Waveshare S3 1.8 V2 and 1.75C (32 MiB). On [firmware 1.4.4](https://muse-gadget-flasher.pages.dev/), **Settings → Avatar → Personal** downloads the portrait directly from Muse. Choose **Enhanced** to use this optional service. Wake phrase setup works independently. The firmware detects a new avatar using the SDK's canonical still path and revision. If Muse publishes a costume without changing either value, the gadget cannot detect it. The service does not generate missing poses, pixel art or speech.
 
 ## Everyday use
 

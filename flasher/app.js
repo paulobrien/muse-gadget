@@ -36,8 +36,9 @@ if (round) {
   $('preview').querySelector('strong').textContent = '1.75C preview · Hold with both buttons on the right'
 }
 const supported = window.isSecureContext && navigator.serial && window.showDirectoryPicker
-const reinstallOnly = location.hash === '#reinstall'
-const readOnly = location.hash === '#verify'
+const settingsOnly = manifest.channel === 'settings-only'
+const reinstallOnly = !settingsOnly && location.hash === '#reinstall'
+const readOnly = !settingsOnly && location.hash === '#verify'
 let board, port, loader, controller, busy = false, lost = false
 let appOnly = false, factory = false
 const normal = Object.fromEntries(['installTitle','scope','consent','write'].map(id => [id, $(id).textContent]))
@@ -46,6 +47,12 @@ const preview = manifest.channel === 'community-preview'
 $('version').textContent = (reinstallOnly ? 'App-only test · ' : preview ? 'Public preview · ' : 'Local test build · ') + manifest.version
 $('preview').hidden = !preview
 $('build').textContent = manifest.version
+if (settingsOnly) {
+  $('version').textContent = 'Local USB settings · No firmware installation'
+  $('revision').closest('label').hidden = $('connect').hidden = $('connect').nextElementSibling.hidden = true
+  $('avatars').textContent = 'Open gadget settings →'
+  $('leave').textContent = 'Choose a different board'
+}
 if (readOnly) {
   $('version').textContent = 'Read-only USB check · ' + manifest.version
   $('avatars').hidden = true
@@ -55,7 +62,7 @@ if (readOnly) {
 }
 
 function show(step) {
-  document.querySelector('ol').hidden = step === 4 || readOnly
+  document.querySelector('ol').hidden = step === 4 || readOnly || settingsOnly
   $('held').hidden = step !== 'held'
   const current = step === 'held' ? 1 : step
   document.querySelectorAll('[data-step]').forEach(el => { el.hidden = Number(el.dataset.step) !== step })
@@ -78,7 +85,7 @@ function buttons() {
   $('avatars').disabled = $('afterPair').disabled = busy || !available || !navigator.serial
   for (const id of ['save','reuse','send','done','exit','revision','confirm','clearDemo','token','retry']) $(id).disabled = busy
   $('cancel').disabled = busy && !controller
-  $('connect').disabled = busy || !available || !supported || !$('revision').checked
+  $('connect').disabled = settingsOnly || busy || !available || !supported || !$('revision').checked
   $('write').disabled = busy || !$('confirm').checked || (factory && !$('clearDemo').checked) || board?.state !== 'saved'
 }
 function progress(text, fraction) {
@@ -129,6 +136,7 @@ async function run(task) {
 }
 $('revision').onchange = $('confirm').onchange = $('clearDemo').onchange = buttons
 $('connect').onclick = () => run(async () => {
+  if (settingsOnly) return
   lost = false
   port = await navigator.serial.requestPort()
   progress('Checking chip and flash…')
@@ -252,5 +260,10 @@ avatarSetup(() => show(4), () => show(0), expectedBoard)
 show(0)
 buttons()
 if (location.hash === '#avatars' && navigator.serial) $('avatars').click()
+if (location.hash === '#wake' && available && navigator.serial) {
+  $('avatars').click()
+  $('wake').open = true
+  $('wake').scrollIntoView({ block: 'center' })
+}
 if (!available) warn('This board is unavailable. Select a supported model above.')
 else if (!supported) warn('Use desktop Chrome or Edge on localhost or HTTPS for Web Serial and local backup access.')

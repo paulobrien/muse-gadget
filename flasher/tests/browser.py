@@ -36,7 +36,13 @@ def check(round_board=False):
           }})
           window.showDirectoryPicker = () => { throw Error('unexpected picker') }
         """)
+        page.goto(start + "#wake")
+        page.locator("#examples").wait_for(state="visible", timeout=5000)
+        assert ("1.75C" if round_board else "1.8") in page.locator("#pairedModel").inner_text()
+        assert page.locator("#write").is_hidden() and page.locator("#connect").is_hidden()
+        assert not errors, errors
         page.goto(start)
+        page.reload()  # Removing a fragment alone leaves the settings panel open.
         page.wait_for_timeout(300)
         if PREVIEW:
             assert page.locator("#preview").is_visible()

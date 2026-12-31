@@ -2,8 +2,11 @@
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 import re
+import sys
 
-ROOT = Path(__file__).resolve().parent / "dist"
+SETTINGS = "--settings" in sys.argv
+PORT = 8766 if SETTINGS else 8765
+ROOT = Path(__file__).resolve().parent / (".stage/settings" if SETTINGS else "dist")
 
 
 class Handler(SimpleHTTPRequestHandler):
@@ -11,7 +14,12 @@ class Handler(SimpleHTTPRequestHandler):
         super().__init__(*args, directory=str(ROOT), **kwargs)
 
     def send_head(self):
-        if (self.headers.get("Host") != "127.0.0.1:8765" or
+        if self.path in ("/?board=s3-18", "/?board=s3-175c"):
+            self.path = "/"
+        if SETTINGS and self.path.endswith(".bin"):
+            self.send_error(404)
+            return None
+        if (self.headers.get("Host") != f"127.0.0.1:{PORT}" or
                 not re.fullmatch(r"/(?:index\.html|installer\.js|redeem\.js|style\.css|device\.svg|notices\.txt|[0-9a-f]{64}\.bin)?", self.path)):
             self.send_error(404)
             return None
@@ -40,6 +48,6 @@ class Handler(SimpleHTTPRequestHandler):
 
 if __name__ == "__main__":
     if not (ROOT / "index.html").is_file():
-        raise SystemExit("Run prepare.py first.")
-    print("Open http://127.0.0.1:8765/", flush=True)
-    ThreadingHTTPServer(("127.0.0.1", 8765), Handler).serve_forever()
+        raise SystemExit("Run npm run build:settings first." if SETTINGS else "Run prepare.py first.")
+    print(f"Open http://127.0.0.1:{PORT}/", flush=True)
+    ThreadingHTTPServer(("127.0.0.1", PORT), Handler).serve_forever()

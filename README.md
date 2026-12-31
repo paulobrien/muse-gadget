@@ -1,10 +1,28 @@
 # Muse Gadget for Waveshare S3 AMOLED
 
-[Install the signed Wi-Fi preview over USB](https://muse-gadget-flasher.pages.dev/) on the 1.8 V2 or [32 MiB 1.75C](https://muse-gadget-flasher.pages.dev/?board=s3-175c). For subsequent updates, connect USB power and open **Settings → About → Check for updates**. See [upgrading and recovery](docs/firmware-distribution.md#wi-fi-updates) before switching from a local build.
+[Install signed Wi-Fi firmware 1.4.4 over USB](https://muse-gadget-flasher.pages.dev/) on the 1.8 V2 or [32 MiB 1.75C](https://muse-gadget-flasher.pages.dev/?board=s3-175c). For subsequent updates, connect USB power and open **Settings → About → Check for updates**. See [upgrading and recovery](docs/firmware-distribution.md#wi-fi-updates) before switching from a local build.
 
 The Waveshare ESP32-S3-Touch-AMOLED-1.8 is the default. The [round 1.75C](docs/boards.md) has been paired and tested with touch and avatar playback on 32 MiB hardware. The 16 MiB 1.75 awaits physical testing. The experimental Wi-Fi build supports live voice, an opening greeting, personal avatars, pixel art and up to six personal animation clips. The progress ring sits behind cut-out avatars and stays visible over opaque, brightly coloured backgrounds. Tap the avatar during a hands-free reply to interrupt. The board's talk button ends the call. See [call controls and echo testing](docs/windows.md#interrupting-a-live-reply).
 
-**Local 1.4.3 QA** adds three choices under **Settings → Avatar** on the 1.8 V2 and 1.75C. Tap the mode you want. The selected row reads **On**.
+## What's in 1.4.4
+
+- **Settings → Sound → Speech** switches between **Original** and **Enhanced**. Enhanced uses the Smooth+ processing and is the default on both boards. Upgrades keep Original and map Clear, Boost, Smooth and Smooth+ to Enhanced. Use **Play sample** to compare at the same volume.
+- **Voice Notes** saves up to eight recordings offline, sharing about 25 minutes. Swipe right from Home, tap **Choose note** to review a recording and swipe vertically during playback to set volume. [Choose when to send each note and customise the instructions](docs/voice-notes.md).
+- **Settings → Appearance → Theme** offers six palettes. Outfit follows the portrait. Both displays have a moving edge light and a dedicated Latest Reply page one swipe beyond Voice Notes.
+
+## Set a wake phrase
+
+Listening is optional. For the built-in **Hey Muse**, start with **Settings → Sound → Hey Muse → Screen on**. To use your own phrase, update the gadget first, then follow these steps.
+
+1. Set listening to **Off**. Connect the running, paired gadget by USB data cable.
+2. In desktop Chrome open [Personal wake phrase for the 1.8 V2](https://muse-gadget-flasher.pages.dev/#wake) or [for the 1.75C](https://muse-gadget-flasher.pages.dev/?board=s3-175c#wake). Select four separate recordings of the same short phrase. The browser builds the template from three and checks it against the fourth locally.
+3. Choose **Install phrase via USB**, restart after confirmation and select **Settings → Sound → My phrase → Screen on**. Test on Home. **Screen or USB** also listens with the display asleep on USB power.
+
+Leave **Wake to call** off until you're happy with recognition. Enabling it allows a false detection to start a call and stream microphone audio. See [recording limits and removal](flasher/README.md#install-a-personal-wake-phrase).
+
+## Choose an avatar
+
+Open **Settings → Avatar** and tap a mode. The selected row reads **On**. Voice, wake phrases and personal portraits work without an invitation. For automatic clips you can [deploy your own conversion service](services/animation-creator/README.md#deployment).
 
 | Mode | What appears | What gets downloaded |
 | --- | --- | --- |
@@ -13,18 +31,6 @@ The Waveshare ESP32-S3-Touch-AMOLED-1.8 is the default. The [round 1.75C](docs/b
 | Enhanced | Your portrait plus compatible animation clips | The same still and optional automatic clip conversion through [your own gateway or an invitation](flasher/README.md#optional-automatic-outfit-updates) |
 
 Fresh installs start on Personal. Existing Built-in and My Muse settings carry over to Built-in and Enhanced respectively, including paused updates and locally installed clips. Personal hides saved clips and stops gateway requests. Returning to Enhanced can reuse matching clips. **Auto updates** controls the gateway in Enhanced. Switching it off keeps cached playback available. With no gateway or no matching pack, Enhanced uses the portrait. A new gateway setup via USB selects Enhanced. The gateway operator can see the clips sent for conversion.
-
-**USB checks on 1.4.3** verified that both boards retained Enhanced on upgrade. Selecting Personal showed a 224 × 224 portrait without decoding video. Built-in released the portrait. Returning through Personal to Enhanced restored all six clips with zero decoder errors. These checks used the mode commands over USB. Physical touch selection and offline reboot are separate QA steps.
-
-**Version 1.1.7 is live for both boards** through the USB installer and Wi-Fi update feeds. Swipe right from Home for [Voice Notes](docs/voice-notes.md) or twice for Latest Reply. A new recording of up to 24 minutes 44.8 seconds goes to Muse as one Ogg Opus attachment when you confirm sending. The round board also gets [corrected key hints and a lower idle avatar](docs/boards.md#local-117-trial). Open **Settings → Appearance → Theme** to switch between [Outfit and Purple](docs/boards.md#outfit-colours-in-115).
-
-**Local 1.4.0 trial.** Save up to eight [Voice Notes](docs/voice-notes.md) within the same total recording time. Use the [local USB flasher](flasher/README.md#install-a-personal-wake-phrase) to install a personal wake phrase or change the instructions sent with each note. Smooth+ is the new default for speech. Existing sound choices are preserved. Both displays have four additional colour themes and the square display has a slimmer light band. See the [battery report](docs/battery.md#round-charge-indicator-in-140) for charger diagnostics.
-
-Wake-word listening is disabled in the public 1.1.7 release. The [local 1.1.8 trial](docs/boards.md#hey-muse-in-the-local-118-trial) adds three Hey Muse settings. The [wake phrase experiment](experiments/wake-word/README.md) includes an offline browser comparison of the detectors.
-
-The [local 1.3.0 trial](docs/boards.md#glass-motion-in-the-local-130-trial) adds a moving glass reflection on both AMOLED displays. The effect can update independently of the avatar. Run the [simulator](experiments/glass/preview.py) to preview both screen shapes.
-
-The [local 1.2.1 trial](docs/boards.md#wake-to-call-in-the-local-121-trial) adds **Wake to call** under Sound. It defaults off. When enabled, a wake can start streaming your microphone immediately, including on a false detection.
 
 ## Project layout
 

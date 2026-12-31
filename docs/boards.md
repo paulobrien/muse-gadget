@@ -77,10 +77,11 @@ The percentage gauge and charge completion are separate readings.
 
 ### Comparing speech on the 1.75C and 1.8
 
-In local trial 1.3.21, open **Settings → Sound**, turn the speaker on
-and scroll below **Volume**. Tap **Speech** to cycle through the profiles.
-Both boards start on **Smooth+** in 1.4.0 unless you saved another choice, including
-Original, on an earlier build. Changes persist across restarts.
+In 1.4.4, open **Settings → Sound**, turn the speaker on and scroll below
+**Volume**. Tap **Speech** to switch between Original and Enhanced.
+Enhanced is the default on both boards. Upgrading preserves Original.
+Clear, Boost, Smooth and Smooth+ load as Enhanced. Reading the preference
+leaves the old value intact for rollback until you change the setting.
 
 Tap **Play sample** after each change and wait for the sentence to finish.
 Keep the volume and gadget position fixed for the first comparison. The
@@ -91,26 +92,18 @@ note recordings keep their existing paths.
 | Setting | What to listen for | Sample loudness |
 | --- | --- | --- |
 | Original | Unprocessed speech for comparison | −19.4 LUFS |
-| Clear | Less bass, clearer consonants and moderate compression | −16.6 LUFS |
-| Boost | More even levels when the speaker is farther away | −15.0 LUFS |
-| Smooth | Gentler consonants and more headroom for loud syllables | −17.4 LUFS |
-| Smooth+ (default) | Brings quieter words forward with Smooth’s tone and peak limit | −15.6 LUFS |
+| Enhanced (default) | Smooth+ processing brings quieter words forward and softens sharp consonants | −15.6 LUFS |
 
-These are digital measurements of the same mono 16 kHz sample processed
-by the firmware code on a host. The enclosure and distance affect what
-you hear. Clear and Boost lift frequencies around 3.1 kHz and limit peaks
-to −2 dBFS. Smooth and Smooth+ use a smaller lift at 2.4 kHz, cut more
-bass below 350 Hz and limit sample peaks to −5 dBFS. All four use 2 ms
-of look-ahead. Smooth+ uses faster compression and recovery. Its measured
-true peak on this sample was −4.2 dBTP. Live replies can differ.
-
-If Boost sounds rough at full volume, compare **Boost at 95%** with
-**Smooth at 100%**. The default codec volume curve makes the sample
-loudness approximately equal at these settings.
+These are digital measurements of the same mono 16 kHz sample processed by
+the firmware on a host. Enhanced lifts speech around 2.4 kHz, cuts bass
+below 350 Hz and uses 2 ms of look-ahead to limit sample peaks to −5 dBFS.
+Its measured true peak on this sample was −4.2 dBTP. The enclosure, volume
+and distance affect what you hear.
 
 Over USB, send `>speech.status` to read the selected profile. To preview
 without saving, send `>speech.preview=N` while idle, replacing `N` with
-0 for Original, 1 for Clear, 2 for Boost, 3 for Smooth or 4 for Smooth+. Wait for
+0 for Original or 4 for Enhanced. The USB calibration command also accepts
+legacy previews 1 (Clear), 2 (Boost) and 3 (Smooth). Wait for
 `@speech.end` between clips.
 
 ### Questions from Muse
@@ -135,7 +128,7 @@ signal. The default keeps the normal screen timeout. **Never** keeps a lit
 screen on once the charger reports completion until USB is unplugged. This
 does not change the charging voltage, current or displayed percentage.
 
-## Personal settings in the 1.4.0 trial
+## Personal settings in 1.4.4
 
 - **Settings → Appearance → Theme** cycles through Outfit, Purple, Ocean, Forest, Sunset and Rose. Outfit follows the avatar. The four new palettes use the same colour roles for controls and the edge light. The 1.8 light band uses 23 pixels of depth, down from 28. The round band stays at 21.
 - **Settings → Sound** controls listening. The built-in phrase is Hey Muse. Install a [personal phrase](../flasher/README.md#personal-settings) to replace it. Choose Off, Screen on or Screen or USB. The last option also allows listening while asleep on USB power. Leave **Wake to call** off initially. A false match can send audio. Lock, mute, quiet mode, leaving Home or using Voice Notes pauses listening.
@@ -185,7 +178,7 @@ To check the fit on your own screen, start a local Voice Note, check the outline
 
 ## Outfit colours in 1.1.5
 
-Open **Settings → Appearance** and tap **Theme** to cycle through **Outfit** (default), **Purple** and, from 1.4.0, four additional presets. The choice is saved on the gadget. Use **My Muse** for personal colours. A new synced portrait updates the controls automatically, even with animations turned off. A built-in, missing or entirely neutral portrait uses cool grey-blue accents in Outfit mode.
+Open **Settings → Appearance** and tap **Theme** to cycle through **Outfit** (default), **Purple** and, from 1.4.0, four additional presets. The choice is saved on the gadget. Use **Personal** or **Enhanced** for personal colours. A new synced portrait updates the controls automatically, even with animations turned off. A built-in, missing or entirely neutral portrait uses cool grey-blue accents in Outfit mode.
 
 The gadget samples a 24 × 24 grid from the portrait once per revision. It favours the clothing area and saturated colours, skips transparent and nearly grey pixels and reduces the weight of skin tones. As on the watch, the strongest hue supplies the primary accent and a contrasting hue supplies the secondary accent. The watch may sample a different pose, so the colours can differ slightly. No extra network requests or credentials are needed.
 

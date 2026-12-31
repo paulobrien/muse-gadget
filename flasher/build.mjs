@@ -4,12 +4,20 @@ import { createHash } from 'node:crypto'
 import { resolve } from 'node:path'
 
 const preview = process.argv.includes('--public')
+const settings = process.argv.includes('--settings')
+if (settings && preview) throw Error('Settings are local only')
 const stage = preview ? '.stage/preview' : '.stage'
-const out = preview ? stage + '/site' : 'dist'
-const profiles = JSON.parse(await readFile(stage + '/profiles.json', 'utf8'))
-const expected = preview ? ['s3-18', 's3-175c'] : ['s3-18']
+const out = settings ? stage + '/settings' : preview ? stage + '/site' : 'dist'
+const expected = preview || settings ? ['s3-18', 's3-175c'] : ['s3-18']
+const profilePath = settings ? out + '/profiles.json' : stage + '/profiles.json'
+if (settings) {
+  await mkdir(out, { recursive: true })
+  await writeFile(profilePath, JSON.stringify(Object.fromEntries(expected.map(board =>
+    [board, { board, channel:'settings-only', version:'USB settings', parts:[] }]))))
+}
+const profiles = JSON.parse(await readFile(profilePath, 'utf8'))
 if (Object.keys(profiles).length !== expected.length || expected.some(id =>
-    profiles[id]?.board !== id || profiles[id].channel !== (preview ? 'community-preview' : 'local-test')))
+    profiles[id]?.board !== id || profiles[id].channel !== (settings ? 'settings-only' : preview ? 'community-preview' : 'local-test')))
   throw Error('Wrong manifest channel or board')
 await mkdir(out, { recursive: true })
 for (const name of await readdir(out)) {
@@ -26,7 +34,7 @@ for (const part of Object.values(profiles).flatMap(profile => profile.parts)) {
   await writeFile(out + '/' + part.path, data)
 }
 await build({ entryPoints: ['app.js'], bundle: true, platform: 'browser', format: 'esm',
-  alias: { 'muse-profiles': resolve(stage, 'profiles.json') },
+  alias: { 'muse-profiles': resolve(profilePath) },
   outfile: out + '/installer.js', target: 'chrome110', legalComments: 'inline' })
 for (const path of ['index.html','style.css','device.svg','redeem.js']) await copyFile(path, out + '/' + path)
 const deps = ['../sdk/LICENSE','node_modules/esptool-js/LICENSE','node_modules/pako/LICENSE',

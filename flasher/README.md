@@ -2,6 +2,8 @@
 
 [Open the community installer](https://muse-gadget-flasher.pages.dev/) in desktop Chrome or Edge with a USB data cable. Close serial monitors, then follow [Install](#install). No local build is required.
 
+Already running 1.4.4? Open [personal wake phrase for the 1.8 V2](https://muse-gadget-flasher.pages.dev/#wake) or [for the 1.75C](https://muse-gadget-flasher.pages.dev/?board=s3-175c#wake). [Install your phrase](#install-a-personal-wake-phrase) without flashing again. **Settings → Sound → Speech** offers Original and Enhanced (the Smooth+ default).
+
 Choose the exact model marked on the PCB. Check the vendor photos if in doubt. A shared USB identifier and flash size cannot identify the model.
 
 | Installer | Display | Flash | Test status |
@@ -67,7 +69,7 @@ Finish pairing first. Choose **Paired? Set up avatar updates** after installatio
 
 For either automatic option, select **Enhanced** in **Settings → Avatar** (**My Muse** on older firmware) and wait for your avatar to appear. Confirm the change, click **Connect and apply** and choose the USB port. Keep the gadget awake on Wi-Fi for the first sync. The confirmation means the gadget accepted the settings. To check conversion progress, close the tab and run `.\.venv\Scripts\python.exe animation_sync.py status` from the repo root.
 
-On both boards with 1.4.3, select **Personal** for direct portrait sync without using the gateway or showing saved animations. This preserves gateway credentials. **Built-in** also stops portrait sync. Choosing **Standard avatar** in the web flasher removes the gateway credentials and keeps local artwork. Provisioning a gateway from Personal selects Enhanced.
+On both boards with 1.4.3 or later, select **Personal** for direct portrait sync without using the gateway or showing saved animations. This preserves gateway credentials. **Built-in** also stops portrait sync. Choosing **Standard avatar** in the web flasher removes the gateway credentials and keeps local artwork. Provisioning a gateway from Personal selects Enhanced.
 
 On 1.75C firmware 1.1.2 through 1.4.2, choose **Settings → Avatar → Source → My Muse**. Tap **Auto updates** to switch automatic animation downloads on or off. **USB setup** means you still need to configure a Worker or invitation in the flasher. Turning updates off keeps the service key and cached animations. Still images can continue to refresh. Choose **Built-in** to stop displaying your personal avatar.
 
@@ -88,15 +90,15 @@ For a read-only diagnostic, open [Check USB](http://127.0.0.1:8765/#verify) in a
 Publishing requires the matching Windows release identity. Use the same prerequisites as the local build. The staged browser test loads files directly without a loopback server. The preview keeps its build under the SDK source root so IDF can remap compiler paths. Build both boards in sequence. Leave the local `b18exp` image and `flasher/dist` in place for identical-app tests.
 
 ```powershell
-$release = '1.1.7'  # Increase this for every new release.
+$release = '1.4.4'  # Increase this for every new release.
 foreach ($board in 's3-18','s3-175c') {
-    pwsh -NoProfile -File .\Build-Muse.ps1 -Board $board -Experimental -PublicPreview -ReleaseVersion $release
+    pwsh -NoProfile -File .\Build-Muse.ps1 -Board $board -Experimental -PublicPreview -WakeWord -ReleaseVersion $release
     if ($LASTEXITCODE) { throw 'Build failed' }
-    .\.venv\Scripts\python.exe -B flasher/release.py $board $release
+    .\.venv\Scripts\python.exe -B flasher/release.py $board $release --wake-word
     if ($LASTEXITCODE) { throw 'Signature check failed' }
 }
 .\.venv\Scripts\python.exe -B flasher/tests/test_release.py
-.\.venv\Scripts\python.exe flasher/prepare.py --public
+.\.venv\Scripts\python.exe flasher/prepare.py --public --wake-word
 $env:MUSE_TEST_PREVIEW = '1'
 npm --prefix flasher test
 Remove-Item Env:MUSE_TEST_PREVIEW
@@ -105,7 +107,7 @@ python flasher/tests/browser.py --preview
 .\.venv\Scripts\python.exe -B flasher/preview.py
 ```
 
-For a single-board release, start with a staged preview identical to the live deployment. Build and sign just that board, then run `flasher/prepare.py --public --board s3-175c` with the project Python interpreter. Replace the board argument as needed. This checks the live baseline before preserving the other board's installer parts and OTA feed. Run the same preview tests and publication checks.
+For a single-board release, start with a staged preview identical to the live deployment. Build and sign just that board, then run `flasher/prepare.py --public --wake-word --board s3-175c` with the project Python interpreter. Replace the board argument as needed. This checks the live baseline before preserving the other board's installer parts and OTA feed. Run the same preview tests and publication checks.
 
 Stop if any check fails. Review the notices and use the pinned Wrangler installation from the [animation service](../services/animation-creator/README.md#deployment). Confirm the account and project before publishing. Upload only the checked site directory. The Pages `--force` flag selects Pages in the agent CLI.
 
@@ -146,7 +148,18 @@ Before a stable release, test the normal four-region install on spare V2 and 1.7
 
 ## Personal settings
 
-Use a flasher and gadget running the 1.4.0 trial or later. Select your board, choose **Already installed? Gadget settings** and connect the paired, unlocked gadget by USB. Close other serial tools. These controls use the running firmware and leave artwork, phone pairing and clock alone.
+For local testing without firmware images, run these commands from the flasher directory after installing its npm dependencies.
+
+```powershell
+npm run build:settings
+python serve.py --settings
+```
+
+Open the wake phrase panel for the [1.8 V2](http://127.0.0.1:8766/#wake) or [round 1.75C](http://127.0.0.1:8766/?board=s3-175c#wake) in Chrome on that PC. This mode serves no firmware and leaves the normal installer and OTA staging directories alone. Stop the server with Ctrl+C.
+
+Voice, personal portraits and wake phrases require no animation service. Only configure the service if you want automatic animations. See the [self-hosting guide](../services/animation-creator/README.md#deployment).
+
+Use the current flasher with firmware 1.4.0 or later. Select your board, choose **Already installed? Gadget settings** and connect the paired, unlocked gadget by USB. Close other serial tools. These controls use the running firmware and leave artwork, phone pairing and clock alone.
 
 ### Install a personal wake phrase
 
@@ -160,6 +173,6 @@ Use a flasher and gadget running the 1.4.0 trial or later. Select your board, ch
 
 Enter up to 320 UTF-8 bytes under **Voice Note instructions**. For example, “Write a short meeting summary in French. List decisions and owners.” Choose **Save instructions via USB**. The new instructions apply at the next manual send, including previously saved recordings. They go to Muse with the audio. Avoid secrets. **Restore transcript and summary** restores the built-in request. No restart is needed.
 
-### Stage both 1.4.0 images locally
+### Stage both wake-enabled images locally
 
 Build and sign both boards with wake support from the same pinned SDK commit. Run `python flasher/prepare.py --public --wake-word` at the project root. This stages the files locally, including the two signed feeds. Deployment is separate. The original non-wake release path still requires its original profile.

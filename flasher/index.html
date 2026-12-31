@@ -80,9 +80,10 @@
       </div>
       <div data-step="4" hidden>
         <h1>Gadget settings</h1>
-        <p>Connect your paired <span id="pairedModel">1.8″ V2</span> by USB. For automatic updates, select <strong>Enhanced</strong> under Settings → Avatar (My Muse on older firmware) and wait for your portrait.</p>
+        <p>Connect your paired <span id="pairedModel">1.8″ V2</span> by USB. Voice, wake phrases and your personal portrait work without an invitation or a Cloudflare account.</p>
+        <p>For animated outfits, choose <strong>Settings → Avatar → Enhanced</strong> on the gadget and use an invitation or <a href="https://github.com/paulobrien/muse-gadget/blob/main/services/animation-creator/README.md#deployment" target="_blank" rel="noopener noreferrer">set up your own Cloudflare Worker</a>.</p>
         <div class="options" id="modes">
-          <label><input type="radio" name="mode" value="local" checked><span>Standard avatar<small>Turn off cloud sync. Keep your saved artwork.</small></span></label>
+          <label><input type="radio" name="mode" value="local" checked><span>Standard avatar<small>Remove the animation service and keep saved artwork. Skip this step to keep your settings.</small></span></label>
           <label><input type="radio" name="mode" value="own"><span>My own Worker<small>Connect a service you deployed on Cloudflare.</small></span></label>
           <label><input type="radio" name="mode" value="guest"><span>Use an invitation<small>Paste your private code. It includes the Worker address.</small></span></label>
         </div>
@@ -112,7 +113,7 @@
           <button id="instructions" class="primary" disabled>Save instructions via USB</button>
           <button id="resetInstructions" class="secondary">Restore transcript and summary</button>
         </details>
-        <details class="personal">
+        <details class="personal" id="wake">
           <summary>Personal wake phrase · experimental</summary>
           <p>Set listening to Off in Settings → Sound. Record four separate examples of the same short phrase, such as “Hey Molly”. Use a quiet room and say it once per file. Keep each under four seconds.</p>
           <label for="examples">Choose four audio files together</label>
