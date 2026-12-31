@@ -47,6 +47,8 @@ def check(round_board=False):
         if PREVIEW:
             assert page.locator("#preview").is_visible()
             assert "Public preview" in page.locator("#version").inner_text()
+            if "--round-termination-25" in sys.argv:
+                assert ("25 mA" in page.locator("#preview").inner_text()) == round_board
         if HOSTED:
             assert page.evaluate("window.isSecureContext && document.featurePolicy.allowsFeature('serial')")
         assert not errors, errors

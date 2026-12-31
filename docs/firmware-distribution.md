@@ -1,5 +1,7 @@
 # Installing and updating Waveshare firmware
 
+**Current release · 1.4.4** for the 1.8 V2 and 32 MiB 1.75C. Use [Wi-Fi updates](#wi-fi-updates) for an existing community installation. On the round board, [check the charge cutoff requirements](battery.md#round-charge-cutoff-in-144) before upgrading. A personal wake phrase needs a separate [USB settings step](../flasher/README.md#install-a-personal-wake-phrase) after the update. Leave listening off during setup.
+
 ## Chrome and Edge
 
 The [community USB installer](https://muse-gadget-flasher.pages.dev/) offers a signed Wi-Fi preview for a spare S3-18 V2 or [S3-175C](https://muse-gadget-flasher.pages.dev/?board=s3-175c). The 32 MiB round board passed direct USB and Wi-Fi firmware tests. The Chrome installation path has been tested in simulation. It uses pinned esptool-js for backup and flashing, and the SDK's version and token helpers. The [installer guide](../flasher/README.md) explains the separate local and hosted builds. A real V2 passed the local backup and identical-app reinstall. The four-region factory install still needs physical testing.
@@ -93,7 +95,7 @@ We verified full protected backups before installing over USB. Both boards passe
 
 ### Local 1.1.8 Hey Muse trial
 
-This [opt-in build](boards.md#hey-muse-in-the-local-118-trial) includes the local wake detector and the full Voice Notes recorder on both AMOLED boards. The public installer and OTA feeds remain on 1.1.7. The trial uses the same partition layout and signing keys.
+This [opt-in build](boards.md#hey-muse-in-the-local-118-trial) includes the local wake detector and the full Voice Notes recorder on both AMOLED boards. At the time of that trial the public installer and OTA feeds remained on 1.1.7. The trial uses the same partition layout and signing keys.
 
 On the 1.8, the first two memory profiles left about 36 and 42 KiB of DMA-capable RAM free while online. Both were below the 48 KiB required to start the animation task. The combined profile at SDK revision `6ba734e4` prefers PSRAM for model buffers, sends display bands in four-row pieces, and caps the permanent Wi-Fi pool at four transmit and six receive buffers. The decoder keeps its safety margin. Check that frames advance after boot. Compare the coverage mask with the poses actually available for this outfit.
 

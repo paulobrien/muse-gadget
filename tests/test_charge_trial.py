@@ -101,6 +101,17 @@ int main(void) {
         assert(enable_round_termination()!=ESP_OK && !writes);
     }
     reset(); flip=1; assert(enable_round_termination()!=ESP_OK && !writes);
+    reset(); adc=4100; assert(enable_round_termination()==ESP_OK && writes==1 && regs[0x63]==0x11);
+    reset(); adc=4101; assert(enable_round_termination()!=ESP_OK && !writes);
+    const uint8_t config[] = {0x62, 0x64, 0x67};
+    for (unsigned i=0; i<sizeof(config); ++i) {
+        for (unsigned value=0; value<256; ++value) {
+            reset();
+            if (regs[config[i]]==value) continue;
+            regs[config[i]]=value;
+            assert(enable_round_termination()!=ESP_OK && !writes);
+        }
+    }
     reset(); adc=4304; assert(enable_round_termination()!=ESP_OK && !writes);
     reset(); adc=0; assert(enable_round_termination()!=ESP_OK && !writes);
     reset(); fail_write=1; assert(enable_round_termination()!=ESP_OK && writes==1);

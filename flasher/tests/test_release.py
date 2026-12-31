@@ -32,7 +32,7 @@ def image(board):
 
 
 class Releases(TestCase):
-    def test_local_termination_trial_scope(self):
+    def test_termination_profile_scope(self):
         import tempfile
         from package_firmware import payload
 
@@ -45,6 +45,17 @@ class Releases(TestCase):
             (build / "sdkconfig").write_text("CONFIG_MUSE_ROUND_TERMINATION_25MA=y\n")
             with self.assertRaisesRegex(SystemExit, "excluded from installer"):
                 payload("s3-175c", build, "0" * 40, wake_word=True)
+
+    def test_guarded_termination_packaging(self):
+        from package_firmware import check_termination_profile
+        cfg = {"CONFIG_MUSE_ROUND_TERMINATION_25MA=y", "CONFIG_MUSE_CHARGE_DARK=y",
+               "CONFIG_MUSE_COMMUNITY_OTA=y"}
+        args = dict(board="s3-175c", config=cfg, requested=True, signed=True, wake_word=True)
+        check_termination_profile(**args)
+        for override in [dict(board="s3-18"), dict(board="s3-175"), dict(requested=False),
+                         dict(signed=False), dict(wake_word=False), *(dict(config=cfg-{key}) for key in cfg)]:
+            with self.subTest(override=override), self.assertRaises(SystemExit):
+                check_termination_profile(**(args | override))
 
     def test_signed_manifest(self):
         signer = ec.generate_private_key(ec.SECP256R1())

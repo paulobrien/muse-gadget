@@ -11,7 +11,9 @@ sys.path.insert(0, str(ROOT))
 from package_firmware import payload  # noqa: E402
 
 
-def prepare(public=False, board_only=None, *, wake_word=False):
+def prepare(public=False, board_only=None, *, wake_word=False, round_termination_25=False):
+    if round_termination_25 and (not public or not wake_word or board_only == "s3-18"):
+        raise SystemExit("Select the public 1.75C wake build for 25 mA termination.")
     if wake_word and not public:
         raise SystemExit("Use --wake-word with the signed --public staging path.")
     if board_only and not public:
@@ -28,6 +30,8 @@ def prepare(public=False, board_only=None, *, wake_word=False):
     stage = HERE / ".stage"
     if public:
         builds = {"s3-18": ROOT / "sdk/esp32/build-pub", "s3-175c": ROOT / "sdk/esp32/build-pc"}
+        if round_termination_25:
+            builds["s3-175c"] = ROOT / "sdk/esp32/build-iterm"
         stage = stage / "preview"
     stage.mkdir(parents=True, exist_ok=True)
     profiles = {}
@@ -48,7 +52,8 @@ def prepare(public=False, board_only=None, *, wake_word=False):
             print("Preserved", board, info["version"])
             continue
         signed = (build / "community.bin").read_bytes() if public else None
-        files = payload(board, build, rev, signed_app=signed, wake_word=wake_word)
+        files = payload(board, build, rev, signed_app=signed, wake_word=wake_word,
+                        round_termination_25=round_termination_25 and board == "s3-175c")
         info = json.loads(files["manifest.json"])
         if f"muse-gadget-waveshare-{board}\0".encode() not in files["muse-gadget.bin"]:
             raise SystemExit(f"Application does not identify as {board}.")
@@ -77,5 +82,7 @@ if __name__ == "__main__":
     parser.add_argument("--board", choices=["s3-18", "s3-175c"],
                         help="Update one public board while retaining the verified live release for the other")
     parser.add_argument("--wake-word", action="store_true", help="Expect signed builds with optional wake listening")
+    parser.add_argument("--round-termination-25", action="store_true",
+                        help="Use the guarded 1.75C charger build for USB and OTA")
     args = parser.parse_args()
-    prepare(args.public, args.board, wake_word=args.wake_word)
+    prepare(args.public, args.board, wake_word=args.wake_word, round_termination_25=args.round_termination_25)

@@ -4,6 +4,8 @@
 
 The Waveshare ESP32-S3-Touch-AMOLED-1.8 is the default. The [round 1.75C](docs/boards.md) has been paired and tested with touch and avatar playback on 32 MiB hardware. The 16 MiB 1.75 awaits physical testing. The experimental Wi-Fi build supports live voice, an opening greeting, personal avatars, pixel art and up to six personal animation clips. The progress ring sits behind cut-out avatars and stays visible over opaque, brightly coloured backgrounds. Tap the avatar during a hands-free reply to interrupt. The board's talk button ends the call. See [call controls and echo testing](docs/windows.md#interrupting-a-live-reply).
 
+**Round board charging change.** On the 32 MiB 1.75C only, 1.4.4 automatically enables the existing 25 mA charge cutoff if the charger matches the tested 4.10 V, 200 mA configuration and passes the [power checks](docs/battery.md#round-charge-cutoff-in-144). Check your battery specification before installing. The change can survive rollback. We tested one fitted battery. The square board keeps its charger configuration.
+
 ## What's in 1.4.4
 
 - **Settings → Sound → Speech** switches between **Original** and **Enhanced**. Enhanced uses the Smooth+ processing and is the default on both boards. Upgrades keep Original and map Clear, Boost, Smooth and Smooth+ to Enhanced. Use **Play sample** to compare at the same volume.

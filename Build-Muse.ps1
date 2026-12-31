@@ -16,7 +16,7 @@ $ErrorActionPreference = 'Stop'
 $env:PYTHONUTF8 = '1'
 $Board = $Board.ToLowerInvariant()
 if ($RoundTermination25 -and ($Board -ne 's3-175c' -or !$PublicPreview -or !$WakeWord)) {
-    throw 'The local termination trial requires the signed 1.75C wake build.'
+    throw 'The guarded 25 mA cutoff requires the signed 1.75C wake build.'
 }
 if ($Board -ne 's3-18' -and ($Hybrid -or $MeasureEcho -or $AecDelayChunks)) {
     throw 'Hybrid and echo calibration profiles are specific to s3-18.'
@@ -161,7 +161,7 @@ try {
     if ((Get-Content 'dependencies.lock') -notcontains "- $bsp") { throw "Missing board support package for $Board" }
     $cfg = Get-Content "$build/sdkconfig"
     if (($cfg -contains 'CONFIG_MUSE_ROUND_TERMINATION_25MA=y') -ne [bool]$RoundTermination25) {
-        throw 'Unexpected charger configuration. Keep the 25 mA trial separate.'
+        throw 'Unexpected charger configuration. Use the matching 1.75C build directory.'
     }
     if ($PublicPreview -and ($cfg -notcontains 'CONFIG_MUSE_COMMUNITY_OTA=y' -or
         $cfg -contains 'CONFIG_SECURE_BOOT_BUILD_SIGNED_BINARIES=y' -or

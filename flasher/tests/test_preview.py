@@ -39,6 +39,13 @@ class PreviewTest(TestCase):
         check(self.site, self.profiles)
         self.assertEqual(self.verifier.call_count, 2)
 
+    def test_charger_notice_must_match_board_and_firmware(self):
+        for board in ("s3-18", "s3-175c"):
+            self.profiles[board]["guardedTerminationMa"] = 25
+            with self.assertRaisesRegex(SystemExit, "[Cc]harger profile"):
+                check(self.site, self.profiles)
+            del self.profiles[board]["guardedTerminationMa"]
+
     def test_invalid_release_blocks_site(self):
         self.verifier.side_effect = ValueError("Invalid signature")
         with self.assertRaises(ValueError):

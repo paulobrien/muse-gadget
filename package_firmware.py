@@ -28,10 +28,20 @@ def check_image(data, flash_mb, application):
         raise SystemExit("ESP32-S3 image header, flash size or digest mismatch.")
 
 
-def payload(board, build, revision, *, signed_app=None, wake_word=False):
+def check_termination_profile(board, config, *, requested, signed, wake_word):
+    enabled = "CONFIG_MUSE_ROUND_TERMINATION_25MA=y" in config
+    if enabled != requested:
+        raise SystemExit("Unexpected charger profile excluded from installer packages.")
+    if enabled and (board != "s3-175c" or not signed or not wake_word or
+                    "CONFIG_MUSE_CHARGE_DARK=y" not in config or
+                    "CONFIG_MUSE_COMMUNITY_OTA=y" not in config):
+        raise SystemExit("25 mA termination requires the signed 1.75C wake build with early PMU checks.")
+
+
+def payload(board, build, revision, *, signed_app=None, wake_word=False, round_termination_25=False):
     config = (build / "sdkconfig").read_text(encoding="utf-8").splitlines()
-    if "CONFIG_MUSE_ROUND_TERMINATION_25MA=y" in config:
-        raise SystemExit("Local charger trial excluded from installer packages.")
+    check_termination_profile(board, config, requested=round_termination_25,
+                              signed=signed_app is not None, wake_word=wake_word)
     verify_conversation(config, wake_word=wake_word)
     if wake_word and (signed_app is None or "CONFIG_MUSE_WAKEWORD_STARTS_CALL=y" not in config):
         raise SystemExit("Expected a signed build supporting the optional wake action.")
@@ -62,6 +72,8 @@ def payload(board, build, revision, *, signed_app=None, wake_word=False):
                     profile="wifi-conversation", channel="local-test",
                     parts=[dict(offset=offset, path=name, size=len(files[name]),
                                 sha256=digest(files[name])) for offset, (name, _) in REGIONS.items()])
+    if round_termination_25:
+        manifest["guardedTerminationMa"] = 25
     files["manifest.json"] = (json.dumps(manifest, indent=2) + "\n").encode()
     files["README.txt"] = (
         f"Waveshare {board} only, {FLASH_MB[board]} MiB flash. Wi-Fi conversation {version}.\n"

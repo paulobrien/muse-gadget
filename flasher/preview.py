@@ -80,6 +80,11 @@ def check(site, profiles):
         feed = board + ".ota"
         files.add(feed)
         app = site / manifest["parts"][-1]["path"]
+        cutoff = manifest.get("guardedTerminationMa")
+        if cutoff is not None and (cutoff != 25 or board != "s3-175c"):
+            raise SystemExit("Unexpected charger profile")
+        if (b"25 mA termination enabled and verified" in app.read_bytes()) != (cutoff == 25):
+            raise SystemExit("Charger profile does not match installer notice")
         validate_release(board, manifest["version"], app.read_bytes(), (site / feed).read_bytes())
     if site.is_symlink() or {f.name for f in site.iterdir()} != files:
         raise SystemExit("Unexpected deployment directory contents")

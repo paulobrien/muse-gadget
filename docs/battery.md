@@ -126,9 +126,15 @@ We checked the SHA-256 of this unit’s 32 MiB backup against the checksum saved
 
 The factory error message says 400 mA. The actual payload at `0x42001AD8` is `62 08`, which selects 200 mA. The final write sets the threshold and clears bit 4 in one operation. The voltage, current limit and termination control match the pre-trial USB readings. This gives a likely origin for the observed settings. It cannot establish the vendor’s intent, the cell’s part number, capacity or rated voltage, or the actual voltage at USB removal.
 
+### Round charge cutoff in 1.4.4
+
+The 1.75C USB installer and Wi-Fi release both include the guarded boot check tested in 1.4.1. The first PMU attachment checks for a battery, compatible status flags, a 4.10 V target, a 200 mA current limit, timer register `0x67 = 0xE6` and the existing disabled 25 mA threshold. A write requires a consistent, nonzero battery reading at or below 4100 mV. Only register `0x63` changes, from `0x01` to `0x11`. The firmware verifies the result once. Already enabled thresholds stay as they are. An unexpected reading blocks a new write. An I²C error during or after the write leaves the result uncertain. The square build excludes this path.
+
+The [AXP2101 register table](https://files.waveshare.com/wiki/common/X-power-AXP2101_SWcharge_V1.0.pdf#page=39) documents the threshold and enable bit. [Waveshare lists models with and without a battery](https://docs.waveshare.com/ESP32-S3-Touch-AMOLED-1.75C). These checks cannot identify the fitted cell. Confirm compatibility before installing, especially with a replacement cell. The setting can survive a firmware rollback. This feature does not rescale the fuel gauge or guarantee a 100% reading. Physical observations below are from one unit.
+
 ### Local 1.4.1 round termination trial
 
-The private 1.75C build uses the `-RoundTermination25` build option and `--round-termination-25` signing option. Its separate `build-iterm` directory keeps this trial out of both release directories. Ordinary builds leave termination untouched. Installer packaging rejects the trial configuration.
+The original private 1.75C build used the `-RoundTermination25` build option and `--round-termination-25` signing option. The separate `build-iterm` directory keeps this profile isolated. From 1.4.4 the release process selects it explicitly for the 1.75C. Packaging rejects an unexpected charger profile.
 
 On the first early power check during normal boot, the trial verifies the 4.10 V, 200 mA configuration, timer register 0xE6, battery presence, status and voltage. Only an existing 25 mA threshold with termination disabled qualifies. It sets bit 4 of register 0x63 once and checks for 0x11. It leaves other thresholds, voltage, current limit, timers and the fuel gauge alone. An inconsistent read, regulation flag, absent battery, unexpected phase or voltage above the target prevents a new write. A failed write or readback leaves the result uncertain. There is no retry within the boot. A firmware rollback may leave the PMU setting in effect.
 

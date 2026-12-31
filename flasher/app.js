@@ -34,6 +34,9 @@ if (round) {
   $('pairedModel').textContent = '1.75C'
   for (const label of document.querySelectorAll('.capacity')) label.textContent = '32'
   $('preview').querySelector('strong').textContent = '1.75C preview · Hold with both buttons on the right'
+  if (manifest.guardedTerminationMa === 25) {
+    $('preview').append(' On matching 4.10 V / 200 mA boards, this firmware enables the existing 25 mA charge cutoff. It can persist after rollback. Check battery compatibility before installing.')
+  }
 }
 const supported = window.isSecureContext && navigator.serial && window.showDirectoryPicker
 const settingsOnly = manifest.channel === 'settings-only'

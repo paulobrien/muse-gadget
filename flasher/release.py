@@ -94,7 +94,7 @@ def validate_release(board, version, data, feed):
 
 def sign(board, release, *, wake_word=False, round_termination_25=False):
     if round_termination_25:
-        require(board == "s3-175c" and wake_word, "Wrong board or profile for termination trial")
+        require(board == "s3-175c" and wake_word, "Wrong board or profile for guarded termination")
     build = ROOT / "sdk/esp32" / ("build-iterm" if round_termination_25 else BUILDS[board])
     git = ["git", "-C", str(ROOT / "sdk")]
     require(not subprocess.check_output(git+["status", "--porcelain"]), "Dirty SDK")
@@ -102,7 +102,7 @@ def sign(board, release, *, wake_word=False, round_termination_25=False):
     version = release + "+g" + revision[:8]
     config = (build/"sdkconfig").read_text().splitlines()
     require(("CONFIG_MUSE_ROUND_TERMINATION_25MA=y" in config) == round_termination_25,
-            "Unexpected termination trial configuration")
+            "Unexpected charge termination configuration")
     if round_termination_25:
         require("CONFIG_MUSE_CHARGE_DARK=y" in config, "Missing early PMU initialization")
     verify_conversation(config, wake_word=wake_word)
@@ -148,6 +148,6 @@ if __name__ == "__main__":
     parser.add_argument("board", choices=BUILDS)
     parser.add_argument("release")
     parser.add_argument('--wake-word', action='store_true', help='Expect the opt-in Hey Muse and long Voice Notes build')
-    parser.add_argument('--round-termination-25', action='store_true', help='Sign the isolated local 1.75C trial')
+    parser.add_argument('--round-termination-25', action='store_true', help='Sign the guarded 1.75C charge cutoff build')
     args = parser.parse_args()
     sign(args.board, args.release, wake_word=args.wake_word, round_termination_25=args.round_termination_25)

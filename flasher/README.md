@@ -4,6 +4,8 @@
 
 Already running 1.4.4? Open [personal wake phrase for the 1.8 V2](https://muse-gadget-flasher.pages.dev/#wake) or [for the 1.75C](https://muse-gadget-flasher.pages.dev/?board=s3-175c#wake). [Install your phrase](#install-a-personal-wake-phrase) without flashing again. **Settings → Sound → Speech** offers Original and Enhanced (the Smooth+ default).
 
+**Before updating a 1.75C**, read the [25 mA cutoff checks](../docs/battery.md#round-charge-cutoff-in-144). On matching hardware, the round firmware enables charge termination automatically. The setting may survive rollback. Confirm your battery is compatible. The 1.8 uses its own unchanged charging policy.
+
 Choose the exact model marked on the PCB. Check the vendor photos if in doubt. A shared USB identifier and flash size cannot identify the model.
 
 | Installer | Display | Flash | Test status |
@@ -92,22 +94,28 @@ Publishing requires the matching Windows release identity. Use the same prerequi
 ```powershell
 $release = '1.4.4'  # Increase this for every new release.
 foreach ($board in 's3-18','s3-175c') {
-    pwsh -NoProfile -File .\Build-Muse.ps1 -Board $board -Experimental -PublicPreview -WakeWord -ReleaseVersion $release
+    $power = @()
+    $signPower = @()
+    if ($board -eq 's3-175c') {
+        $power = @('-RoundTermination25')
+        $signPower = @('--round-termination-25')
+    }
+    pwsh -NoProfile -File .\Build-Muse.ps1 -Board $board -Experimental -PublicPreview -WakeWord -ReleaseVersion $release @power
     if ($LASTEXITCODE) { throw 'Build failed' }
-    .\.venv\Scripts\python.exe -B flasher/release.py $board $release --wake-word
+    .\.venv\Scripts\python.exe -B flasher/release.py $board $release --wake-word @signPower
     if ($LASTEXITCODE) { throw 'Signature check failed' }
 }
 .\.venv\Scripts\python.exe -B flasher/tests/test_release.py
-.\.venv\Scripts\python.exe flasher/prepare.py --public --wake-word
+.\.venv\Scripts\python.exe flasher/prepare.py --public --wake-word --round-termination-25
 $env:MUSE_TEST_PREVIEW = '1'
 npm --prefix flasher test
 Remove-Item Env:MUSE_TEST_PREVIEW
-python flasher/tests/browser.py --preview
+python flasher/tests/browser.py --preview --round-termination-25
 .\.venv\Scripts\python.exe -B flasher/tests/test_preview.py
 .\.venv\Scripts\python.exe -B flasher/preview.py
 ```
 
-For a single-board release, start with a staged preview identical to the live deployment. Build and sign just that board, then run `flasher/prepare.py --public --wake-word --board s3-175c` with the project Python interpreter. Replace the board argument as needed. This checks the live baseline before preserving the other board's installer parts and OTA feed. Run the same preview tests and publication checks.
+For a single-board release, start with a staged preview identical to the live deployment. Build and sign just that board, then run `flasher/prepare.py --public --wake-word --round-termination-25 --board s3-175c` with the project Python interpreter. For the square alone, use `--board s3-18` and omit `--round-termination-25`. This checks the live baseline before preserving the other board's installer parts and OTA feed. Run the same preview tests and publication checks.
 
 Stop if any check fails. Review the notices and use the pinned Wrangler installation from the [animation service](../services/animation-creator/README.md#deployment). Confirm the account and project before publishing. Upload only the checked site directory. The Pages `--force` flag selects Pages in the agent CLI.
 
@@ -122,7 +130,7 @@ try {
     if ($LASTEXITCODE) { throw 'Publish failed' }
 } finally { Pop-Location }
 .\.venv\Scripts\python.exe -B flasher/preview.py --verify
-python flasher/tests/browser.py --hosted
+python flasher/tests/browser.py --hosted --round-termination-25
 ```
 
 If Chrome shows `ERR_NAME_NOT_RESOLVED` or verification reports `getaddrinfo failed`, check DNS before redeploying. On Windows, run `Resolve-DnsName muse-gadget-flasher.pages.dev -Type A` and compare with [Google Public DNS](https://dns.google/resolve?name=muse-gadget-flasher.pages.dev&type=A) or another network. A resolver can fail intermittently even after the installer page loads. Retry both hosted checks after resolution returns. Keep the HTTPS hostname and certificate checks intact.
@@ -175,4 +183,4 @@ Enter up to 320 UTF-8 bytes under **Voice Note instructions**. For example, “W
 
 ### Stage both wake-enabled images locally
 
-Build and sign both boards with wake support from the same pinned SDK commit. Run `python flasher/prepare.py --public --wake-word` at the project root. This stages the files locally, including the two signed feeds. Deployment is separate. The original non-wake release path still requires its original profile.
+Build and sign both boards with wake support from the same pinned SDK commit. Run `python flasher/prepare.py --public --wake-word --round-termination-25` at the project root. This stages the files locally, including the two signed feeds. Deployment is separate. The original non-wake release path still requires its original profile.
