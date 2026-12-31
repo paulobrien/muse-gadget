@@ -77,29 +77,42 @@ and the power key connections differ. The [USB checks](battery.md#usb-checks-on-
 found the same two enabled outputs on both trial units after startup.
 The percentage gauge and charge completion are separate readings.
 
-### Comparing speech on the round 1.75C
+### Comparing speech on the 1.75C and 1.8
 
-In local trial 1.3.19, open **Settings → Sound**, turn the speaker on
-and scroll just below **Volume**. Tap **Speech** to cycle through
-**Original**, **Clear** and **Boost**. Tap **Play sample** after each change
-and wait for the same short sentence to finish. Keep volume and gadget
-position fixed. The preview uses the SDK's built-in clip and makes no call.
-The selection survives a restart and applies to subsequent spoken replies.
-Beeps, microphone gain and voice note recordings keep their existing paths.
+In local trial 1.3.20, open **Settings → Sound**, turn the speaker on
+and scroll below **Volume**. Tap **Speech** to cycle through the profiles.
+Both boards start on **Boost** unless you saved another choice, including
+Original, on an earlier build. Changes persist across restarts.
+
+Tap **Play sample** after each change and wait for the sentence to finish.
+Keep the volume and gadget position fixed for the first comparison. The
+sample uses the SDK's built-in clip and makes no call. The same processing
+applies to subsequent spoken replies. Beeps, microphone gain and voice
+note recordings keep their existing paths.
 
 | Setting | What to listen for | Sample loudness |
 | --- | --- | --- |
-| Original (default) | Unprocessed speech for comparison | −19.4 LUFS |
+| Original | Unprocessed speech for comparison | −19.4 LUFS |
 | Clear | Less bass, clearer consonants and moderate compression | −16.6 LUFS |
-| Boost | More even levels when the speaker is farther away | −15.0 LUFS |
+| Boost (default) | More even levels when the speaker is farther away | −15.0 LUFS |
+| Smooth | Gentler consonants and more headroom for loud syllables | −17.4 LUFS |
 
 These are digital measurements of the same mono 16 kHz sample processed
 by the firmware code on a host. The enclosure and distance affect what
-you hear. Both processed modes use a 3.1 kHz presence filter and a
-2 ms look-ahead limiter with a −2 dBFS sample ceiling. If Boost sounds
-harsh, try Clear or lower the volume. To preview over USB without saving a
-selection, send `>speech.preview=0`, `>speech.preview=1` or
-`>speech.preview=2` while idle and wait for `@speech.end` between clips.
+you hear. Clear and Boost lift frequencies around 3.1 kHz and limit peaks
+to −2 dBFS. Smooth uses a smaller lift at 2.4 kHz, cuts more bass below
+350 Hz and limits peaks to −5 dBFS. All three use 2 ms of look-ahead.
+
+If Boost sounds rough at full volume, compare **Boost at 95%** with
+**Smooth at 100%**. The default codec volume curve makes the sample
+loudness approximately equal at these settings.
+
+Over USB, send `>speech.status` to read the selected profile. To preview
+without saving, send `>speech.preview=N` while idle, replacing `N` with
+0 for Original, 1 for Clear, 2 for Boost or 3 for Smooth. Wait for
+`@speech.end` between clips.
+
+### Screen timeout and charging
 
 On either touch device, scroll down in **Settings → Display → Screen timeout**.
 Choose **Never**, **10 seconds**, **30 seconds**, **1 minute**, **2 minutes**
