@@ -117,8 +117,10 @@ without saving, send `>speech.preview=N` while idle, replacing `N` with
 
 ### Questions from Muse
 
-The header shows how many choices are available. Scroll up through the
-message to see them. Tap **Back** or swipe right to close the question
+The header shows how many choices are available. The card uses the reply
+font. In Automatic mode, its border, choice count and buttons follow the
+avatar palette. Swipe up through a long question to see the answers.
+Tap **Back** or swipe right to close the question
 without choosing an answer. Tap **Options** on the home screen to reopen
 it while it is still pending. The gadget only keeps the latest question
 in memory, so a new question or a restart can replace it.
