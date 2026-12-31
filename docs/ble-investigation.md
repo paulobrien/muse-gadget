@@ -4,7 +4,7 @@
 
 Yes, with a 2.4 GHz phone hotspot. Save it as [another network](boards.md#personal-settings-in-144) before leaving home. With no connection you can still record [Voice Notes](voice-notes.md) and send them manually later. **Bluetooth → Phone setup** on the public 1.4.4 build handles provisioning. It cannot carry voice.
 
-## Square 1.5.1 release candidate
+## Square 1.5.2 release candidate
 
 The 1.8 V2 candidate combines the usual square home screen with phone voice fallback. The public installer and the round device stay on 1.4.4 during testing.
 
@@ -33,7 +33,7 @@ The [SDK Live Call implementation](../sdk/esp32/components/muse_gadget_ble/READM
 
 ### What works away from Wi-Fi
 
-| Feature | Square 1.5.1 with BT showing |
+| Feature | Square 1.5.2 with BT showing |
 | --- | --- |
 | Ask a question | Hold Talk and release to send. Keep the phone nearby, online and running Muse. The answer plays on the gadget. Try locking the phone after connecting. |
 | Live Call | A short Talk press requests a phone session with a compatible client. Hands-free calls and wake-word calls still need Wi-Fi. |
@@ -42,6 +42,16 @@ The [SDK Live Call implementation](../sdk/esp32/components/muse_gadget_ble/READM
 | Latest Reply | This page reads the gadget’s own chat history. Bluetooth voice playback alone does not add an entry. |
 | Firmware updates | Connect USB power and Wi-Fi. Bluetooth voice does not provide a general internet connection to the gadget. |
 
+### What changed in 1.5.2
+
+The square now reserves both five-second reply buffers when starting Wi-Fi push-to-talk. It releases them after the call and its final audio have drained. The microphone backlog, Bluetooth playback buffer and wake-word pre-roll durations are unchanged. The wake detector writes its one-second snapshot directly into voice storage.
+
+Latest Reply allocates 32 KiB per message slot as needed, up to eight. It keeps those slots until reboot so a reader can finish using them. Voice Notes caches the page index when browsing sealed recordings. Each selection still verifies the chosen audio. Recording, playback, sending and deletion rebuild the index from flash.
+
+The display reuses a decoded frame only after its last reader lets go. It releases the spare when animation stops. The smaller square edge cache uses the existing pixels and timing. Scan results and call history use external RAM, and setup and maintenance code builds with size optimisation.
+
+For a quick check, open Voice Notes and switch between recordings. Play one, then return home and check that the avatar resumes. Try a Wi-Fi question, read Latest Reply after a chat message, then repeat the locked-phone Bluetooth test. Turn Wi-Fi back on afterwards.
+
 ### Build and verify
 
 After replacing a pairing, check **Auto updates** in the avatar settings. If it shows **USB setup**, the device needs the [animation gateway configured again](../flasher/README.md#optional-automatic-outfit-updates). Enhanced mode can still show a portrait while the gateway is absent.
@@ -49,8 +59,8 @@ After replacing a pairing, check **Auto updates** in the avatar settings. If it 
 Build from a clean SDK checkout with the signing setup configured locally. These commands create local files only.
 
 ```powershell
-.\Build-Muse.ps1 -Board s3-18 -Experimental -PublicPreview -WakeWord -BluetoothVoice -ReleaseVersion 1.5.1
-python flasher/release.py s3-18 1.5.1 --wake-word --bluetooth-voice
+.\Build-Muse.ps1 -Board s3-18 -Experimental -PublicPreview -WakeWord -BluetoothVoice -ReleaseVersion 1.5.2
+python flasher/release.py s3-18 1.5.2 --wake-word --bluetooth-voice
 ```
 
 The output is under `sdk/esp32/build-bt18`. The image declares the model and gadget audio (flags 5). The BLE queue and BLE updater are disabled. The 1.4.4 community updater requires model-only flags (4) and rejects this image. Use USB for the trial. A public rollout needs a migration plan before changing the feed. The candidate accepts subsequent signed community updates with the matching board and profile.
@@ -61,9 +71,22 @@ Send `>voice.route` on the USB console to check the displayed route, voice setti
 
 For Live Call testing, `live_ready` shows that the authenticated phone link can receive a request. `live_phase` is the current state. `live_peak` keeps the highest state reached in the last session until another starts or the gadget restarts. A value of 0 means idle, 1 means requested, 2 means the phone reported connecting and 3 means the phone reported Live. Only a spoken test can verify audio in both directions.
 
+The signed `1.5.2+gd79ec1a7` square confirmed its slot, reconnected to Wi-Fi and reported a paired phone ready for push-to-talk. The 16 MiB readback preserved settings, note storage and the 1.4.4 fallback. Live calls still need a listening test.
+
+| Square USB measurements | 1.5.1 | 1.5.2 |
+| --- | ---: | ---: |
+| Free PSRAM with display asleep | 1,669–1,670 KiB | 1,960–1,961 KiB |
+| Free internal RAM asleep | 56 KiB | 61 KiB |
+| Largest free internal block asleep | 44 KiB | 40 KiB |
+| Free DMA-capable memory asleep | 49 KiB | 53 KiB |
+| Edge and lens buffers | 262,088 bytes | 214,552 bytes |
+| Signed USB app | 3,346,432 bytes | 3,346,432 bytes |
+
+These are snapshots from one square at different uptimes. The avatar pack also changed during the second run. Total free memory improved, while the largest individual internal allocation available was smaller. After the refresh, the decoder produced about 16 frames per second and the UI showed about 11 distinct frames per second over a 15-second interval. The edge cache had zero misses. Host checks matched all pixels in 96 generated square frames. The simulated two-page note took two page reads on a repeat selection and 466 on a cold scan.
+
 The signed `1.5.1+gdf959621` square USB test booted online and confirmed the slot. The install preserved pairing, settings, note storage and the 1.4.4 recovery slot. The enhanced avatar loaded from cache and advanced at about 16 frames per second while idle. The Bluetooth Live Call test still requires the paired phone and a user-initiated call.
 
-On the square, the signed `1.5.0+gc4c32d99` USB install preserved the existing phone pairing, saved settings and note partition. With Wi-Fi off, the phone reconnected and the gadget reported **BT** with push-to-talk ready. Enabling Wi-Fi switched the idle route to **Wi-Fi**, kept the phone connected and confirmed the slot. The locked-phone speech test was on the earlier experimental firmware. Repeat it on 1.5.1. Open Voice Notes once before checking `>notes.status` because the storage scan waits for that page.
+On the square, the signed `1.5.0+gc4c32d99` USB install preserved the existing phone pairing, saved settings and note partition. With Wi-Fi off, the phone reconnected and the gadget reported **BT** with push-to-talk ready. Enabling Wi-Fi switched the idle route to **Wi-Fi**, kept the phone connected and confirmed the slot. The locked-phone speech test was on the earlier experimental firmware. Repeat it on 1.5.2. Open Voice Notes once before checking `>notes.status` because the storage scan waits for that page.
 
 ## Earlier isolated Bluetooth experiments
 

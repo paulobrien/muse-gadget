@@ -92,11 +92,17 @@ static void test(int w,int h,int r) {
     }
 }
 int main(void) {
+#if !CONFIG_MUSE_SQUARE_BT_VOICE
     test(466,466,233);
+#endif
 #if CONFIG_MUSE_BOARD_WAVESHARE_S3_175C
     assert(sizeof(e)<=158452);
 #else
     test(368,448,56);
+#if CONFIG_MUSE_SQUARE_BT_VOICE
+    assert(e.count==8 && e.size==43936);
+    assert(sizeof(e)+sizeof(reference)<=214552);
+#endif
 #endif
     return 0;
 }

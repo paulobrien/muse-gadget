@@ -63,7 +63,7 @@ Happy with the defaults? Choose **Finish** on the Pair screen. Return any time w
 - **Updates** · Connect USB power and Wi-Fi. Choose **Settings → About → Check for updates**, then **Install and restart** when offered. Check the [signed app hashes](docs/firmware-distribution.md#hosted-144-preview) or see [updates and recovery](docs/firmware-distribution.md#wi-fi-updates).
 - **Speech** · Compare **Original** and **Enhanced** with **Play sample** in **Settings → Sound**. Enhanced uses Smooth+ and is the default. Upgrades preserve Original.
 - **Voice Notes** · Swipe right from Home. Tap **Choose note** to review saved recordings. Swipe up or down during playback for volume. [Manage and delete recordings](docs/voice-notes.md).
-- **Away from home** · On 1.4.4, save a 2.4 GHz phone hotspot as another network. The gadget remembers up to eight networks. The [square 1.5.1 test build](docs/ble-investigation.md#square-151-release-candidate) also supports voice over a paired phone when Wi-Fi is unavailable.
+- **Away from home** · On 1.4.4, save a 2.4 GHz phone hotspot as another network. The gadget remembers up to eight networks. The [square 1.5.2 test build](docs/ble-investigation.md#square-152-release-candidate) also supports voice over a paired phone when Wi-Fi is unavailable.
 
 ### Set a wake phrase
 
@@ -93,7 +93,7 @@ Fresh installs start on Personal. Existing Built-in and My Muse settings carry o
 
 ## How it works
 
-The [firmware fork](https://github.com/paulobrien/muse-gadget-sdk/tree/waveshare-s3-18) runs on the board. On the public 1.4.4 build, Bluetooth handles phone setup. Calls and manual note sends go to Muse over Wi-Fi. The [square 1.5.1 candidate](docs/ble-investigation.md#what-works-away-from-wi-fi) adds phone-backed push-to-talk. You can switch the computer off once setup is complete. [Board details](docs/boards.md) cover the controls, display and power management.
+The [firmware fork](https://github.com/paulobrien/muse-gadget-sdk/tree/waveshare-s3-18) runs on the board. On the public 1.4.4 build, Bluetooth handles phone setup. Calls and manual note sends go to Muse over Wi-Fi. The [square 1.5.2 candidate](docs/ble-investigation.md#what-works-away-from-wi-fi) adds phone-backed push-to-talk. You can switch the computer off once setup is complete. [Board details](docs/boards.md) cover the controls, display and power management.
 
 ## Privacy and data
 

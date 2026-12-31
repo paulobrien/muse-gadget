@@ -153,14 +153,20 @@ class Journal(unittest.TestCase):
                                 f"-DCONFIG_MUSE_BOARD_WAVESHARE_S3_18={square}", source, "-o", exe], check=True)
                 subprocess.run([exe], check=True, timeout=10)
 
+    def test_square_note_directory(self):
+        self.run_journal("-DCONFIG_MUSE_SQUARE_BT_VOICE=1")
+
     def test_offline_capture_recovery_and_manual_send(self):
+        self.run_journal()
+
+    def run_journal(self, *config):
         with tempfile.TemporaryDirectory() as tmp:
             source = Path(tmp) / "journal.c"
             source.write_text(harness())
             exe = Path(tmp) / "journal"
             real = os.environ.get("MUSE_TEST_OPUS_SRC")
             flags = opus_flags(Path(real)) if real else []
-            subprocess.run(["cc", "-std=gnu11", "-O2", "-I", M, source, "-o", exe, *flags],
+            subprocess.run(["cc", "-std=gnu11", "-O2", "-I", M, source, "-o", exe, *config, *flags],
                            check=True, timeout=180)
             parts = subprocess.check_output([exe], timeout=120).splitlines()
         self.assertEqual(len(parts), 6)

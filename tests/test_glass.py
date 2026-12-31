@@ -61,9 +61,10 @@ class Glass(unittest.TestCase):
                             "-I", str(MUSE), str(MUSE / "muse_glass.c"),
                             str(Path(__file__).with_name("glass.c")), "-lm", "-o", str(exe)], check=True)
             subprocess.run([str(exe)], check=True)
-            for board in ("S3_18", "S3_175C"):
+            for board, dual in (("S3_18", 0), ("S3_18", 1), ("S3_175C", 0)):
                 subprocess.run(["gcc", "-O2", "-std=c11", "-Wall", "-Wextra", "-Werror",
                                 f"-DCONFIG_MUSE_BOARD_WAVESHARE_{board}=1",
+                                f"-DCONFIG_MUSE_SQUARE_BT_VOICE={dual}",
                                 "-I", str(MUSE), str(MUSE / "muse_glass.c"),
                                 str(Path(__file__).with_name("glass_edge.c")), "-lm", "-o", str(exe)], check=True)
                 subprocess.run([str(exe)], check=True)

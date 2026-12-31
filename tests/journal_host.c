@@ -39,9 +39,11 @@ static bool muse_motion_quiet(void) { return quiet_mode; }
 static bool connected, ack_ok, synthetic, cancel_body;
 static unsigned finished;
 #define esp_partition_find_first(t,s,n) (&flash)
+static unsigned flash_reads;
 static int esp_partition_read(const esp_partition_t *p, unsigned off, void *dest, size_t n)
 {
     assert(p == &flash && off+n <= flash.size);
+    ++flash_reads;
     memcpy(dest, data+off, n);
     return ESP_OK;
 }
@@ -273,17 +275,32 @@ int main(void)
     }
     assert(!v.capacity && !action(J_RECORD).ready);
     assert(action(J_CHECK).count==J_SLOTS);
+#if CONFIG_MUSE_SQUARE_BT_VOICE
+    /* Eight notes with two pages each. A browse hit still has to read and
+     * verify both selected pages, even after a full directory scan. */
+    flash_reads=0;
+    assert(action(J_CHECK).frames==168 && flash_reads==2);
+    journal_directory_forget();
+    flash_reads=0;
+    assert(action(J_CHECK).frames==168 && flash_reads==J_SECTORS+2);
+    flash_reads=0;
+#endif
     assert(!muse_journal_select(J_SLOTS));
     assert(muse_journal_select(4));
     assert(!muse_journal_select(3));
     muse_journal_run();
     muse_journal_view(&v);
+#if CONFIG_MUSE_SQUARE_BT_VOICE
+    assert(flash_reads==2);
+#endif
     assert(v.frames==165 && v.ordinal==5 && v.choices[4].seconds==4 && posts==10);
     assert(muse_journal_select(7));
     muse_journal_run();
     assert(action(J_NEXT).frames==161);
     assert(action(J_NEXT).frames==162);
+    flash_reads=0;
     v=action(J_DELETE);
+    assert(flash_reads>=J_SECTORS);
     assert(v.frames==163 && v.choices[1].slot==2 && v.count==7);
     assert(muse_journal_select(6));
     muse_journal_run();
