@@ -77,6 +77,30 @@ and the power key connections differ. The [USB checks](battery.md#usb-checks-on-
 found the same two enabled outputs on both trial units after startup.
 The percentage gauge and charge completion are separate readings.
 
+### Comparing speech on the round 1.75C
+
+In local trial 1.3.19, open **Settings → Sound**, turn the speaker on
+and scroll just below **Volume**. Tap **Speech** to cycle through
+**Original**, **Clear** and **Boost**. Tap **Play sample** after each change
+and wait for the same short sentence to finish. Keep volume and gadget
+position fixed. The preview uses the SDK's built-in clip and makes no call.
+The selection survives a restart and applies to subsequent spoken replies.
+Beeps, microphone gain and voice note recordings keep their existing paths.
+
+| Setting | What to listen for | Sample loudness |
+| --- | --- | --- |
+| Original (default) | Unprocessed speech for comparison | −19.4 LUFS |
+| Clear | Less bass, clearer consonants and moderate compression | −16.6 LUFS |
+| Boost | More even levels when the speaker is farther away | −15.0 LUFS |
+
+These are digital measurements of the same mono 16 kHz sample processed
+by the firmware code on a host. The enclosure and distance affect what
+you hear. Both processed modes use a 3.1 kHz presence filter and a
+2 ms look-ahead limiter with a −2 dBFS sample ceiling. If Boost sounds
+harsh, try Clear or lower the volume. To preview over USB without saving a
+selection, send `>speech.preview=0`, `>speech.preview=1` or
+`>speech.preview=2` while idle and wait for `@speech.end` between clips.
+
 On either touch device, scroll down in **Settings → Display → Screen timeout**.
 Choose **Never**, **10 seconds**, **30 seconds**, **1 minute**, **2 minutes**
 or **5 minutes**. This selection persists across restarts. **Sleep when
