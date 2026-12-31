@@ -4,6 +4,18 @@
 
 The Waveshare ESP32-S3-Touch-AMOLED-1.8 is the default. The [round 1.75C](docs/boards.md) has been paired and tested with touch and avatar playback on 32 MiB hardware. The 16 MiB 1.75 awaits physical testing. The experimental Wi-Fi build supports live voice, an opening greeting, personal avatars, pixel art and up to six personal animation clips. The progress ring sits behind cut-out avatars and stays visible over opaque, brightly coloured backgrounds. Tap the avatar during a hands-free reply to interrupt. The board's talk button ends the call. See [call controls and echo testing](docs/windows.md#interrupting-a-live-reply).
 
+**Local 1.4.3 QA** adds three choices under **Settings → Avatar** on the 1.8 V2 and 1.75C. Tap the mode you want. The selected row reads **On**.
+
+| Mode | What appears | What gets downloaded |
+| --- | --- | --- |
+| Built-in | The firmware character | No personal avatar refresh |
+| Personal | Your current portrait with local reactions and outfit colours | The still image directly from Muse, with the last valid portrait available offline |
+| Enhanced | Your portrait plus compatible animation clips | The same still and optional automatic clip conversion through [your own gateway or an invitation](flasher/README.md#optional-automatic-outfit-updates) |
+
+Fresh installs start on Personal. Existing Built-in and My Muse settings carry over to Built-in and Enhanced respectively, including paused updates and locally installed clips. Personal hides saved clips and stops gateway requests. Returning to Enhanced can reuse matching clips. **Auto updates** controls the gateway in Enhanced. Switching it off keeps cached playback available. With no gateway or no matching pack, Enhanced uses the portrait. A new gateway setup via USB selects Enhanced. The gateway operator can see the clips sent for conversion.
+
+**USB checks on 1.4.3** verified that both boards retained Enhanced on upgrade. Selecting Personal showed a 224 × 224 portrait without decoding video. Built-in released the portrait. Returning through Personal to Enhanced restored all six clips with zero decoder errors. These checks used the mode commands over USB. Physical touch selection and offline reboot are separate QA steps.
+
 **Version 1.1.7 is live for both boards** through the USB installer and Wi-Fi update feeds. Swipe right from Home for [Voice Notes](docs/voice-notes.md) or twice for Latest Reply. A new recording of up to 24 minutes 44.8 seconds goes to Muse as one Ogg Opus attachment when you confirm sending. The round board also gets [corrected key hints and a lower idle avatar](docs/boards.md#local-117-trial). Open **Settings → Appearance → Theme** to switch between [Outfit and Purple](docs/boards.md#outfit-colours-in-115).
 
 **Local 1.4.0 trial.** Save up to eight [Voice Notes](docs/voice-notes.md) within the same total recording time. Use the [local USB flasher](flasher/README.md#install-a-personal-wake-phrase) to install a personal wake phrase or change the instructions sent with each note. Smooth+ is the new default for speech. Existing sound choices are preserved. Both displays have four additional colour themes and the square display has a slimmer light band. See the [battery report](docs/battery.md#round-charge-indicator-in-140) for charger diagnostics.
@@ -65,7 +77,7 @@ The check validates local files without writing to the device. See [deployment o
 
 ### Updating an outfit
 
-With [automatic updates](services/animation-creator/README.md) provisioned, leave the gadget online, awake and idle with **My Muse** selected. When the SDK sees a new avatar revision, the gadget fetches all available clips over Wi-Fi. A full pack shows coverage 63 in `avatar_status.py`. Older firmware fetches idle only. The PC can be off. Check the updater over USB with `.\.venv\Scripts\python.exe animation_sync.py status`.
+With [automatic updates](services/animation-creator/README.md) provisioned, leave the gadget online, awake and idle with **Enhanced** selected (**My Muse** on earlier releases). When the SDK sees a new avatar revision, the gadget fetches all available clips over Wi-Fi. A full pack shows coverage 63 in `avatar_status.py`. Older firmware fetches idle only. The PC can be off. Check the updater over USB with `.\.venv\Scripts\python.exe animation_sync.py status`.
 
 To convert locally instead, disable cloud updates with `animation_sync.py off` and use the USB installer while the gadget is idle.
 

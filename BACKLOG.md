@@ -56,6 +56,7 @@ The two daily Wi-Fi test boards are the Waveshare S3-18 V2 and the round 32 MiB 
 - [ ] Verify the [Wi-Fi conversation build](docs/wifi-conversation.md) on the board. Check greeting on and off, tap to interrupt, hold to speak, follow-ups and the return to voice notes. Restart and confirm both settings persist.
 - [ ] Test a new outfit with no idle clip. Verify the breathing portrait, available poses, later upgrade to idle and recovery after an interrupted download.
 - [x] Add 1.8 and 1.75C charge state, power rail readback, voltage history and the offline [battery report](docs/battery.md).
+- [ ] Follow the [1.75C charging issue #1034](https://github.com/meta/muse-gadget-sdk/issues/1034), [coherent voltage reads #1035](https://github.com/meta/muse-gadget-sdk/pull/1035), [charger logging #1036](https://github.com/meta/muse-gadget-sdk/pull/1036) and [opt-in termination draft #1037](https://github.com/meta/muse-gadget-sdk/pull/1037).
 - [ ] Verify 1.75C cell specification, actual voltage and intended AXP2101 termination policy with the board supplier. See the [1.4.0 measurements](docs/battery.md#175c-diagnostic-result). The [supervised trial](docs/battery.md#supervised-175c-result-on-31-december-2026) completed twice on one round unit. Check discharge readings separately and keep the charger option out of public builds.
 - [ ] Repeat the [overnight battery comparison](docs/battery.md) from a full charge. Record duration, battery percentage, screen state, wake count and firmware revision. Check touch to wake on battery and USB.
 - [ ] Collect local turn timings before and after changes. Compare setup, first audible speech, interruptions and echo on the same Wi-Fi connection.
@@ -90,6 +91,8 @@ The two daily Wi-Fi test boards are the Waveshare S3-18 V2 and the round 32 MiB 
 
 ## Shared animation service
 
+- [x] Give both boards one **Settings → Avatar** selector with **Built-in**, **Personal** and **Enhanced**. Personal follows the paired Muse's still directly and skips cached animation playback and gateway requests. Enhanced adds automatic animation packs through the user's own gateway or an invitation. Keep the still as fallback and retain existing setups on upgrade.
+- [ ] Check 1.4.3 avatar switching offline, after reboot and with a previously cached pack on both boards.
 - [ ] Choose self-hosting or a managed Cloudflare option. Replace single-owner provisioning with per-device enrolment, revocation and owner-isolated caches before inviting other users. Keep voice independent of the animation service.
 - [ ] Set per-user conversion quotas, rate limits, budget alerts, minimal logging and media expiry. Document consent, data deletion, service outages and local fallback. Test cross-account isolation.
 

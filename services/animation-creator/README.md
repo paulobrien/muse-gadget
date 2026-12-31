@@ -4,7 +4,7 @@ This service takes up to six clips supplied by Muse and makes one 192 × 192, 16
 
 ## Everyday use
 
-Keep **Settings → Avatar → Source → My Muse** selected with animation enabled. Leave the gadget online, awake and idle. After a successful refresh the SDK normally waits 15 minutes to check again. Sleeping, calls, poor connectivity and a pending upstream render can delay it. The matching still can appear first. An installed pack plays offline. Normal outfit changes need no USB connection, Windows process or firmware update.
+Keep **Settings → Avatar → Enhanced** selected with **Auto updates** on. Earlier builds use **Settings → Avatar → Source → My Muse**. Leave the gadget online, awake and idle. After a successful refresh the SDK normally waits 15 minutes to check again. Sleeping, calls, poor connectivity and a pending upstream render can delay it. The matching still can appear first. An installed pack plays offline. Normal outfit changes need no USB connection, Windows process or firmware update.
 
 Muse can publish the new still before it renders the video. The gadget then shows the still and waits for a usable clip. If the clip arrives with a second revision, it can take another SDK refresh to appear. A manual sync after the clip becomes available also picks up that revision.
 

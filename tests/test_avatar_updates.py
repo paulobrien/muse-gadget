@@ -99,6 +99,10 @@ int main(void) {
 #define muse_state_nudge() ((void)0)
 #define muse_state_poke() ((void)0)
 #define muse_avatar_refresh() ((void)0)
+enum { MUSE_AVATAR_BUILTIN, MUSE_AVATAR_PERSONAL, MUSE_AVATAR_STILL };
+static int avatar_mode=MUSE_AVATAR_STILL;
+#define muse_avatar_mode() avatar_mode
+#define muse_avatar_select(x) (avatar_mode=(x))
 typedef int muse_mode_t;
 enum { MUSE_MODE_LISTENING=1, MUSE_MODE_SPEAKING, MUSE_MODE_THINKING };
 #define muse_state_mode(x) 0
@@ -132,6 +136,13 @@ int main(void) {
     strcpy(original,record);
     generation=changes;
     assert(!stop(0) && !strcmp(muse_avatar_auto_updates(),"On"));
+    assert(avatar_mode==MUSE_AVATAR_PERSONAL);
+    avatar_mode=MUSE_AVATAR_STILL;
+    assert(stop(0) && !strcmp(original,record));
+    avatar_mode=MUSE_AVATAR_BUILTIN;
+    assert(stop(0) && !strcmp(original,record));
+    avatar_mode=MUSE_AVATAR_PERSONAL;
+    assert(!stop(0));
     muse_avatar_toggle_updates(); assert(stop(0) && !strcmp(original,record));
     avatar_cloud_settings(false); assert(updates==PAUSED && record[64]==':');
     updates=UNKNOWN; avatar_cloud_settings(true);

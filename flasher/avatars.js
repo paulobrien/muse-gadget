@@ -86,13 +86,13 @@ export async function configure(port, mode, credentials, report, expectedBoard) 
     }
     const avatar = await query('avatar','@avatar ')
     if (avatar.source !== 'personal' || !(avatar.width > 0))
-      throw new SetupError('Choose My Muse and wait for your personal avatar to appear. Then retry.')
+      throw new SetupError('Choose Enhanced (My Muse on older firmware) and wait for your portrait. Then retry.')
     const {host,key} = await credentials()
     if (host !== serviceHost(host) || !host || !/^[a-f0-9]{64}$/.test(key)) throw new SetupError('Check the Worker settings.')
     report('Saving settings over USB…')
     const saved = await query('avatar.cloud.set=' + host + ' ' + key,'@avatar_cloud ')
     if (!saved.state || ['rejected','off'].includes(saved.state))
-      throw new SetupError('Setup was rejected. Keep this tab open, check My Muse and retry.')
+      throw new SetupError('Setup was rejected. Keep this tab open, check Settings → Avatar and retry.')
     return 'Settings saved. Leave the gadget awake on Wi-Fi while it syncs. The first download can take several minutes.'
   } finally {
     await reader?.cancel().catch(() => {})

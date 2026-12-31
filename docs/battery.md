@@ -93,7 +93,7 @@ The trial adds seven raw AXP2101 registers to `>power.live`. The report writes t
 | 0x62, 0x63 | Programmed constant current limit, current termination enable and threshold |
 | 0x67 | Precharge and completion timer enables and nominal periods, plus slowdown during regulation |
 
-In the [AXP2101 datasheet, sections 6.7.3 and 6.7.4](https://bbs.aw-ol.com/assets/uploads/files/1660616603344-15714b00-4eed-4559-8ade-19a51f064af3-axp2101_datasheet_v1.0_en.pdf#page=14), charge completion depends on taper current and battery voltage. Input or thermal regulation can suspend termination. The timer setting gives no elapsed time. The current settings are limits, not live current measurements. A sampled history cannot exclude a short completion or recharge between samples.
+In the [AXP2101 datasheet, section 6.7](https://files.waveshare.com/wiki/common/X-power-AXP2101_SWcharge_V1.0.pdf#page=21), charge completion depends on taper current and battery voltage. Input or thermal regulation can suspend termination. The timer setting gives no elapsed time. The current settings are limits. A sampled history cannot exclude a short completion or recharge between samples.
 
 The 1.75C test unit reached 4.097 V and 95% while reporting constant-voltage charging against a 4.10 V target. The 1.8 reported 100% and charge complete at a 4.20 V target. The two raw percentages have different observed upper endpoints. These readings alone cannot establish capacity or actual current draw.
 
@@ -109,9 +109,22 @@ One unit recorded 102 consecutive charging samples at 95% over 8 hours 23 minute
 | Termination control, 0x63 | 0x01. The 25 mA threshold is configured but bit 4 is clear, so current-based termination is disabled. |
 | Timer, 0x67 | 0xE6. The nominal 12-hour safety timer is enabled. It can run more slowly in regulation or at low current. |
 
-This can explain the prolonged charging indication. It does not establish why this board has that configuration. The Muse PMU driver reads 0x63 without writing it. The [Waveshare example](https://github.com/waveshareteam/ESP32-S3-Touch-AMOLED-1.75C/blob/main/examples/esp-idf/01_AXP2101/main/port_axp2101.cpp#L347-L350) sets the low four bits and leaves the enable bit as found. Its other charging values differ from this unit. Do not copy them without checking the installed cell and board revision.
+This can explain the prolonged charging indication. The 1.4.0 Muse PMU driver reads 0x63 without writing it. The [Waveshare example](https://github.com/waveshareteam/ESP32-S3-Touch-AMOLED-1.75C/blob/main/examples/esp-idf/01_AXP2101/main/port_axp2101.cpp#L347-L350) sets the low four bits and leaves the enable bit as found. Its other charging values differ from this unit. Do not copy them without checking the installed cell and board revision.
 
 One earlier sample at USB removal reported 4.304 V, between 4.097 V on USB and 4.029 V on battery. The voltage driver reads the high and low bytes separately. Mixing the high byte of 4097 (0x1001) with the low byte of 4048 (0x0FD0) would give exactly 4304 (0x10D0). That is one possible explanation and cannot confirm the true cell voltage. The raw sample is preserved. Leave scaling off, pause charging and confirm the cell voltage and termination settings with the supplier before any changes. See [battery safety guidance](https://www.london-fire.gov.uk/safety/the-home/electrical-items/batteries-and-chargers/).
+
+### What the original 1.75C factory firmware sets
+
+We checked the SHA-256 of this unit’s 32 MiB backup against the checksum saved at capture and inspected the factory app at flash offset `0x200000` offline. The image reports version `v1.0.1-12-g198d6b9-dirty` dated 30 October 2026. Its `axp2101_power_manager` entry points to Xtensa code at `0x4201A7D4`. The following are virtual addresses in this build only. Each block stores a little-endian register and value pair and sends two bytes over I²C.
+
+| Write block | Register | Value | [AXP2101 interpretation, pp. 38–39](https://files.waveshare.com/wiki/common/X-power-AXP2101_SWcharge_V1.0.pdf#page=38) |
+| --- | --- | --- | --- |
+| `0x4201AA49` | `0x64` | `0x02` | 4.10 V constant-voltage target |
+| `0x4201AA80` | `0x61` | `0x02` | 50 mA precharge |
+| `0x4201AAB8` | `0x62` | `0x08` | 200 mA constant-current limit |
+| `0x4201AAEF` | `0x63` | `0x01` | 25 mA threshold with current termination disabled |
+
+The factory error message says 400 mA. The actual payload at `0x42001AD8` is `62 08`, which selects 200 mA. The final write sets the threshold and clears bit 4 in one operation. The voltage, current limit and termination control match the pre-trial USB readings. This gives a likely origin for the observed settings. It cannot establish the vendor’s intent, the cell’s part number, capacity or rated voltage, or the actual voltage at USB removal.
 
 ### Local 1.4.1 round termination trial
 
@@ -129,7 +142,11 @@ On reconnection the history showed 99% and charging at 4031 mV. It recorded 100%
 
 This verifies completion twice near the top of charge on one unit. We did not measure actual current, independently verify the sealed cell voltage or identify its part number. Confirm the cell specification and investigate the earlier voltage outlier before broader use. The result does not establish discharge accuracy or behaviour over repeated charging cycles.
 
-The [AXP2101 fuel gauge](https://bbs.aw-ol.com/assets/uploads/files/1660616603344-15714b00-4eed-4559-8ade-19a51f064af3-axp2101_datasheet_v1.0_en.pdf#page=28) has its own battery parameters and learning process. Leave **Scale to limit** off during evaluation. The 95% mapping can reach 100% before completion and cannot establish discharge accuracy.
+After the local 1.4.2 upgrade the unit still reported 100%, charge done and 4092 mV, with 0x63 at 0x11, a 4.10 V target and a 200 mA limit.
+
+Before the 1.4.3 upgrade the same unit was in constant-voltage charging at 96% and 4097–4098 mV with termination enabled. After the USB installation it reported 100% and charge done at 4087–4089 mV. The PMU settings were unchanged. The restart interrupted observation, so this does not establish the timing or cause of completion.
+
+The [AXP2101 fuel gauge](https://files.waveshare.com/wiki/common/X-power-AXP2101_SWcharge_V1.0.pdf#page=23) has its own battery parameters and learning process. Leave **Scale to limit** off during evaluation. The 95% mapping can reach 100% before completion and cannot establish discharge accuracy.
 
 ### Battery specification and termination assessment
 
