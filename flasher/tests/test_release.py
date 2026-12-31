@@ -32,6 +32,20 @@ def image(board):
 
 
 class Releases(TestCase):
+    def test_local_termination_trial_scope(self):
+        import tempfile
+        from package_firmware import payload
+
+        with self.assertRaisesRegex(ValueError, "Wrong board"):
+            release.sign("s3-18", "1.4.1", wake_word=True, round_termination_25=True)
+        with self.assertRaisesRegex(ValueError, "Wrong board"):
+            release.sign("s3-175c", "1.4.1", round_termination_25=True)
+        with tempfile.TemporaryDirectory() as folder:
+            build = Path(folder)
+            (build / "sdkconfig").write_text("CONFIG_MUSE_ROUND_TERMINATION_25MA=y\n")
+            with self.assertRaisesRegex(SystemExit, "excluded from installer"):
+                payload("s3-175c", build, "0" * 40, wake_word=True)
+
     def test_signed_manifest(self):
         signer = ec.generate_private_key(ec.SECP256R1())
         for board in release.BUILDS:

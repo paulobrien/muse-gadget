@@ -5,6 +5,7 @@ param(
     [switch]$Experimental,
     [switch]$PublicPreview,
     [switch]$WakeWord,
+    [switch]$RoundTermination25,
     [ValidatePattern('^(0|[1-9][0-9]{0,2})\.(0|[1-9][0-9]{0,2})\.(0|[1-9][0-9]{0,2})$')][string]$ReleaseVersion,
     [switch]$Hybrid,
     [switch]$MeasureEcho,
@@ -14,6 +15,9 @@ param(
 $ErrorActionPreference = 'Stop'
 $env:PYTHONUTF8 = '1'
 $Board = $Board.ToLowerInvariant()
+if ($RoundTermination25 -and ($Board -ne 's3-175c' -or !$PublicPreview -or !$WakeWord)) {
+    throw 'The local termination trial requires the signed 1.75C wake build.'
+}
 if ($Board -ne 's3-18' -and ($Hybrid -or $MeasureEcho -or $AecDelayChunks)) {
     throw 'Hybrid and echo calibration profiles are specific to s3-18.'
 }
@@ -89,6 +93,10 @@ if ($PublicPreview) {
     # IDF remaps __FILE__ under the source root, including generated dependencies.
     # Keep this separate from the local build used for identical-app reinstalls.
     $folder = if ($Board -eq 's3-175c') { 'build-pc' } else { 'build-pub' }
+    if ($RoundTermination25) {
+        $folder = 'build-iterm'
+        $defaults += ';' + (Join-Path $PSScriptRoot 'sdkconfig.round-iterm').Replace('\','/')
+    }
     $build = "$PSScriptRoot/sdk/esp32/$folder".Replace('\','/')
     $log = Join-Path $PSScriptRoot 'build-public.log'
 }
@@ -152,6 +160,9 @@ try {
     if ($rc) { throw "Build failed ($rc). See $log" }
     if ((Get-Content 'dependencies.lock') -notcontains "- $bsp") { throw "Missing board support package for $Board" }
     $cfg = Get-Content "$build/sdkconfig"
+    if (($cfg -contains 'CONFIG_MUSE_ROUND_TERMINATION_25MA=y') -ne [bool]$RoundTermination25) {
+        throw 'Unexpected charger configuration. Keep the 25 mA trial separate.'
+    }
     if ($PublicPreview -and ($cfg -notcontains 'CONFIG_MUSE_COMMUNITY_OTA=y' -or
         $cfg -contains 'CONFIG_SECURE_BOOT_BUILD_SIGNED_BINARIES=y' -or
         (Get-Content "$build/project_description.json" -Raw | ConvertFrom-Json).project_version -ne "$ReleaseVersion+g$sha")) {
