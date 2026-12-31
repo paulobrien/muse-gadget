@@ -1,18 +1,71 @@
 # Muse Gadget for Waveshare S3 AMOLED
 
-[Install signed Wi-Fi firmware 1.4.4 over USB](https://muse-gadget-flasher.pages.dev/) on the 1.8 V2 or [32 MiB 1.75C](https://muse-gadget-flasher.pages.dev/?board=s3-175c). For subsequent updates, connect USB power and open **Settings → About → Check for updates**. See [upgrading and recovery](docs/firmware-distribution.md#wi-fi-updates) before switching from a local build.
+Turn a Waveshare ESP32-S3 touchscreen into a voice companion for your Muse. Talk over Wi-Fi, see your avatar and record Voice Notes to send when you’re back online. Install from a browser without building firmware or running a server.
 
-The Waveshare ESP32-S3-Touch-AMOLED-1.8 is the default. The [round 1.75C](docs/boards.md) has been paired and tested with touch and avatar playback on 32 MiB hardware. The 16 MiB 1.75 awaits physical testing. The experimental Wi-Fi build supports live voice, an opening greeting, personal avatars, pixel art and up to six personal animation clips. The progress ring sits behind cut-out avatars and stays visible over opaque, brightly coloured backgrounds. Tap the avatar during a hands-free reply to interrupt. The board's talk button ends the call. See [call controls and echo testing](docs/windows.md#interrupting-a-live-reply).
+**Status** · [Signed community preview 1.4.4](https://github.com/paulobrien/muse-gadget/tree/v1.4.4). We use the rectangular 1.8 V2 and round 32 MiB 1.75C. Both have run Muse on hardware. We tested the 1.4.4 browser flows with simulated USB and audio. A fresh factory installation in Chrome still needs testing on real boards.
 
-**Round board charging change.** On the 32 MiB 1.75C only, 1.4.4 automatically enables the existing 25 mA charge cutoff if the charger matches the tested 4.10 V, 200 mA configuration and passes the [power checks](docs/battery.md#round-charge-cutoff-in-144). Check your battery specification before installing. The change can survive rollback. We tested one fitted battery. The square board keeps its charger configuration.
+**Unofficial.** This project is independent of Meta and Waveshare. Installation replaces the factory firmware and can erase data. Use your own Muse account and token.
 
-## What's in 1.4.4
+**Before installing on a 1.75C**, check the [battery requirements](docs/battery.md#round-charge-cutoff-in-144). The round firmware automatically enables 25 mA termination on chargers matching the tested 4.10 V, 200 mA configuration and other checks. Those checks cannot identify your cell. The change can survive rollback. Only one fitted battery has been tested. The 1.8 keeps its existing charger settings.
 
-- **Settings → Sound → Speech** switches between **Original** and **Enhanced**. Enhanced uses the Smooth+ processing and is the default on both boards. Upgrades keep Original and map Clear, Boost, Smooth and Smooth+ to Enhanced. Use **Play sample** to compare at the same volume.
-- **Voice Notes** saves up to eight recordings offline, sharing about 25 minutes. Swipe right from Home, tap **Choose note** to review a recording and swipe vertically during playback to set volume. [Choose when to send each note and customise the instructions](docs/voice-notes.md).
-- **Settings → Appearance → Theme** offers six palettes. Outfit follows the portrait. Both displays have a moving edge light and a dedicated Latest Reply page one swipe beyond Voice Notes.
+[Get started](#get-started) · [Use](#use) · [Privacy](#privacy-and-data) · [Troubleshooting](#troubleshooting) · [Develop](#develop) · [Deploy](#deploy) · [Known limits](#known-limits) · [Contributing](#contributing) · [Licence](#licence-and-credits)
 
-## Set a wake phrase
+![The USB installer showing the selected 1.8 V2, the unavailable 1.75 and the 32 MiB 1.75C](docs/images/installer.png)
+
+## What it does
+
+- Call Muse hands-free and tap the avatar to interrupt a reply.
+- Use **Hey Muse** or record a personal wake phrase in your browser.
+- Save up to eight [Voice Notes](docs/voice-notes.md) offline, sharing about 25 minutes. Choose which to play or send and give Muse your own instructions.
+- Show your portrait, match the colours to your outfit or add animated poses through an optional conversion service.
+- Update the signed firmware over Wi-Fi after the first USB installation.
+
+## Get started
+
+### 1. Check your board and prepare your phone
+
+Use a computer with desktop Chrome or Edge, a USB **data** cable and a private local backup folder. Close serial monitors. Have a 2.4 GHz Wi-Fi network ready. Check the [exact board marking](docs/boards.md) before choosing a link. Several models share a USB ID.
+
+| Board | Installer | Backup size |
+| --- | --- | --- |
+| Rectangular AMOLED 1.8 V2 | [Open the 1.8 V2 installer](https://muse-gadget-flasher.pages.dev/?board=s3-18) | 16 MiB |
+| Round AMOLED 1.75C | [Open the 1.75C installer](https://muse-gadget-flasher.pages.dev/?board=s3-175c) | 32 MiB |
+
+The round 16 MiB 1.75 has different wiring. Stop if the model or capacity differs.
+
+Sign in to Muse on your phone, enable Bluetooth and turn on **Settings → Devices → Developer mode → Allow community devices**. Get your [Muse SDK token](https://gadgets.muse.ai/) and keep it private. You’ll use it after the gadget restarts.
+
+### 2. Back up and install in the browser
+
+1. Plug in one board, confirm the model and click **Connect via USB**. Select the gadget’s serial port. The board restarts.
+2. Click **Choose backup folder** and allow the browser to write and reopen the backup. Wait for **Backup verified**. Keep the file somewhere private outside cloud sync.
+3. Read the layout warning. The 1.75C may need separate permission to clear recognised factory demo assets. If the installer stops, [check the reason](flasher/README.md#install) before continuing.
+4. Confirm the backup, click **Install on this board** and leave USB connected until verification and restart finish. If the port changes, choose **Check boot again**.
+
+### 3. Pair and check the first reply
+
+1. In the browser’s **Pair** step, paste the token into **SDK token** and click **Send to gadget**. Wait for **Token saved**.
+2. On the phone, open **Muse → Settings → Devices → +**, select the nearby gadget, confirm the pairing prompts and join your Wi-Fi network. Keep the installer tab open.
+3. Wait for **Ready** on the gadget. With the screen awake, briefly press the button marked by the microphone icon. Ask Muse to count to ten. When you hear the reply, press the same button to hang up. This makes a real call to Muse.
+
+### 4. Personalise before you finish
+
+Choose **Paired? Open gadget settings →** in the same tab. Keep the running gadget connected. Select its serial port again when asked. These steps are optional and need no second flash.
+
+1. **Avatar** starts on **Personal**. Skip the service controls unless you want [animated outfits](#choose-an-avatar). A Cloudflare account or invitation is optional.
+2. Expand **Voice Note instructions**, enter what Muse should do with each note and click **Save instructions via USB**. For example, “Transcribe in English, summarise decisions and list actions by owner.”
+3. To replace **Hey Muse**, turn listening **Off** under **Settings → Sound** and expand **Personal wake phrase**. Record three examples and a fourth practice check. After it passes, click **Install phrase via USB**. Wait for confirmation before restarting, then choose **Settings → Sound → My phrase → Screen on**. Leave **Wake to call** off while testing recognition.
+
+Happy with the defaults? Choose **Finish** on the Pair screen. Return any time with **Already installed? Gadget settings →** in the [installer](https://muse-gadget-flasher.pages.dev/) after selecting your board.
+
+## Use
+
+- **Updates** · Connect USB power and Wi-Fi. Choose **Settings → About → Check for updates**, then **Install and restart** when offered. Check the [signed app hashes](docs/firmware-distribution.md#hosted-144-preview) or see [updates and recovery](docs/firmware-distribution.md#wi-fi-updates).
+- **Speech** · Compare **Original** and **Enhanced** with **Play sample** in **Settings → Sound**. Enhanced uses Smooth+ and is the default. Upgrades preserve Original.
+- **Voice Notes** · Swipe right from Home. Tap **Choose note** to review saved recordings. Swipe up or down during playback for volume. [Manage and delete recordings](docs/voice-notes.md).
+- **Away from home** · Save a 2.4 GHz phone hotspot as another network. The gadget remembers up to eight networks. [Bluetooth voice](docs/ble-investigation.md) is experimental and absent from 1.4.4.
+
+### Set a wake phrase
 
 Listening is optional. For the built-in **Hey Muse**, start with **Settings → Sound → Hey Muse → Screen on**. To use your own phrase, update the gadget first, then follow these steps.
 
@@ -22,11 +75,11 @@ Listening is optional. For the built-in **Hey Muse**, start with **Settings → 
 
 Leave **Wake to call** off until you're happy with recognition. Enabling it allows a false detection to start a call and stream microphone audio. See [recording limits and removal](flasher/README.md#install-a-personal-wake-phrase).
 
-## Customise Voice Note instructions
+### Customise Voice Note instructions
 
 Open [Voice Note instructions for the 1.8 V2](https://muse-gadget-flasher.pages.dev/#voice-notes) or [for the 1.75C](https://muse-gadget-flasher.pages.dev/?board=s3-175c#voice-notes). Enter up to 320 UTF-8 bytes and choose **Save instructions via USB**. They apply when you send a note, including one already recorded.
 
-## Choose an avatar
+### Choose an avatar
 
 Open **Settings → Avatar** and tap a mode. The selected row reads **On**. Voice, wake phrases and personal portraits work without an invitation. For automatic clips you can [deploy your own conversion service](services/animation-creator/README.md#deployment).
 
@@ -38,79 +91,55 @@ Open **Settings → Avatar** and tap a mode. The selected row reads **On**. Voic
 
 Fresh installs start on Personal. Existing Built-in and My Muse settings carry over to Built-in and Enhanced respectively, including paused updates and locally installed clips. Personal hides saved clips and stops gateway requests. Returning to Enhanced can reuse matching clips. **Auto updates** controls the gateway in Enhanced. Switching it off keeps cached playback available. With no gateway or no matching pack, Enhanced uses the portrait. A new gateway setup via USB selects Enhanced. The gateway operator can see the clips sent for conversion.
 
-## Project layout
+## How it works
 
-| Path | Purpose |
+The [firmware fork](https://github.com/paulobrien/muse-gadget-sdk/tree/waveshare-s3-18) runs on the board. Bluetooth handles phone setup. Calls and manual note sends go to Muse over Wi-Fi. The computer can be switched off once setup is complete. [Board details](docs/boards.md) cover the controls, display and power management.
+
+## Privacy and data
+
+USB access lets the installer back up, flash and configure your gadget. Browser microphone permission is only needed to record a phrase. Your browser processes examples locally. The gadget stores a voice pattern in unencrypted flash. Use **Restore Hey Muse** and restart to remove the custom phrase. Protect backups like passwords. They can include Wi-Fi details, keys and recordings.
+
+Muse receives call audio and any notes and instructions you send. Deleting a local note does not delete a sent message. An optional animation service receives clips for conversion. Reinstalling firmware can preserve settings. Before giving a board away, remove the pairing and verify that personal data is cleared. Restoring the original demo requires your own factory backup and separate [USB tools](docs/windows.md).
+
+## Troubleshooting
+
+| Problem | What to try |
 | --- | --- |
-| [Backlog](BACKLOG.md) | Hardware validation, power measurements and upstream work |
-| [Board profiles](docs/boards.md) | Choose, build and check the correct Wi-Fi test package |
-| [Open the USB installer](https://muse-gadget-flasher.pages.dev/) | Community preview for a spare Waveshare 1.8″ V2 or [round 1.75C (32 MiB)](https://muse-gadget-flasher.pages.dev/?board=s3-175c) in desktop Chrome or Edge. Read the [backup and setup guide](flasher/README.md#install) first. |
-| [Voice Notes](docs/voice-notes.md) | Record offline, review, send to a separate Muse chat and manage the local copy |
-| [sdk/](sdk) | Pinned [Waveshare SDK branch](https://github.com/paulobrien/muse-gadget-sdk/tree/waveshare-s3-18) with the [official SDK](https://github.com/facebookincubator/muse-gadget-sdk) history |
-| [config/](config) | Device configuration example and the tested ESP-IDF dependency lock |
-| [Wi-Fi conversation test](docs/wifi-conversation.md) | S3-18 controls, six animation cues, local timing report and build instructions |
-| [Firmware distribution](docs/firmware-distribution.md) | Web flasher findings and proposed signed Wi-Fi update path |
-| [docs/windows.md](docs/windows.md) | Setup, build profiles, deployment, pairing, avatar conversion and validation notes |
-| [Build-Muse.ps1](Build-Muse.ps1) and `sdkconfig.*` | ESP-IDF builds and settings |
-| [flash_muse.py](flash_muse.py) and [muse_usb.py](muse_usb.py) | Backup checks, targeted flashing, token prompt and filtered monitoring |
-| [Install-AvatarPack.ps1](Install-AvatarPack.ps1) | USB avatar export, local conversion and installation |
-| [Animation service](services/animation-creator/README.md) and [animation_sync.py](animation_sync.py) | Automatic Wi-Fi outfit updates, private Cloudflare deployment and USB controls |
-| [tests/](tests) | Offline checks for board selection and invalid settings |
+| No serial port | Close other serial tools, try a data cable and use **USB help** in the installer. |
+| Interrupted installation | Keep the verified pre-install backup. Hold BOOT while reconnecting USB, release it and follow the [recovery guide](flasher/README.md#install). |
+| No gadget in Muse | Check community devices, Bluetooth and the token confirmation. Start pairing inside Muse. |
+| Only a still portrait | Personal shows a still. Check Enhanced, Auto updates and [clip availability](services/animation-creator/README.md#troubleshooting). |
 
-## Getting started
+## Develop
 
-Run commands from this directory in PowerShell 7.4 or later. The [Windows guide](docs/windows.md#set-up-the-toolchain-again-if-needed) covers ESP-IDF v6.0.3, Python 3.13 and dependencies. Clip conversion also uses FFmpeg.
-
-```powershell
-git submodule update --init sdk
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe -m unittest discover -s tests
-```
-
-### Local board settings
-
-Building requires no device settings. USB operations use an ignored `.local/device.json` file. Keep existing settings when redeploying. For a fresh setup, copy [the example](config/device.example.json) into that location and fill in the USB serial number without separators and the SHA-256 of a verified 16 MiB original flash backup.
-
-Keep the original dump outside the repository under `$HOME\AppData\Local\MuseGadget\Backups\<suffix>-original\original.bin`. The suffix is the last six hex digits of the board serial in lowercase. Preserve the factory dump when reinstalling. Do not overwrite it with a dump of an already paired device. A fresh clone needs the original private settings and backup before flashing.
-
-**Never put the Muse token in a file, command line or commit.** For initial provisioning use the local masked prompt in [Token and pairing](docs/windows.md#token-and-pairing). The device normally keeps the token through updates.
-
-### Build and verify
-
-The separate [Bluetooth audio investigation](docs/ble-investigation.md) covers the S3-18 hybrid build and its pairing reset risk. Keep the standard Wi-Fi build below for normal updates.
-
-```powershell
-.\Build-Muse.ps1 -Experimental
-.\.venv\Scripts\python.exe flash_muse.py --experimental --check
-```
-
-The check validates local files without writing to the device. See [deployment options](docs/windows.md#live-voice-and-avatar-profiles) for flash commands, the standard build and the voice-only build.
-
-### Updating an outfit
-
-With [automatic updates](services/animation-creator/README.md) provisioned, leave the gadget online, awake and idle with **Enhanced** selected (**My Muse** on earlier releases). When the SDK sees a new avatar revision, the gadget fetches all available clips over Wi-Fi. A full pack shows coverage 63 in `avatar_status.py`. Older firmware fetches idle only. The PC can be off. Check the updater over USB with `.\.venv\Scripts\python.exe animation_sync.py status`.
-
-To convert locally instead, disable cloud updates with `animation_sync.py off` and use the USB installer while the gadget is idle.
-
-```powershell
-.\Install-AvatarPack.ps1 -Kind Clips -Clips idle -Edge 192 -Quality 18 -SoftBlack
-```
-
-This updates only the animation. Use `-SoftBlack` with white-background source clips. Keep personal media, logs, recovery notes, SDK credentials and compiled firmware out of Git.
-
-## Working with the SDK
-
-Clone both repositories together to get the exact SDK revision used by these tools. The relative URL in [.gitmodules](.gitmodules) resolves to `paulobrien/muse-gadget-sdk`.
+Use PowerShell 7.4+, Python 3.13 and Node.js 24. For firmware builds install [ESP-IDF v6.0.3](docs/windows.md#set-up-the-toolchain-again-if-needed). The SDK submodule pins the source. Use these commands for a fresh checkout and two hardware-free smoke tests.
 
 ```powershell
 git clone --recurse-submodules https://github.com/paulobrien/muse-gadget.git
 Set-Location muse-gadget
-git -C sdk remote add upstream https://github.com/facebookincubator/muse-gadget-sdk.git
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m unittest discover -s tests -p test_firmware_packages.py
+npm --prefix flasher ci --ignore-scripts
+node --test flasher/tests/personal.test.mjs
 ```
 
-The last command is only needed once per new clone. For builds, keep the SDK at the pinned commit. Before editing firmware, use `git -C sdk switch waveshare-s3-18`. Maintainers should push SDK changes to its `origin` first, then run `git add sdk` and commit the new pin in the parent. Keep Windows scripts and settings in the parent.
+For the full firmware tests, run `python3 -m unittest discover -s tests` in Linux with the Python dependencies above, GCC (`cc`), G++ and Node.js available. The [full installer tests](flasher/README.md#tests) also require locally staged firmware.
 
-To contribute upstream, create a separate public GitHub fork, branch from the official main branch and cherry-pick only the reviewed changes. Check commit metadata before publishing. Follow the [SDK contribution guide](sdk/CONTRIBUTING.md).
+See [local build and USB tools](docs/local-tools.md), [board profiles](docs/boards.md) and [installer development](flasher/README.md#run-locally-on-windows).
 
-Local archives under `firmware/`, the saved `baseline-*/` rollback image, `.local/` and `.venv/` are ignored. Back up any private files you need separately.
+## Deploy
+
+Publishing is manual. Follow the [signed firmware guide](docs/firmware-distribution.md) and [Pages deployment checks](flasher/README.md#publish-the-pages-preview). The optional [animation service](services/animation-creator/README.md#deployment) deploys separately.
+
+## Known limits
+
+The installer cannot restore raw backups. A firmware rollback cannot recover deleted data. Local builds may use a different signing key. See the [backlog](BACKLOG.md) for experiments and untested hardware.
+
+## Contributing
+
+Open a focused pull request against this repository for the installer, scripts or documentation. For firmware changes, start in the [SDK fork](https://github.com/paulobrien/muse-gadget-sdk/tree/waveshare-s3-18) and follow the [SDK contribution guide](https://github.com/paulobrien/muse-gadget-sdk/blob/waveshare-s3-18/CONTRIBUTING.md). Link the corresponding SDK change before updating the submodule pin. Include your board, firmware version, tests and any simulator limitations. Keep tokens, backups and personal artwork private.
+
+## Licence and credits
+
+This repository has no project-wide licence for its original code. Ask before reusing it. The [Muse Gadget SDK](https://github.com/paulobrien/muse-gadget-sdk) and bundled dependencies retain their own licences. See the [installer notices](https://muse-gadget-flasher.pages.dev/notices.txt). Muse and Waveshare names and artwork belong to their respective owners.

@@ -1,5 +1,9 @@
 # Muse community USB installer
 
+This unofficial browser tool backs up a Waveshare gadget, installs the community firmware and helps you pair and personalise it.
+
+**Status** · Public preview 1.4.4. [Supported boards and first-time instructions](../README.md#get-started).
+
 [Open the community installer](https://muse-gadget-flasher.pages.dev/) in desktop Chrome or Edge with a USB data cable. Close serial monitors, then follow [Install](#install). No local build is required.
 
 Already running 1.4.4? Open [personal wake phrase for the 1.8 V2](https://muse-gadget-flasher.pages.dev/#wake) or [for the 1.75C](https://muse-gadget-flasher.pages.dev/?board=s3-175c#wake). [Install your phrase](#install-a-personal-wake-phrase) without flashing again. **Settings → Sound → Speech** offers Original and Enhanced (the Smooth+ default).
@@ -21,6 +25,46 @@ The installer also offers **Gadget settings → Set clock only via USB** for pai
 
 The hosted Wi-Fi preview uses a dedicated community release key. After the initial USB installation, see [Wi-Fi updates](../docs/firmware-distribution.md#wi-fi-updates). A fresh install can replace existing data and still needs validation on factory hardware. Keep the backup private. The hosted image is rebuilt separately and cannot replace a different local build in identical-app mode.
 
+## Install
+
+For a fresh gadget, follow the [first-time walkthrough](../README.md#get-started). The installer stays open through pairing and personalisation. For settings alone on a paired gadget, select the board and choose **Already installed? Gadget settings →**.
+
+1. Review or send any voice notes first. Keep your original factory backup as well. Select and confirm **1.8 V2** or **1.75C** from the marking. Select **Connect via USB** and choose the gadget. This restarts the board in download mode.
+2. Select **Choose backup folder** and grant the browser read and write access to a dedicated private folder outside Git and cloud sync. The installer creates a new 16 or 32 MiB file, skips filenames already in use and shows the verified filename after reopening it. The file can contain secrets, recordings and pairing data. Alternatively, use **Check an existing backup**. If the full device checksum has changed, save a new file and keep the earlier backup.
+3. Read the layout warning and confirm **Install on this board** for a normal install. Keep the cable attached until writes and checks complete. A matching table leaves the settings region untouched, but does not guarantee pairing will survive. An unfamiliar layout can lose data. A normal install resets the boot slot. For **Reinstall app only**, see below.
+4. Wait for the running firmware version to match. If the USB port changed, use **Check boot again**. If already paired, check Wi-Fi and skip token entry. Otherwise enter your own [Muse SDK token](https://gadgets.muse.ai/) in the masked field. Choose **Send to gadget** and wait for **Token saved**. Enable **Settings → Devices → Developer mode → Allow community devices** in Muse. Use **Devices → +** to pair, then join 2.4 GHz Wi-Fi. Make a short test call and hang up.
+5. Choose **Finish** to accept the defaults, or **Paired? Open gadget settings →** to personalise the running gadget over USB. You can skip the avatar service. Save [Voice Note instructions](#change-the-voice-notes-request) first. Turn listening off and [record your personal wake phrase](#install-a-personal-wake-phrase) last, since installing the phrase needs a restart. You can return later using **Already installed? Gadget settings →** without repeating the flash.
+
+If the board disconnects during a write, keep the verified pre-install backup. A backup taken after an interruption can already contain damaged firmware. Hold BOOT while reconnecting, release it, then use the [Windows USB instructions](../docs/windows.md). The browser does not yet restore raw backups. Do not flash a backup from another unit.
+
+## Reinstall with a saved voice note
+
+Open the [app-only test](http://127.0.0.1:8765/#reinstall) in a new tab and check for **App-only test**. This mode cannot fall back to a normal install. It requires a recognised voice note journal, the expected partition table and bootloader, a confirmed first application slot with no second OTA record and the identical sector-aligned application. If a check fails the installer stops after backup.
+
+Confirm **Reinstall app only** to rewrite just the application at `0x20000`. Before restarting, the installer verifies the application, rereads settings and voice storage, compares their SHA-256 hashes with the backup and checks the whole flash checksum. If verification fails, it does not request a reset. Keep USB connected and retain the original backup for recovery. This test cannot upgrade to a different firmware version.
+
+If a preservation check stops, record which step failed (settings, saved note or full flash). The application has already passed its write checks at that point. Avoid another write. Close the tab and verify the affected regions against the most recent pre-install dump using a separate read without resetting. Once the data matches, restart and confirm pairing.
+
+## Optional automatic outfit updates
+
+Finish pairing first. Choose **Paired? Open gadget settings →** after installation or open [hosted avatar setup](https://muse-gadget-flasher.pages.dev/#avatars) or [local setup](http://127.0.0.1:8765/#avatars) later. The setup screen talks to running firmware over USB and never invokes the flash loader. Choose **Finish** on the installer to leave the current settings alone.
+
+| Option | What to do |
+| --- | --- |
+| Standard avatar | On a fresh board, skip setup. On a configured board, apply this option to remove the service setting. Your saved artwork stays on the gadget. You can still [convert locally over USB](../docs/local-tools.md#updating-an-outfit). |
+| My own Worker | [Deploy your service](../services/animation-creator/README.md#deployment). Paste the hostname or HTTPS URL from `host.txt` and the 64-character `DEVICE_KEY` from `worker.json`. Both files are in `%LOCALAPPDATA%\MuseGadget\AnimationSync` on Windows. |
+| Use an invitation | Paste the complete private code from your host. It already contains the destination. Check the displayed destination before confirming. Only trust hosts who may see your avatar clips. The code expires after seven days and enrols one key. |
+
+For either automatic option, select **Enhanced** in **Settings → Avatar** (**My Muse** on older firmware) and wait for your avatar to appear. Confirm the change, click **Connect and apply** and choose the USB port. Keep the gadget awake on Wi-Fi for the first sync. The confirmation means the gadget accepted the settings. To check conversion progress, close the tab and run `.\.venv\Scripts\python.exe animation_sync.py status` from the repo root.
+
+On both boards with 1.4.3 or later, select **Personal** for direct portrait sync without using the gateway or showing saved animations. This preserves gateway credentials. **Built-in** also stops portrait sync. Choosing **Standard avatar** in the web flasher removes the gateway credentials and keeps local artwork. Provisioning a gateway from Personal selects Enhanced.
+
+On 1.75C firmware 1.1.2 through 1.4.2, choose **Settings → Avatar → Source → My Muse**. Tap **Auto updates** to switch automatic animation downloads on or off. **USB setup** means you still need to configure a Worker or invitation in the flasher. Turning updates off keeps the service key and cached animations. Still images can continue to refresh. Choose **Built-in** to stop displaying your personal avatar.
+
+Invitations contain the service subdomain and a random secret. A dedicated browser worker redeems the secret and registers a hash of a new random device key. The browser sends the key to the gadget over USB. If the USB step fails after redemption, keep the tab open and retry on the same gadget with the same code. Closing the tab loses the pending key. In that case ask the host to revoke the old invitation and issue another. Keep full device backups private.
+
+For a read-only diagnostic, open [Check USB](http://127.0.0.1:8765/#verify) in a **new tab**. Confirm the model and connect. This restarts the board and compares two reads of settings, voice storage and the full flash checksum without requesting a write. It does not compare against an earlier backup.
+
 ## Run locally on Windows
 
 Use desktop Chrome or Edge and a USB data cable. Close other serial tools. The [Windows build guide](../docs/windows.md) covers the local Python environment and ESP-IDF. Use Node 24 for the browser build.
@@ -41,43 +85,6 @@ npm --prefix flasher ci --ignore-scripts
 ```
 
 Open [the local installer](http://127.0.0.1:8765/). Stop the foreground server with Ctrl+C. No background service starts at login. Repeat the preparation step after changing the web UI or firmware.
-
-## Install
-
-1. Review or send any voice notes first. Keep your original factory backup as well. Select and confirm **1.8 V2** or **1.75C** from the marking. Select **Connect via USB** and choose the gadget. This restarts the board in download mode.
-2. Select **Choose backup folder** and grant the browser read and write access to a dedicated private folder outside Git and cloud sync. The installer creates a new 16 or 32 MiB file, skips filenames already in use and shows the verified filename after reopening it. The file can contain secrets, recordings and pairing data. Alternatively, use **Check an existing backup**. If the full device checksum has changed, save a new file and keep the earlier backup.
-3. Read the layout warning and confirm **Install on this board** for a normal install. Keep the cable attached until writes and checks complete. A matching table leaves the settings region untouched, but does not guarantee pairing will survive. An unfamiliar layout can lose data. A normal install resets the boot slot. For **Reinstall app only**, see below.
-4. Wait for the running firmware version to match. If the USB port changed, use **Check boot again**. If already paired, check Wi-Fi and skip token entry. Otherwise enter your own [Muse SDK token](https://gadgets.muse.ai/) in the masked field. Enable community devices in Muse, add a gadget, then follow the Wi-Fi prompts.
-
-If the board disconnects during a write, keep the verified pre-install backup. A backup taken after an interruption can already contain damaged firmware. Hold BOOT while reconnecting, release it, then use the [Windows USB instructions](../docs/windows.md). The browser does not yet restore raw backups. Do not flash a backup from another unit.
-
-## Reinstall with a saved voice note
-
-Open the [app-only test](http://127.0.0.1:8765/#reinstall) in a new tab and check for **App-only test**. This mode cannot fall back to a normal install. It requires a recognised voice note journal, the expected partition table and bootloader, a confirmed first application slot with no second OTA record and the identical sector-aligned application. If a check fails the installer stops after backup.
-
-Confirm **Reinstall app only** to rewrite just the application at `0x20000`. Before restarting, the installer verifies the application, rereads settings and voice storage, compares their SHA-256 hashes with the backup and checks the whole flash checksum. If verification fails, it does not request a reset. Keep USB connected and retain the original backup for recovery. This test cannot upgrade to a different firmware version.
-
-If a preservation check stops, record which step failed (settings, saved note or full flash). The application has already passed its write checks at that point. Avoid another write. Close the tab and verify the affected regions against the most recent pre-install dump using a separate read without resetting. Once the data matches, restart and confirm pairing.
-
-## Optional automatic outfit updates
-
-Finish pairing first. Choose **Paired? Set up avatar updates** after installation or open [hosted avatar setup](https://muse-gadget-flasher.pages.dev/#avatars) or [local setup](http://127.0.0.1:8765/#avatars) later. The setup screen talks to running firmware over USB and never invokes the flash loader. Choose **Finish** on the installer to leave the current settings alone.
-
-| Option | What to do |
-| --- | --- |
-| Standard avatar | On a fresh board, skip setup. On a configured board, apply this option to remove the service setting. Your saved artwork stays on the gadget. You can still [convert locally over USB](../README.md#updating-an-outfit). |
-| My own Worker | [Deploy your service](../services/animation-creator/README.md#deployment). Paste the hostname or HTTPS URL from `host.txt` and the 64-character `DEVICE_KEY` from `worker.json`. Both files are in `%LOCALAPPDATA%\MuseGadget\AnimationSync` on Windows. |
-| Use an invitation | Paste the complete private code from your host. It already contains the destination. Check the displayed destination before confirming. Only trust hosts who may see your avatar clips. The code expires after seven days and enrols one key. |
-
-For either automatic option, select **Enhanced** in **Settings → Avatar** (**My Muse** on older firmware) and wait for your avatar to appear. Confirm the change, click **Connect and apply** and choose the USB port. Keep the gadget awake on Wi-Fi for the first sync. The confirmation means the gadget accepted the settings. To check conversion progress, close the tab and run `.\.venv\Scripts\python.exe animation_sync.py status` from the repo root.
-
-On both boards with 1.4.3 or later, select **Personal** for direct portrait sync without using the gateway or showing saved animations. This preserves gateway credentials. **Built-in** also stops portrait sync. Choosing **Standard avatar** in the web flasher removes the gateway credentials and keeps local artwork. Provisioning a gateway from Personal selects Enhanced.
-
-On 1.75C firmware 1.1.2 through 1.4.2, choose **Settings → Avatar → Source → My Muse**. Tap **Auto updates** to switch automatic animation downloads on or off. **USB setup** means you still need to configure a Worker or invitation in the flasher. Turning updates off keeps the service key and cached animations. Still images can continue to refresh. Choose **Built-in** to stop displaying your personal avatar.
-
-Invitations contain the service subdomain and a random secret. A dedicated browser worker redeems the secret and registers a hash of a new random device key. The browser sends the key to the gadget over USB. If the USB step fails after redemption, keep the tab open and retry on the same gadget with the same code. Closing the tab loses the pending key. In that case ask the host to revoke the old invitation and issue another. Keep full device backups private.
-
-For a read-only diagnostic, open [Check USB](http://127.0.0.1:8765/#verify) in a **new tab**. Confirm the model and connect. This restarts the board and compares two reads of settings, voice storage and the full flash checksum without requesting a write. It does not compare against an earlier backup.
 
 ## What the preview checks
 

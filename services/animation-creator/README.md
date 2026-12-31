@@ -2,6 +2,14 @@
 
 This service takes up to six clips supplied by Muse and makes one 192 × 192, 16 fps pack for the Waveshare S3 1.8 V2 and 1.75C (32 MiB). On [firmware 1.4.4](https://muse-gadget-flasher.pages.dev/), **Settings → Avatar → Personal** downloads the portrait directly from Muse. Choose **Enhanced** to use this optional service. Wake phrase setup works independently. The firmware detects a new avatar using the SDK's canonical still path and revision. If Muse publishes a costume without changing either value, the gadget cannot detect it. The service does not generate missing poses, pixel art or speech.
 
+**Status** · Optional community service for the Wi-Fi preview. Deployment uses your own Cloudflare account and may incur charges. See [cost controls](#data-flow-and-cost-controls).
+
+## Get started
+
+1. [Install the firmware, pair in Muse and check a call](../../README.md#get-started). Confirm that **Personal** shows your portrait.
+2. Use a private invitation from a host you trust or follow [Deployment](#deployment) to run your own service.
+3. In **Gadget settings**, [apply the invitation or service details](../../flasher/README.md#optional-automatic-outfit-updates). Check that **Enhanced** and **Auto updates** are on.
+
 ## Everyday use
 
 Keep **Settings → Avatar → Enhanced** selected with **Auto updates** on. Earlier builds use **Settings → Avatar → Source → My Muse**. Leave the gadget online, awake and idle. After a successful refresh the SDK normally waits 15 minutes to check again. Sleeping, calls, poor connectivity and a pending upstream render can delay it. The matching still can appear first. An installed pack plays offline. Normal outfit changes need no USB connection, Windows process or firmware update.
@@ -20,7 +28,7 @@ $py = '.\.venv\Scripts\python.exe'
 - `status` reads counters without waking the screen. `watch` observes an update in progress.
 - `sync` wakes the gadget, requests an SDK refresh and checks the Worker even with a matching pack on flash. A cache hit reinstalls that pack. An unchanged source normally costs no cloud requests.
 - `setup` provisions the service from the Windows profile and starts a sync. Run it once after installing the experimental firmware and pairing. Re-run after clearing pairing, changing accounts or rotating the key.
-- `off` erases the service setting on the board. It leaves the existing animation, Windows credentials and cloud deployment intact. Use the [USB workflow](../../README.md#updating-an-outfit) if desired.
+- `off` erases the service setting on the board. It leaves the existing animation, Windows credentials and cloud deployment intact. Use the [USB workflow](../../docs/local-tools.md#updating-an-outfit) if desired.
 
 `current` means the local pack passed validation. `installed` means the SDK committed a downloaded pack. Compare two awake samples of `avatar_status.py`. Decoded frames should increase with zero errors. A sleeping screen can report zero loaded bytes. The received counter measures MP4 bytes from Muse. The installed counter measures pack bytes staged, so check the final state too.
 
