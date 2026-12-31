@@ -81,7 +81,7 @@ The percentage gauge and charge completion are separate readings.
 
 In local trial 1.3.21, open **Settings → Sound**, turn the speaker on
 and scroll below **Volume**. Tap **Speech** to cycle through the profiles.
-Both boards start on **Boost** unless you saved another choice, including
+Both boards start on **Smooth+** in 1.4.0 unless you saved another choice, including
 Original, on an earlier build. Changes persist across restarts.
 
 Tap **Play sample** after each change and wait for the sentence to finish.
@@ -94,9 +94,9 @@ note recordings keep their existing paths.
 | --- | --- | --- |
 | Original | Unprocessed speech for comparison | −19.4 LUFS |
 | Clear | Less bass, clearer consonants and moderate compression | −16.6 LUFS |
-| Boost (default) | More even levels when the speaker is farther away | −15.0 LUFS |
+| Boost | More even levels when the speaker is farther away | −15.0 LUFS |
 | Smooth | Gentler consonants and more headroom for loud syllables | −17.4 LUFS |
-| Smooth+ | Brings quieter words forward with Smooth’s tone and peak limit | −15.6 LUFS |
+| Smooth+ (default) | Brings quieter words forward with Smooth’s tone and peak limit | −15.6 LUFS |
 
 These are digital measurements of the same mono 16 kHz sample processed
 by the firmware code on a host. The enclosure and distance affect what
@@ -137,10 +137,12 @@ signal. The default keeps the normal screen timeout. **Never** keeps a lit
 screen on once the charger reports completion until USB is unplugged. This
 does not change the charging voltage, current or displayed percentage.
 
-The personal **Hey Molly** trainer and Filming mode remain a round-only
-demo by choice. The USB trainer was built for that test unit. Both boards
-support the standard **Hey Muse** model. The round firmware also defers BLE
-initialisation to keep enough contiguous internal RAM for the Wi-Fi session.
+## Personal settings in the 1.4.0 trial
+
+- **Settings → Appearance → Theme** cycles through Outfit, Purple, Ocean, Forest, Sunset and Rose. Outfit follows the avatar. The four new palettes use the same colour roles for controls and the edge light. The 1.8 light band uses 23 pixels of depth, down from 28. The round band stays at 21.
+- **Settings → Sound** controls listening. The built-in phrase is Hey Muse. Install a [personal phrase](../flasher/README.md#personal-settings) to replace it. Choose Off, Screen on or Screen or USB. The last option also allows listening while asleep on USB power. Leave **Wake to call** off initially. A false match can send audio. Lock, mute, quiet mode, leaving Home or using Voice Notes pauses listening.
+- **Bluetooth → Phone setup** handles pairing and provisioning. The Wi-Fi firmware uses Wi-Fi for Muse calls and sending notes. Save your phone's 2.4 GHz hotspot as another network for travel. Up to eight networks are remembered, most recently joined first. On reconnection the gadget can try the previous channel, then scan and try strong saved networks. It can stay on a working network even if another is stronger. Adding a ninth drops the oldest.
+- [Voice Notes](voice-notes.md) can record offline after pairing and send your chosen recording later.
 
 To reproduce, build one board at a time from the same clean SDK commit.
 These commands compile and compare local images without signing, publishing
@@ -185,7 +187,7 @@ To check the fit on your own screen, start a local Voice Note, check the outline
 
 ## Outfit colours in 1.1.5
 
-Open **Settings → Appearance** and tap **Theme** to switch between **Outfit** (default) and **Purple**. The choice is saved on the gadget. Use **My Muse** for personal colours. A new synced portrait updates the controls automatically, even with animations turned off. A built-in, missing or entirely neutral portrait uses cool grey-blue accents in Outfit mode.
+Open **Settings → Appearance** and tap **Theme** to cycle through **Outfit** (default), **Purple** and, from 1.4.0, four additional presets. The choice is saved on the gadget. Use **My Muse** for personal colours. A new synced portrait updates the controls automatically, even with animations turned off. A built-in, missing or entirely neutral portrait uses cool grey-blue accents in Outfit mode.
 
 The gadget samples a 24 × 24 grid from the portrait once per revision. It favours the clothing area and saturated colours, skips transparent and nearly grey pixels and reduces the weight of skin tones. As on the watch, the strongest hue supplies the primary accent and a contrasting hue supplies the secondary accent. The watch may sample a different pose, so the colours can differ slightly. No extra network requests or credentials are needed.
 

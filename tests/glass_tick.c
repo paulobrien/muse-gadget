@@ -7,7 +7,7 @@
 #include <math.h>
 #include <string.h>
 
-enum { MUSE_MODE_LISTENING=1, MUSE_MODE_THINKING, MUSE_MODE_SPEAKING, MUSE_THEME_AUTO };
+enum { MUSE_MODE_LISTENING=1, MUSE_MODE_THINKING, MUSE_MODE_SPEAKING, MUSE_THEME_AUTO, MUSE_THEME_DARK };
 typedef struct { int x1, y1, x2, y2; } lv_area_t;
 typedef struct { int x,y; } muse_xy_t;
 typedef struct { int main,second; } muse_outfit_t;

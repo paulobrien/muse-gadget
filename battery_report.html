@@ -15,6 +15,8 @@ label{display:inline-flex;align-items:center;gap:.6rem;margin-bottom:.45rem;curs
 input{width:1.2rem;height:1.2rem;accent-color:#66dfc1}
 #scope{margin-bottom:1rem;font-size:.9rem}
 article h2{color:var(--accent)}small{display:block;margin-top:.5rem}
+details{margin:.7rem 0;padding:.65rem .85rem;background:#101923;border-radius:.6rem;font-size:.92rem}
+summary{cursor:pointer;color:var(--accent)}details p{margin-top:.3rem}
 </style>
 <main>
 <h1>Battery comparison</h1>
@@ -66,6 +68,20 @@ devices.forEach((d,i)=>{
   add(card,'div',phase+'  ·  Target '+volts(l.target_mv)).className='live';
   add(card,'p','Charger state '+l.phase.replaceAll('_',' '));
   add(card,'p','Enabled rails  '+(l.rails.join(', ')||'none'));
+  if(d.charger){
+    const c=d.charger, ma=n=>n==null?'unknown':n+' mA';
+    const limits=[c.input_current_limited&&'input current',c.input_voltage_limited&&'input voltage',
+      c.thermal_regulation&&'temperature'].filter(Boolean);
+    const box=add(card,'details');
+    box.open=l.usb&&!l.charge_done;
+    add(box,'summary','Charger settings at collection');
+    add(box,'p','Charge limit  '+ma(c.charge_limit_ma)+'  ·  Termination  '+
+      (c.termination_enabled?ma(c.termination_ma):'off'));
+    add(box,'p','Completion timer  '+(c.timer_enabled?c.timer_hours+' h nominal':'off'));
+    add(box,'p','Input limits  '+volts(c.input_limit_mv)+'  ·  '+ma(c.input_limit_ma));
+    add(box,'p','Active regulation  ·  '+(limits.join(', ')||'none flagged'));
+    add(box,'small','Current values are configured thresholds. Actual battery current is unknown.');
+  }
   if(r.started){
     add(card,'small',(previous?'Before restart':r.running?'Running':'Last run')+'  ·  '+duration(r.secs));
     add(card,'div',r.battery_pct.map(pct).join(' → ')+'  ·  '+r.battery_mv.map(volts).join(' → '));

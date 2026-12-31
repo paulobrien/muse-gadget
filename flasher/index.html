@@ -34,7 +34,7 @@
         <label><input id="revision" type="checkbox"><span id="marking">My board is the rectangular 1.8″ V2.</span></label>
         <button id="connect" class="primary" disabled>Connect via USB <span>→</span></button>
         <small class="hint">Connecting restarts your gadget. No flash writes yet.</small>
-        <button id="avatars" class="secondary">Already installed? Avatar and clock →</button>
+        <button id="avatars" class="secondary">Already installed? Gadget settings →</button>
       </div>
       <div data-step="1" hidden>
         <h1>Back up your gadget</h1>
@@ -74,12 +74,12 @@
         <input id="token" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your token here">
         <button id="send" class="primary">Send to gadget</button>
         <p id="pair">In Muse, allow community devices, add a gadget, then follow the pairing and Wi-Fi prompts.</p>
-        <button id="afterPair" class="secondary">Paired? Set up avatar and clock →</button>
+        <button id="afterPair" class="secondary">Paired? Open gadget settings →</button>
         </div>
         <button class="secondary" id="done">Finish</button>
       </div>
       <div data-step="4" hidden>
-        <h1>Avatar and clock</h1>
+        <h1>Gadget settings</h1>
         <p>Connect your paired <span id="pairedModel">1.8″ V2</span> by USB. For automatic updates, select <strong>My Muse</strong> on the gadget and wait for your avatar.</p>
         <div class="options" id="modes">
           <label><input type="radio" name="mode" value="local" checked><span>Standard avatar<small>Turn off cloud sync. Keep your saved artwork.</small></span></label>
@@ -103,6 +103,24 @@
         <button id="apply" class="primary" disabled>Connect and apply</button>
         <button id="syncClock" class="secondary">Set clock only via USB</button>
         <small class="hint">Copy this computer’s local time for quiet hours. Repeat after a power loss or time zone change.</small>
+        <details class="personal">
+          <summary>Voice Note instructions</summary>
+          <p>Apply to future sends, including saved notes. Your instructions go to Muse with each recording. Leave private details out.</p>
+          <label for="noteText">What should Muse do?</label>
+          <textarea id="noteText" rows="4" maxlength="320" autocomplete="off" spellcheck="false" placeholder="Transcribe in English and list decisions and next steps."></textarea>
+          <small class="hint" id="noteBytes"></small>
+          <button id="instructions" class="primary" disabled>Save instructions via USB</button>
+          <button id="resetInstructions" class="secondary">Restore transcript and summary</button>
+        </details>
+        <details class="personal">
+          <summary>Personal wake phrase · experimental</summary>
+          <p>Set listening to Off in Settings → Sound. Record four separate examples of the same short phrase, such as “Hey Molly”. Use a quiet room and say it once per file. Keep each under four seconds.</p>
+          <label for="examples">Choose four audio files together</label>
+          <input id="examples" type="file" accept="audio/*" multiple>
+          <small class="hint">Three examples train the phrase and the fourth tests it. Processing stays in this browser. The gadget stores a voice pattern in flash. False wakes can send audio to Muse, so leave Wake to call off while testing.</small>
+          <button id="phrase" class="primary" disabled>Install phrase via USB</button>
+          <button id="resetPhrase" class="secondary">Restore Hey Muse</button>
+        </details>
         <div id="avatarResult" class="info" role="status" hidden></div>
         <button id="leave" class="secondary">Back to installer</button>
       </div>

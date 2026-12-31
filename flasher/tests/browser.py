@@ -149,6 +149,28 @@ def check(round_board=False):
             const [time, offset] = window.clockSet.split('=')[1].split(',').map(Number)
             return !window.disabledSync && Math.abs(time - Date.now()/1000) < 5 && offset === -new Date().getTimezoneOffset()
         }""")
+        page.get_by_text("Voice Note instructions", exact=True).click()
+        page.locator("#noteText").fill('Summarise "decisions" in French')
+        page.locator("#instructions").click()
+        page.get_by_text("Instructions saved", exact=False).wait_for(timeout=5000)
+        assert bytes.fromhex(page.evaluate("window.noteHex")).decode() == 'Summarise "decisions" in French'
+        page.locator("#resetInstructions").click()
+        page.get_by_text("Restored transcript", exact=False).wait_for(timeout=5000)
+        assert page.evaluate("window.noteHex") == ""
+        page.locator("summary").filter(has_text="Personal wake phrase").click()
+        import io, math, wave, struct
+        clip = io.BytesIO()
+        with wave.open(clip, "wb") as wav:
+            wav.setparams((1,2,16000,0,"NONE",""))
+            wav.writeframes(b"".join(struct.pack("<h",int(9800*math.sin(.07*i+.000001*i*i))) for i in range(16000)))
+        page.locator("#examples").set_input_files([
+            dict(name=f"take{i}.wav",mimeType="audio/wav",buffer=clip.getvalue()) for i in range(4)])
+        page.locator("#phrase").click()
+        page.locator("#avatarResult").filter(has_text="enable My phrase").wait_for(timeout=8000)
+        assert 580 <= page.evaluate("window.gotBytes") <= 3244
+        assert not page.evaluate("window.disabledSync")
+        page.locator("#resetPhrase").click()
+        page.locator("#avatarResult").filter(has_text="enable Hey Muse").wait_for(timeout=5000)
         page.locator("input[value=own]").check()
         page.locator("#hostname").fill("https://muse-avatar-sync.example.workers.dev/bad")
         page.locator("#serviceKey").fill("11"*32)

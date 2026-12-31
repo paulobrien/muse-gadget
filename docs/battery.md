@@ -81,3 +81,34 @@ Use the USB console at 115200 baud with one command per line. See the [AXP2101 r
 * `>power.history` returns a header with count and storage status, indexed rows and a matching end count. Each row holds index, relative seconds, mV, percentage and flags. Flags are USB 1, charging 2, complete 4 and restart 8. Missing voltage is 0 and missing percentage is −1. The exported JSON omits the index after checking order.
 
 Run `python -B -m unittest discover -s tests -p "test_battery*.py"` to check serial parsing and reporting. With GCC and the SDK checkout available, this also simulates both boards through an 18-hour discharge, USB reconnect, flash persistence, reset, rollover and cable bounce.
+
+## Round charge indicator in 1.4.0
+
+The trial adds seven raw AXP2101 registers to `>power.live`. The report writes them and their decoded values to `charger` in the JSON export. Older firmware returns `null` for this section. The query takes a snapshot without writing registers or clearing interrupts.
+
+| Registers | Interpretation |
+| --- | --- |
+| 0x00, 0x01 | Input current limiting, thermal regulation, input voltage limiting, direction and phase |
+| 0x15, 0x16 | Input voltage and current limits |
+| 0x62, 0x63 | Programmed constant current limit, current termination enable and threshold |
+| 0x67 | Precharge and completion timer enables and nominal periods, plus slowdown during regulation |
+
+In the [AXP2101 datasheet, sections 6.7.3 and 6.7.4](https://bbs.aw-ol.com/assets/uploads/files/1660616603344-15714b00-4eed-4559-8ade-19a51f064af3-axp2101_datasheet_v1.0_en.pdf#page=14), charge completion depends on taper current and battery voltage. Input or thermal regulation can suspend termination. The timer setting gives no elapsed time. The current settings are limits, not live current measurements. A sampled history cannot exclude a short completion or recharge between samples.
+
+The 1.75C test unit reached 4.097 V and 95% while reporting constant-voltage charging against a 4.10 V target. The 1.8 reported 100% and charge complete at a 4.20 V target. The two raw percentages have different observed upper endpoints. These readings alone cannot establish capacity or actual current draw.
+
+On a 1.75C reporting the 4.10 V target at boot, **Settings → Battery** shows **Near limit** when charging at or above 4.08 V and 94%. Only the charge-done flag displays **Full**. The optional **Scale to limit** switch maps the observed 95% ceiling to 100% on Home and the Settings summary. It keeps readings through 20% unchanged and rescales the range in between. The lightning bolt still indicates charging. This is a display estimate. The detailed Battery page, charts, USB reports, low-power handling, sleep policy and charger configuration stay unchanged.
+
+### 1.75C diagnostic result
+
+One unit recorded 102 consecutive charging samples at 95% over 8 hours 23 minutes. After installing 1.4.0, 31 observations over two minutes showed constant-voltage charging at 4.097–4.099 V. None showed input current, input voltage or thermal regulation. The relevant register values were identical throughout the two-minute check for 0x63 and 0x67.
+
+| Setting | Readback |
+| --- | --- |
+| Charge target and constant current limit | 4.10 V and 200 mA |
+| Termination control, 0x63 | 0x01. The 25 mA threshold is configured but bit 4 is clear, so current-based termination is disabled. |
+| Timer, 0x67 | 0xE6. The nominal 12-hour safety timer is enabled. It can run more slowly in regulation or at low current. |
+
+This can explain the prolonged charging indication. It does not establish why this board has that configuration. The Muse PMU driver reads 0x63 without writing it. The [Waveshare example](https://github.com/waveshareteam/ESP32-S3-Touch-AMOLED-1.75C/blob/main/examples/esp-idf/01_AXP2101/main/port_axp2101.cpp#L347-L350) sets the low four bits and leaves the enable bit as found. Its other charging values differ from this unit. Do not copy them without checking the installed cell and board revision.
+
+One earlier sample at USB removal reported 4.304 V, between 4.097 V on USB and 4.029 V on battery. The voltage driver reads the high and low bytes separately. Mixing the high byte of 4097 (0x1001) with the low byte of 4048 (0x0FD0) would give exactly 4304 (0x10D0). That is one possible explanation and cannot confirm the true cell voltage. The raw sample is preserved. Leave scaling off, pause charging and confirm the cell voltage and termination settings with the supplier before any changes. See [battery safety guidance](https://www.london-fire.gov.uk/safety/the-home/electrical-items/batteries-and-chargers/).

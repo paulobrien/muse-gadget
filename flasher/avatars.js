@@ -1,7 +1,8 @@
 const hex = bytes => Array.from(new Uint8Array(bytes), b => b.toString(16).padStart(2, '0')).join('')
 const byId = id => document.getElementById(id)
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms))
-class SetupError extends Error {}
+import { SetupError, writePersonal } from './personal.js'
+const personal = ['phrase','resetPhrase','instructions','resetInstructions']
 
 export function serviceHost(value) {
   const match = /^(?:https:\/\/)?(muse-avatar-sync\.[a-z0-9-]{1,63}\.workers\.dev)\/?$/.exec(value.trim())
@@ -69,6 +70,7 @@ export async function configure(port, mode, credentials, report, expectedBoard) 
     const status = await query('status','@status ')
     if (status.board !== expectedBoard || !status.device?.link?.paired)
       throw new SetupError('Connect a paired gadget matching the selected model and finish Muse setup first.')
+    if (personal.includes(mode)) return await writePersonal(query, mode, await credentials(), report)
     if (mode === 'clock') {
       const now = new Date()
       const reply = await query('clock=' + Math.floor(now.getTime()/1000) + ',' + (-now.getTimezoneOffset()), '@clock ')
@@ -125,6 +127,12 @@ export function avatarSetup(open, leave, expectedBoard) {
     $('apply').disabled = busy || !$('change').checked || !valid || !navigator.serial
     for (const el of [...radios,$('change'),$('hostname'),$('serviceKey'),$('invite'),$('leave')]) el.disabled = busy
     $('syncClock').disabled = busy || !navigator.serial
+    for (const id of personal) $(id).disabled = busy || !navigator.serial || !!pending
+    const bytes = new TextEncoder().encode($('noteText').value.trim()).length
+    $('noteBytes').textContent = bytes + ' / 320 UTF-8 bytes'
+    $('instructions').disabled ||= !bytes || bytes > 320
+    $('phrase').disabled ||= $('examples').files.length !== 4
+    $('examples').disabled = $('noteText').disabled = busy
   }
   function report(text) {
     $('avatarResult').hidden = false
@@ -136,7 +144,7 @@ export function avatarSetup(open, leave, expectedBoard) {
     update()
   }
   $('change').onchange = update
-  $('leave').onclick = () => { reset(); leave() }
+  $('leave').onclick = () => { reset(); $('examples').value = $('noteText').value = ''; leave() }
   $('avatars').onclick = $('afterPair').onclick = () => {
     reset()
     radios[0].checked = true
@@ -149,13 +157,16 @@ export function avatarSetup(open, leave, expectedBoard) {
   })
   $('apply').onclick = () => apply(mode())
   $('syncClock').onclick = () => apply('clock')
+  $('examples').onchange = $('noteText').oninput = update
+  for (const id of personal) $(id).onclick = () => apply(id)
   async function apply(m) {
-    if ($(m === 'clock' ? 'syncClock' : 'apply').disabled) return
+    if ($(personal.includes(m) ? m : m === 'clock' ? 'syncClock' : 'apply').disabled) return
     busy = true
     update()
     try {
       const port = await navigator.serial.requestPort()
       const result = await configure(port,m,async () => {
+        if (personal.includes(m)) return m === 'phrase' ? Array.from($('examples').files) : $('noteText').value
         if (m === 'own') return {host:serviceHost($('hostname').value),key:$('serviceKey').value.trim()}
         const code = $('invite').value.trim()
         if (pending?.code === code && pending.port !== port)
@@ -169,7 +180,10 @@ export function avatarSetup(open, leave, expectedBoard) {
         }
         return {host:invitedHost(code),key:pending.key}
       },report,expectedBoard)
-      if (m !== 'clock') reset()
+      if (personal.includes(m)) {
+        if (m === 'phrase' || m === 'resetPhrase') $('examples').value = ''
+        else $('noteText').value = ''
+      } else if (m !== 'clock') reset()
       report(result)
     } catch (e) {
       report(e instanceof SetupError ? e.message : 'USB setup incomplete. Keep this tab open, connect the gadget and retry.')

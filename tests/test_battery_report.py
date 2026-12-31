@@ -4,7 +4,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from battery_report import BOARDS, capture, request, write_report
+from battery_report import BOARDS, capture, charger_settings, request, write_report
 
 
 class Port:
@@ -42,9 +42,25 @@ ROWS = [HEADER, b"@power.point [0,300,3950,92,8]\n",
 
 
 class ReportTest(unittest.TestCase):
+    def test_charger_registers(self):
+        raw = dict(status1=0x2b, status2=0x2b, vindpm=6, iin=4,
+                   icc=9, iterm=0x11, timer=0xe6)
+        c = charger_settings(raw)
+        self.assertTrue(c["thermal_regulation"] and c["input_current_limited"] and c["input_voltage_limited"])
+        self.assertEqual((c["input_limit_mv"], c["input_limit_ma"]), (4360, 1500))
+        self.assertEqual((c["charge_limit_ma"], c["termination_ma"]), (300, 25))
+        self.assertTrue(c["termination_enabled"] and c["timer_enabled"] and c["timer_slows_in_regulation"])
+        self.assertEqual((c["timer_hours"], c["precharge_minutes"]), (12, 60))
+        c = charger_settings(dict(raw, icc=17, iterm=15, timer=0, iin=7))
+        self.assertFalse(c["termination_enabled"] or c["timer_enabled"])
+        for key in ("charge_limit_ma", "termination_ma", "input_limit_ma"):
+            self.assertIsNone(c[key])
+        self.assertIsNone(charger_settings(dict(raw, iterm=256)))
+
     def test_export_and_allowlist(self):
         port = Port([ROWS])
         data = capture(port)
+        self.assertIsNone(data["charger"])
         self.assertEqual(data["points"], [[300, 3950, 92, 8], [600, 3900, 90, 0]])
         self.assertTrue(data["live"]["charge_done"])
         self.assertEqual(data["saved_run"]["secs"], 1800)

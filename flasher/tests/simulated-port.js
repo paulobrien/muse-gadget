@@ -18,6 +18,19 @@ const serialPort = {
         window.clockSet = command.trim()
         return sink.enqueue(new TextEncoder().encode('@clock set\r\n'))
       }
+      if (command.includes('>personal.')) {
+        const cmd = command.trim().slice('>personal.'.length)
+        if (cmd === 'check') return answer('personal',{state:'supported'})
+        if (cmd === 'begin') { window.gotBytes=0; return answer('personal',{state:'ready'}) }
+        if (cmd.startsWith('notes=')) window.noteHex=cmd.slice(6)
+        if (cmd.startsWith('part=')) {
+          const [offset, payload] = cmd.slice(5).split(',')
+          if (+offset !== window.gotBytes) throw Error('Invalid offset')
+          window.gotBytes+=payload.length/2
+          return answer('personal',{state:'received'})
+        }
+        return answer('personal',{state:'saved'})
+      }
       if (command.includes('>avatar.cloud')) {
         if (command.includes('.off')) { window.disabledSync = true; return answer('avatar_cloud',{state:'off'}) }
         if (command.includes('.set=')) {

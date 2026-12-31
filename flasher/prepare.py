@@ -11,7 +11,9 @@ sys.path.insert(0, str(ROOT))
 from package_firmware import payload  # noqa: E402
 
 
-def prepare(public=False, board_only=None):
+def prepare(public=False, board_only=None, *, wake_word=False):
+    if wake_word and not public:
+        raise SystemExit("Use --wake-word with the signed --public staging path.")
     if board_only and not public:
         raise SystemExit("--board is only supported for public releases")
     git = ["git", "-C", str(ROOT / "sdk")]
@@ -46,7 +48,7 @@ def prepare(public=False, board_only=None):
             print("Preserved", board, info["version"])
             continue
         signed = (build / "community.bin").read_bytes() if public else None
-        files = payload(board, build, rev, signed_app=signed)
+        files = payload(board, build, rev, signed_app=signed, wake_word=wake_word)
         info = json.loads(files["manifest.json"])
         if f"muse-gadget-waveshare-{board}\0".encode() not in files["muse-gadget.bin"]:
             raise SystemExit(f"Application does not identify as {board}.")
@@ -74,5 +76,6 @@ if __name__ == "__main__":
     parser.add_argument("--public", action="store_true", help="Stage a clean public preview separately from the local installer")
     parser.add_argument("--board", choices=["s3-18", "s3-175c"],
                         help="Update one public board while retaining the verified live release for the other")
+    parser.add_argument("--wake-word", action="store_true", help="Expect signed builds with optional wake listening")
     args = parser.parse_args()
-    prepare(args.public, args.board)
+    prepare(args.public, args.board, wake_word=args.wake_word)

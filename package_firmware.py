@@ -28,9 +28,11 @@ def check_image(data, flash_mb, application):
         raise SystemExit("ESP32-S3 image header, flash size or digest mismatch.")
 
 
-def payload(board, build, revision, *, signed_app=None):
+def payload(board, build, revision, *, signed_app=None, wake_word=False):
     config = (build / "sdkconfig").read_text(encoding="utf-8").splitlines()
-    verify_conversation(config)
+    verify_conversation(config, wake_word=wake_word)
+    if wake_word and (signed_app is None or "CONFIG_MUSE_WAKEWORD_STARTS_CALL=y" not in config):
+        raise SystemExit("Expected a signed build supporting the optional wake action.")
     verify_layout(build, config, board)
     files = {name: (build / name).read_bytes() for name, _ in REGIONS.values()}
     if digest(files["partition_table/partition-table.bin"]) != PARTITION_SHA256:

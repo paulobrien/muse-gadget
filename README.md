@@ -6,7 +6,9 @@ The Waveshare ESP32-S3-Touch-AMOLED-1.8 is the default. The [round 1.75C](docs/b
 
 **Version 1.1.7 is live for both boards** through the USB installer and Wi-Fi update feeds. Swipe right from Home for [Voice Notes](docs/voice-notes.md) or twice for Latest Reply. A new recording of up to 24 minutes 44.8 seconds goes to Muse as one Ogg Opus attachment when you confirm sending. The round board also gets [corrected key hints and a lower idle avatar](docs/boards.md#local-117-trial). Open **Settings → Appearance → Theme** to switch between [Outfit and Purple](docs/boards.md#outfit-colours-in-115).
 
-Wake-word listening is disabled in the public 1.1.7 release. The [local 1.1.8 trial](docs/boards.md#hey-muse-in-the-local-118-trial) adds three Hey Muse settings. The [personal wake phrase experiment](experiments/wake-word/README.md) runs separately in a local browser.
+**Local 1.4.0 trial.** Save up to eight [Voice Notes](docs/voice-notes.md) within the same total recording time. Use the [local USB flasher](flasher/README.md#install-a-personal-wake-phrase) to install a personal wake phrase or change the instructions sent with each note. Smooth+ is the new default for speech. Existing sound choices are preserved. Both displays have four additional colour themes and the square display has a slimmer light band. See the [battery report](docs/battery.md#round-charge-indicator-in-140) for charger diagnostics.
+
+Wake-word listening is disabled in the public 1.1.7 release. The [local 1.1.8 trial](docs/boards.md#hey-muse-in-the-local-118-trial) adds three Hey Muse settings. The [wake phrase experiment](experiments/wake-word/README.md) includes an offline browser comparison of the detectors.
 
 The [local 1.3.0 trial](docs/boards.md#glass-motion-in-the-local-130-trial) adds a moving glass reflection on both AMOLED displays. The effect can update independently of the avatar. Run the [simulator](experiments/glass/preview.py) to preview both screen shapes.
 

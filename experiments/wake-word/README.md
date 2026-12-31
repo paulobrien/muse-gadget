@@ -2,29 +2,9 @@
 
 This local Chrome lab tests whether a few examples can recognise "Hey Molly" from the same speaker. It never opens a serial port, triggers a Muse message or changes the installer. It is deliberately separate from the flasher build.
 
-## Film a local “Hey Molly” demo on the round 1.75C
+## Use a phrase on a gadget
 
-The separate 1.3.11 trial firmware includes an on-device matcher. The normal wake setting still uses “Hey Muse”. Leave that setting **off** during the demo. This experiment is intended for a supervised recording with a trusted USB host. Anyone with console access can operate it.
-
-1. Connect the paired round gadget over USB. Leave it online on the avatar screen with sound on and quiet mode off. Close other serial monitors.
-2. From the repository root, run `.\.venv\Scripts\pythonw.exe experiments\wake-word\molly_demo.py --port COM18` with the actual USB port. The controller uses Tk and pyserial.
-3. Click **Train**. Wait for the two-second countdown, then say “Hey Molly” once when **Speak now** appears. Leave a little silence at the end. Repeat until the trainer shows three saved examples. Each take captures 2.3 seconds on the gadget.
-4. Click **Practice** and say the phrase. The device must match it locally before a live take is allowed. If it misses, repeat or clear and retrain in a quiet room.
-5. Once practice passes, unplug and open **Settings → Sound → Filming mode** on the gadget. Turn it on and return to Molly. Alternatively, click **Start filming** in the trainer and wait for **Ready to unplug**. **Arm one call** still gives one 90-second opportunity on USB.
-6. Say “Hey Molly”, wait for the call to connect and ask your question. Each detection can start a real Muse call. End the call on the gadget and wait two seconds before the next take. Keep Wi-Fi available.
-7. Switch **Filming mode** off in Sound or turn off the screen. Filming keeps the screen awake on Home for up to 15 minutes. Leaving Home pauses detection. Locking, muting, quiet mode and starting Voice Notes end the session.
-
-The practised profile survives unplugging and closing the trainer. You can start another session from Sound on battery for 30 minutes after training or the last session. Click **Clear** while connected or reboot to erase it sooner. The gadget stores no permanent voice profile. Without a successful practice run, unplugging discards the examples.
-
-If you see **Too quiet**, check the two times underneath. **Total** measures the time from the USB capture request to the result, excluding the countdown. **Prompt** measures how long the desktop observed the recording state. A missed or very short prompt suggests delayed status delivery. If both times are around 2.3 seconds, try speaking closer to the round gadget. These times are estimates from the PC. The trainer receives no audio.
-
-Run `python experiments/wake-word/test_trainer.py` with Tk and pyserial to check countdown timing and retry behaviour using simulated USB replies.
-
-The gadget computes 12 cepstral coefficients every 20 ms and compares them with the three examples using dynamic time warping. It learns the sound of whatever you repeat. Similar names can trigger it. There is no speaker authentication. The trainer reads status and scores only. Enrolment and practice never post a call or a note. Voice features live in volatile gadget memory.
-
-### Check the filming controls offline
-
-From the repository root, run `python experiments/wake-word/test_filming.py` with a C11 compiler available as `cc` or via `CC`. The test uses the SDK's simulated clock, microphone, power state and call queue. It checks menu activation, repeated calls, playback suppression, timeout, lock, mute, screen-off and profile expiry. A repeatable noise burst exercises the state machine. Test recognition quality separately with your own voice.
+The 1.4.0 trial replaces the temporary Filming mode on the round device with [persistent phrase setup](../../flasher/README.md#personal-settings) for both boards. The flasher imports the feature extractor from this directory. The lab below remains independent of USB.
 
 ## Try the browser lab
 

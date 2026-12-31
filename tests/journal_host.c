@@ -30,7 +30,8 @@ typedef int portMUX_TYPE, esp_err_t, nvs_handle_t, psa_key_id_t;
 typedef struct { unsigned size, address; } esp_partition_t;
 static esp_partition_t flash = { J_SECTORS * 4096, 0xe30000 };
 static uint8_t data[J_SECTORS*4096], meta[128], chat[16];
-static size_t meta_n, chat_n;
+static size_t meta_n, chat_n, others_n[J_SLOTS];
+static uint8_t others[J_SLOTS][128];
 static unsigned reads, plays, posts, target;
 static bool quiet_mode;
 static unsigned quiet_at;
@@ -57,16 +58,26 @@ static int esp_partition_erase_range(const esp_partition_t *p, unsigned off, siz
     memset(data+off, 255, n);
     return ESP_OK;
 }
-static bool secure_random(void *out, size_t n) { memset(out, 7, n); return true; }
+static bool secure_random(void *out, size_t n) {
+    static unsigned id=7;
+    memset(out, n==4 ? id++ : 7, n); return true;
+}
 static int nvs_set_blob(int h, const char *key, void *p, size_t n)
 {
     if (!strcmp(key,"clip")) { assert(n <= sizeof(meta)); meta_n=n; memcpy(meta,p,n); }
+    else if (!strncmp(key,"clip",4)) { int k=key[4]-'0'; others_n[k]=n; memcpy(others[k],p,n); }
     else { assert(n == 16); chat_n=n; memcpy(chat,p,n); }
     return 0;
 }
 static int nvs_get_blob(int h, const char *key, void *p, size_t *n)
 {
+    if (!strcmp(key,"instructions")) return ESP_ERR_NVS_NOT_FOUND;
     bool clip = !strcmp(key,"clip");
+    if (!clip && !strncmp(key,"clip",4)) {
+        int slot=key[4]-'0';
+        if (!others_n[slot]) return ESP_ERR_NVS_NOT_FOUND;
+        *n=others_n[slot]; memcpy(p,others[slot],*n); return 0;
+    }
     size_t k = clip ? meta_n : chat_n;
     if (!k) return ESP_ERR_NVS_NOT_FOUND;
     assert(*n >= k);
@@ -75,7 +86,7 @@ static int nvs_get_blob(int h, const char *key, void *p, size_t *n)
     return 0;
 }
 static int nvs_commit(int h) { return 0; }
-static int nvs_erase_key(int h, const char *key) { assert(!strcmp(key,"clip")); meta_n=0; return 0; }
+static int nvs_erase_key(int h, const char *key) { if (!strcmp(key,"clip")) meta_n=0; else others_n[key[4]-'0']=0; return 0; }
 
 /* STORE */
 static store_t store;
@@ -252,6 +263,29 @@ int main(void)
     assert(posts==10 && finished==9 && v.sent==1);
     synthetic=false;
     action(J_DELETE);
+    /* Fill the queue offline, wrap selection and reuse a hole smaller
+     * than the next clip. Neighbouring ciphertext must survive unchanged. */
+    connected=false;
+    for (unsigned i=0; i<J_SLOTS; ++i) {
+        reads=0; target=161+i;
+        v=action(J_RECORD);
+        assert(v.frames==target && v.count==i+1 && v.ordinal==i+1);
+    }
+    assert(!v.capacity && !action(J_RECORD).ready);
+    assert(action(J_CHECK).count==J_SLOTS);
+    assert(action(J_NEXT).frames==161);
+    assert(action(J_NEXT).frames==162);
+    assert(action(J_DELETE).frames==163);
+    reads=0; target=600;
+    assert(action(J_RECORD).frames==600);
+    assert(action(J_NEXT).frames==163);
+    for (unsigned i=2;i<J_SLOTS;++i) {
+        assert(action(J_CHECK).frames==161+i);
+        action(J_DELETE);
+    }
+    assert(action(J_CHECK).frames==161);
+    assert(action(J_DELETE).frames==600);
+    assert(action(J_DELETE).count==0 && posts==10);
     muse_journal_forget();
     assert(!action(J_RECORD).ready && !meta_n);
     return 0;

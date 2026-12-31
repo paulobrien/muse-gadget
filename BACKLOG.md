@@ -28,11 +28,13 @@ The two daily Wi-Fi test boards are the Waveshare S3-18 V2 and the round 32 MiB 
 - [x] Prototype a [local Chrome wake-word trainer](experiments/wake-word/README.md) and measure recognition with synthetic speech, similar names and noise. Overlapping voices remain a problem.
 - [x] Compare the original matcher and a [pretrained few-shot detector](experiments/wake-word/README.md#compare-a-pretrained-model) on identical clips in the offline Chrome lab. The latter caught more voices and produced more false matches.
 - [ ] Prototype a [three-second Hey Muse score test](docs/echomuse.md) using the existing runner on both boards. Keep the trial local and suppress calls.
-- [ ] Test real voices before integrating a trainer in the Chrome flasher. Use the gadget microphone and measure false wakes in a detection-only mode. Keep training local, validate the profile on the device and allow reverting to the built-in model without sharing the signing key.
+- [x] Add local wake template upload, USB reset and custom Voice Note instructions to the flasher.
+- [ ] Test personal phrase recognition with real voices and room noise on both boards. Use the gadget microphone and measure false wakes in a detection-only mode. Keep training local, validate the profile on the device and allow reverting to the built-in model without sharing the signing key.
 - [x] Choose multipart boundaries near quiet pauses and retain them for retries. Verify duration, confirmation expiry and cancellation with synthetic inputs.
 - [x] Add optional quiet hours, USB clock sync and About diagnostics. Test hour boundaries and midnight wrap on the host.
 - [ ] Check quiet hours across sleep, a real clock change and a cold boot. Measure lift wake battery impact with quiet hours enabled.
-- [ ] Design multiple saved notes, stronger key protection and a separate 1.75C partition in the unused upper 16 MiB. Test migration and rollback before changing the shared map or sharing storage with BLE.
+- [x] Share the existing outbox across eight offline recordings with individual delivery and deletion.
+- [ ] Investigate stronger key protection and a separate 1.75C partition in the unused upper 16 MiB. Test migration and rollback before changing the shared map or sharing storage with BLE.
 
 ## Next hardware checks
 
@@ -52,6 +54,7 @@ The two daily Wi-Fi test boards are the Waveshare S3-18 V2 and the round 32 MiB 
 - [ ] Verify the [Wi-Fi conversation build](docs/wifi-conversation.md) on the board. Check greeting on and off, tap to interrupt, hold to speak, follow-ups and the return to voice notes. Restart and confirm both settings persist.
 - [ ] Test a new outfit with no idle clip. Verify the breathing portrait, available poses, later upgrade to idle and recovery after an interrupted download.
 - [x] Add 1.8 and 1.75C charge state, power rail readback, voltage history and the offline [battery report](docs/battery.md).
+- [ ] Verify 1.75C cell specification, actual voltage and intended AXP2101 termination policy with the board supplier. See the [1.4.0 measurements](docs/battery.md#175c-diagnostic-result). Validate coherent voltage reads across 4096 mV on both boards before any charger changes.
 - [ ] Repeat the [overnight battery comparison](docs/battery.md) from a full charge. Record duration, battery percentage, screen state, wake count and firmware revision. Check touch to wake on battery and USB.
 - [ ] Collect local turn timings before and after changes. Compare setup, first audible speech, interruptions and echo on the same Wi-Fi connection.
 

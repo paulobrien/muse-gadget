@@ -13,7 +13,7 @@ The 16 MiB round 1.75 has different wiring and stays disabled. Changing model re
 
 The factory demo on one 32 MiB 1.75C occupied Muse file and voice note storage. The 1.1.2 installer preserved that area. The 1.1.5 installer detects that exact factory layout and asset hash. It requires the verified full backup and a second checkbox before clearing the overlapping demo assets between `0xa30000` and `0x1000000` (exclusive). An unknown layout with data there blocks installation. This path passed a simulated install using a real factory backup. It still needs a fresh unit for a physical browser test.
 
-The installer also offers **Avatar and clock → Set clock only via USB** for paired boards. This copies local time and the current UTC offset without changing the avatar service or redeeming a code. See [quiet hours](../docs/boards.md#everyday-controls-in-the-113-test-build).
+The installer also offers **Gadget settings → Set clock only via USB** for paired boards. This copies local time and the current UTC offset without changing the avatar service or redeeming a code. See [quiet hours](../docs/boards.md#everyday-controls-in-the-113-test-build).
 
 The hosted Wi-Fi preview uses a dedicated community release key. After the initial USB installation, see [Wi-Fi updates](../docs/firmware-distribution.md#wi-fi-updates). A fresh install can replace existing data and still needs validation on factory hardware. Keep the backup private. The hosted image is rebuilt separately and cannot replace a different local build in identical-app mode.
 
@@ -141,3 +141,23 @@ The updated read-only checks passed twice on the physical V2 using the installer
 The subsequent desktop Chrome Web Serial retest passed on the paired V2. The new backup's voice partition matched the original byte for byte. Chrome reinstalled the identical application, verified voice storage, settings and the whole flash checksum before restart, then confirmed the running version. An independent USB status check confirmed Wi-Fi, Muse pairing, unchanged audio and display settings and a running personal animation.
 
 Before a stable release, test the normal four-region install on spare V2 and 1.75C hardware, including a factory install, a paired reinstall, interrupted recovery and restoration of a known backup. See the [release backlog](../BACKLOG.md#community-installer-and-releases).
+
+## Personal settings
+
+Use a flasher and gadget running the 1.4.0 trial or later. Select your board, choose **Already installed? Gadget settings** and connect the paired, unlocked gadget by USB. Close other serial tools. These controls use the running firmware and leave artwork, phone pairing and clock alone.
+
+### Install a personal wake phrase
+
+1. Turn listening **Off** in **Settings → Sound**. Finish any call or recording.
+2. Record four short audio files in a quiet room, each with the same phrase once at a consistent distance. Try “Hey Molly”. Use WAV or another browser-decodable format, up to four seconds and 2 MiB per file. Aim for 0.32 to 1.8 seconds of speech with quiet edges.
+3. Open **Personal wake phrase**, choose all four files together and select **Install phrase via USB**. Three examples form the template. The browser uses the fourth to check recognition. Processing runs locally. Only the compact voice pattern goes to the gadget. Treat that pattern and device backups as personal data. The flash is unencrypted.
+4. After confirmation, restart the gadget. Go to **Settings → Sound → My phrase** and choose **Screen on**. Test on Home. Leave **Wake to call** off until satisfied with recognition. A false wake can send a voice message or start a real call. Speaker, microphone and environment changes can affect accuracy.
+5. To undo it, switch listening off, choose **Restore Hey Muse** and restart. Removing USB or powering down preserves the installed phrase.
+
+### Change the Voice Notes request
+
+Enter up to 320 UTF-8 bytes under **Voice Note instructions**. For example, “Write a short meeting summary in French. List decisions and owners.” Choose **Save instructions via USB**. The new instructions apply at the next manual send, including previously saved recordings. They go to Muse with the audio. Avoid secrets. **Restore transcript and summary** restores the built-in request. No restart is needed.
+
+### Stage both 1.4.0 images locally
+
+Build and sign both boards with wake support from the same pinned SDK commit. Run `python flasher/prepare.py --public --wake-word` at the project root. This stages the files locally, including the two signed feeds. Deployment is separate. The original non-wake release path still requires its original profile.

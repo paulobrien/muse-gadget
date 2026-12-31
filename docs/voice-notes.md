@@ -12,7 +12,15 @@
 
 In 1.1.4 the bar shows the fraction of storage used while recording and when the note is saved. During playback or sending it shows progress through the saved note.
 
-One recording fits at a time. A new recording never evicts the old one. The timer shows recorded or played time in minutes and seconds. During sending it shows the position reached in the source recording. Audio sent per second varies with connectivity.
+**From the 1.4.0 trial**, tap **+ New** to record another note without deleting the current one. Tap **Next** to cycle through occupied slots. The label shows the selected recording and remaining time. Play, Send and Delete apply only to that selection. Leaving the page or changing selection cancels a confirmation. Reconnecting never sends anything automatically.
+
+Up to eight notes share the same 24 minutes 44.8 seconds on each board. Each clip uses whole 3.2-second sectors. If all slots or all sectors are in use, delete a note to record another. A sent note still occupies space. The first slot can read an older saved recording directly. Clear all local notes before downgrading. Earlier firmware supports a single note.
+
+A paired gadget can record without a Wi-Fi connection. Leave a radio enabled for the random key generator. If no radio is running the gadget refuses to save unprotected audio.
+
+In the flasher, **Gadget settings → Voice Note instructions** sets the request used at send time for every saved note. Choose **Restore transcript and summary** to return to the standard prompt.
+
+The timer shows recorded or played time in minutes and seconds. During sending it shows the position reached in the source recording. Audio sent per second varies with connectivity.
 
 ## Delivery
 
@@ -24,7 +32,7 @@ From 1.1.7, the gadget reads the authenticated recording a sector at a time. The
 
 An unsent recording from an earlier build also uses Ogg. A WAV transfer that was partly acknowledged or might already have posted a part stays on its original WAV path. A completed recording stays sent after upgrading.
 
-Before deleting a saved recording, the USB console command `>notes.status` reports the clip length in 20 ms frames, the number of parts and how many were acknowledged. This is the current recording's status. It does not keep a delivery history.
+Before deleting a saved recording, the USB console command `>notes.status` reports the clip length in 20 ms frames, the number of parts and how many were acknowledged. In 1.4.0 it also reports the selected position, note count and available frames. It does not keep a delivery history.
 
 ### Legacy multipart WAV delivery
 

@@ -41,7 +41,7 @@ static void set_text(lv_obj_t *obj, const char *text)
 
 int main(void)
 {
-    lv_obj_t widgets[9] = {0};
+    lv_obj_t widgets[11] = {0};
     s_quick = (notes_ui_t) {
         .status=widgets, .main=widgets+1, .label=widgets+2, .play=widgets+3,
         .delete_btn=widgets+4, .delete_text=widgets+5, .timer=widgets+6,
@@ -132,5 +132,19 @@ int main(void)
     busy = true;
     on_journal(s_quick.play);
     assert(count == 8 && !strcmp(s_quick.status->text,"Busy. Try again"));
+    busy=false;
+    s_quick.more=widgets+9;
+    s_quick.next=widgets+10;
+    state.count=2; state.ordinal=1; state.capacity=J_MAX/2;
+    muse_notes_tile_tick();
+    assert(!s_quick.more->hidden && !s_quick.next->hidden);
+    on_journal(s_quick.delete_btn);
+    on_journal(s_quick.next);
+    assert(!s_quick.confirm && request==J_NEXT);
+    on_journal(s_quick.more);
+    assert(request==J_RECORD);
+    state.capacity=0;
+    muse_notes_tile_tick();
+    assert(s_quick.more->hidden && !s_quick.next->hidden);
     return 0;
 }

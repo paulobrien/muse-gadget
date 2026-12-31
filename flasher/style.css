@@ -77,3 +77,9 @@ footer p{font-size:14px;margin-top:12px}
 #apply:disabled{background:#e5e2f2;color:#69667d}
 @media(max-width:840px){body{padding:0 16px}header{height:72px}main{grid-template-columns:1fr;max-width:550px;margin:auto}aside{height:164px;align-items:start}aside img{left:76%;width:45%;max-height:110%}.spec,.tag{left:6%}.spec{text-align:left;bottom:19%}.tag{top:17%;font-size:11px}.spec strong{font-size:17px}.spec span{font-size:12px}section{min-height:0;padding:24px}ol{margin-bottom:24px}.brand span{display:none}footer{flex-wrap:wrap;gap:10px}footer details{max-width:100%}}
 @media(max-width:450px){li{gap:3px;font-size:11px}ol{gap:5px}li:before{height:18px;width:18px}section{padding:20px 16px}.model{gap:9px;padding:10px;font-size:14px}em{font-size:11px}.hint{font-size:11px}}
+
+.personal{border-top:1px solid #dedbea;padding:16px 0}
+.personal summary{font-weight:600;color:#51329a}
+.personal textarea,.personal input{width:100%;font:inherit;margin:8px 0;max-width:100%}
+.personal textarea{border:1px solid #bab7cb;border-radius:10px;padding:12px;resize:vertical}
+.personal .hint{display:block;margin-bottom:12px}
