@@ -51,7 +51,7 @@ static bool crypt_page(store_t *s, journal_store_t *j, unsigned i, unsigned n, b
 
 
 def ui_harness():
-    ui = extract("muse_settings_ui.c", "typedef struct {\n    lv_obj_t *status, *main, *label, *play,", "static void build_journal(")
+    ui = extract("muse_settings_ui.c", "typedef struct {\n    lv_obj_t *status, *main, *label, *send,", "/* All controls stay")
     ui += extract("muse_settings_ui.c", "void muse_notes_tile_visible(", "\n#endif\n\nstatic void build_sound_page")
     return (ROOT / "tests/notes_ui.c").read_text().replace("/* NOTES_UI */", ui)
 
@@ -128,6 +128,19 @@ class Journal(unittest.TestCase):
                     input=blob, stdout=subprocess.PIPE, check=True, timeout=90).stdout
                 self.assertEqual(len(decoded), frames * 320 * 2)
                 self.assertTrue(any(decoded[-640:]))
+
+    def test_note_volume_drag(self):
+        guard = extract("muse_ui.c", "static bool volume_swipe_allowed(", "static void volume_hint_opacity")
+        release = extract("muse_ui.c", "static void finish_volume_swipe(", "/* A board's own volume control")
+        # Leave LVGL fade scheduling out of this host harness.
+        release = release[:release.index("        lv_anim_t fade;")] + release[release.index("    }\n    s_volume_swipe.tracking"):]
+        events = extract("muse_ui.c", "static void skip_volume_click(", "#if CONFIG_MUSE_WAKEWORD_ENABLE")
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "gestures.inc").write_text(guard + release + "#if CONFIG_MUSE_LONG_NOTES\n" + events)
+            exe = Path(tmp) / "drag"
+            subprocess.run(["cc", "-std=c11", "-Wall", "-Wextra", "-Werror", "-I", M, "-I", tmp,
+                            ROOT / "tests/notes_volume.c", "-o", exe], check=True)
+            subprocess.run([exe], check=True)
 
     def test_swipe_page_controls(self):
         with tempfile.TemporaryDirectory() as tmp:

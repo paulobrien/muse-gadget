@@ -52,9 +52,7 @@ two count physical presses through the early capture adapter.
 
 Both use the shorter fade near the hands, with the longer fade under the
 torso. This preserves more of the source image. Pixels cut off in the original
-clip remain missing. A red microphone glyph replaces the recording border on
-the illuminated call face. The border remains for Voice Notes and when the
-call face is unavailable.
+clip remain missing. Local 1.4.2 uses the small red microphone glyph throughout capture on the enhanced display, including Voice Notes and call transitions. The border remains the fallback when the overlay is unavailable.
 
 Live conversation audio uses three 160-frame DMA buffers per direction at
 16 kHz. This gives 30 ms of capacity per direction and saves 7,680 bytes

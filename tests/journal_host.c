@@ -273,9 +273,24 @@ int main(void)
     }
     assert(!v.capacity && !action(J_RECORD).ready);
     assert(action(J_CHECK).count==J_SLOTS);
+    assert(!muse_journal_select(J_SLOTS));
+    assert(muse_journal_select(4));
+    assert(!muse_journal_select(3));
+    muse_journal_run();
+    muse_journal_view(&v);
+    assert(v.frames==165 && v.ordinal==5 && v.choices[4].seconds==4 && posts==10);
+    assert(muse_journal_select(7));
+    muse_journal_run();
     assert(action(J_NEXT).frames==161);
     assert(action(J_NEXT).frames==162);
-    assert(action(J_DELETE).frames==163);
+    v=action(J_DELETE);
+    assert(v.frames==163 && v.choices[1].slot==2 && v.count==7);
+    assert(muse_journal_select(6));
+    muse_journal_run();
+    assert(action(J_CHECK).frames==168);
+    assert(muse_journal_select(1));
+    muse_journal_run();
+    assert(action(J_CHECK).frames==163);
     reads=0; target=600;
     assert(action(J_RECORD).frames==600);
     assert(action(J_NEXT).frames==163);

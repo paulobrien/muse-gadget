@@ -145,7 +145,7 @@ int main(int argc, char **argv)
     tick(40, GLASS_OFF, false);
     capture = true;
     tick(40, GLASS_NOTE, true);
-    assert(dirty[s_h/2-67][s_w/2]);
+    assert(dirty[s_h/2-116][s_w/2]);
     capture = false;
     view.action = 0;
     tick(40, GLASS_OFF, true);

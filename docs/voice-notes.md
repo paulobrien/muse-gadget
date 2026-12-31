@@ -2,17 +2,18 @@
 
 **Firmware 1.1.7** sends a new recording as one Ogg Opus attachment, up to 24 minutes 44.8 seconds. The earlier 1.1.5 release and local 1.1.6 build send WAV parts up to 40 seconds each. This applies to the Voice Notes page on both boards. The physical talk button and live calls work as before.
 
-## Record, review and send
+## Record, review and send on local 1.4.2
 
-1. Pair the device with Muse. On test builds from 1.1.3, **swipe right from Home** on either the 1.8 or the 1.75C. Swipe right again for Latest Reply on the 1.75C and, from the local 1.1.6 trial, on the 1.8. **Settings → Voice Notes** still opens the same recorder on both boards, including earlier builds. It works with Conversation either on or off. The physical talk button still starts its normal short note or call outside the recorder.
-2. Tap **Record**. Watch the timer. The microphone records until you tap **Stop**, leave the page, or reach capacity. For the first test, use an ordinary sentence at the beginning, middle and end of a 90-second note. Avoid sensitive material.
-3. Tap **Play** to check the recording. Use **Stop** to end playback. The local copy survives a restart. Reconnecting Wi-Fi never sends it automatically.
-4. With Wi-Fi connected, tap **Send to Muse** and then **Confirm send** within six seconds. Stay on the page. Wait for the sent confirmation. This confirms that Muse accepted the message. A long transcript may take several more minutes. Look in the Muse app for the side conversation containing the note identifier. Muse determines the displayed chat title.
-5. **Delete → Delete now?** (1.1.4) or **Delete → Confirm delete** (1.1.3) removes the local recording so another can be made. This does not remove anything already sent to Muse.
+1. Pair the gadget. **Swipe right from Home** to open Voice Notes. The recorder has its own page on both boards. Swipe right again for Latest Reply.
+2. Tap **Record** for your first note or **+ New** to add another. The timer and waveform show recording activity. Tap **Stop and save**. Leaving the page or reaching capacity also stops the recording.
+3. With multiple recordings, tap **Choose note**. The grid shows each note's number and length. The arrow marks the current selection. Tap a note to open it, or **Back** to keep the current one. Numbers can change when you delete or fill a gap.
+4. Tap **Play note**. Slide up or down to change volume during playback. Tap **Stop** to finish early. Normal horizontal page swipes still work and leaving Voice Notes stops playback.
+5. With Wi-Fi connected, tap **Send** and then **Send?** within six seconds. Stay on the page until Muse accepts the message. Look for the transcript in the Voice Notes side chat. Processing a long recording may take several minutes.
+6. **Delete → Delete?** removes the selected local copy. Anything already sent to Muse stays in the chat.
 
-In 1.1.4 the bar shows the fraction of storage used while recording and when the note is saved. During playback or sending it shows progress through the saved note.
+Selecting another recording or leaving the page cancels confirmation. Reconnecting never sends a note automatically. The primary button returns to playback after recording. If **+ New** is missing, check the space and slot count.
 
-**From the 1.4.0 trial**, tap **+ New** to record another note without deleting the current one. Tap **Next** to cycle through occupied slots. The label shows the selected recording and remaining time. Play, Send and Delete apply only to that selection. Leaving the page or changing selection cancels a confirmation. Reconnecting never sends anything automatically.
+On 1.4.0 and 1.4.1, **Next** cycles through recordings and **Settings → Voice Notes** also opens the recorder. The send confirmation on those builds is **Send to Muse → Confirm send**.
 
 Up to eight notes share the same 24 minutes 44.8 seconds on each board. Each clip uses whole 3.2-second sectors. If all slots or all sectors are in use, delete a note to record another. A sent note still occupies space. The first slot can read an older saved recording directly. Clear all local notes before downgrading. Earlier firmware supports a single note.
 
