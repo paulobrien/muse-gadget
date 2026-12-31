@@ -107,6 +107,7 @@ The two daily Wi-Fi test boards are the Waveshare S3-18 V2 and the round 32 MiB 
 
 ## Parked
 
-- [ ] [Test phone-backed push-to-talk](docs/ble-investigation.md#hardware-acceptance-plan) over cellular on a spare gadget. Both build profiles disable the BLE offline queue. Existing pairing can still be cleared on boot. Before rollout, add a non-destructive opt-in path, retain long Voice Notes and measure standby drain.
+- [x] Demonstrate Wi-Fi → Bluetooth → Wi-Fi on the square, including a locked-phone Bluetooth test. Combine voice fallback with long Voice Notes in the [square 1.5.0 candidate](docs/ble-investigation.md#square-150-release-candidate). Keep the BLE offline queue disabled.
+- [ ] Test the integrated square build on cellular, after leaving and returning to phone range, and overnight. Verify pairing, voice opt-out, long notes, wake words, Wi-Fi calls and rollback. Plan the 1.4.4 updater transition from model-only flags before publishing. Phone setup that replaces an owner can still erase local data.
 
 Keep test notes free of credentials, personal media and recordings. Move verified work to the relevant guide with the tested revision.

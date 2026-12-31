@@ -32,6 +32,28 @@ def image(board):
 
 
 class Releases(TestCase):
+    def test_square_voice_profile_is_explicit_and_excludes_ble_updater(self):
+        signer = ec.generate_private_key(ec.SECP256R1())
+        for board in release.BUILDS:
+            for flags in (4, 5, 7):
+                data = bytearray(image(board))
+                data[293] = flags
+                data[-32:] = hashlib.sha256(data[:-32]).digest()
+                for enabled in (False, True):
+                    with self.subTest(board=board, flags=flags, enabled=enabled):
+                        allowed = (board == 's3-18' and flags == 5) if enabled else flags == 4
+                        if allowed:
+                            feed = release.manifest(board, VERSION, bytes(data), signer, bluetooth_voice=enabled)
+                            release.verify_feed(board, VERSION, bytes(data), feed, signer.public_key(),
+                                                bluetooth_voice=enabled)
+                        else:
+                            with self.assertRaises(ValueError):
+                                release.identity(data, board, VERSION, bluetooth_voice=enabled)
+        with self.assertRaises(ValueError):
+            release.sign('s3-175c', '1.5.0', wake_word=True, bluetooth_voice=True)
+        with self.assertRaises(ValueError):
+            release.sign('s3-18', '1.5.0', bluetooth_voice=True)
+
     def test_termination_profile_scope(self):
         import tempfile
         from package_firmware import payload

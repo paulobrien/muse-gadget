@@ -4,24 +4,70 @@
 
 Yes, with a 2.4 GHz phone hotspot. Save it as [another network](boards.md#personal-settings-in-144) before leaving home. With no connection you can still record [Voice Notes](voice-notes.md) and send them manually later. **Bluetooth → Phone setup** on the public 1.4.4 build handles provisioning. It cannot carry voice.
 
-## What the phone could do
+## Square 1.5.0 release candidate
 
-The [official SDK](https://github.com/meta/muse-gadget-sdk) supports a separate Bluetooth Low Energy (BLE) voice service in the Muse phone app. The first test should use the existing app on cellular. There is no need for the Amazfit relay or an Android headset connection. Phone support for our two board profiles still needs checking on hardware.
+The 1.8 V2 candidate combines the usual square home screen with phone voice fallback. The public installer and the round device stay on 1.4.4 during testing.
+
+**First boot after a slot update** · Keep a saved Wi-Fi network in range and turn Wi-Fi on before installing. A pending image must reach the Muse control service within five minutes to confirm the slot. If you started with Wi-Fi off, enable it in Settings straight away. A working Bluetooth connection alone does not confirm the slot. Wait for `>update.status` to report `valid: true` before testing offline or restarting.
+
+1. Keep an existing pairing. Go to **Settings → Bluetooth → Bluetooth voice**. This switch defaults on and is separate from **Phone setup**. Turning voice off blocks phone microphone requests, talk-button audio and phone reply playback. Setup remains available.
+2. Check the top of the home screen. **Wi-Fi** means the direct call path is available. **BT** means the phone can take a turn or is handling it. A phone connection alone is insufficient. Open Muse and check the pairing if neither route appears. Start a new phone setup only if necessary. Completing a replacement setup can erase notes and settings. Send saved notes first.
+3. For the spoken test, turn on **Settings → Sound → Conversation**. Hold Talk and speak, then release. End a direct call before changing networks. The next press prefers a ready Wi-Fi session. An active call does not move between transports.
+4. Switch off the gadget's Wi-Fi without forgetting the network. Check for **BT**, then repeat with Muse in the background and the phone locked. Switch Bluetooth voice off and verify no phone turn starts. Turn it back on. Re-enable Wi-Fi and confirm the next turn returns to Wi-Fi.
+5. Record and play saved Voice Notes offline. Sending notes, getting new avatars, wake-triggered calls and community updates still use Wi-Fi. Check touch interruption, rotation, lift to wake, personal wake phrases and restart persistence separately.
+
+### What works away from Wi-Fi
+
+| Feature | Square 1.5.0 with BT showing |
+| --- | --- |
+| Ask a question | Hold Talk and release to send. Keep the phone nearby, online and running Muse. The answer plays on the gadget. Try locking the phone after connecting. |
+| Hands-free calls | The normal tap and wake-word call paths use Wi-Fi. **Settings → Live call** is a separate feature that needs a compatible phone client and has not been verified here. |
+| Voice Notes | Record, browse and play locally. Send manually once Wi-Fi is back. A disconnected Talk press does not create a saved Voice Note. |
+| Personal avatar | A previously saved avatar can load locally. New pictures and animations need Wi-Fi. “Working” can show Molly’s activity from another device or a scheduled task. It does not report avatar download progress. |
+| Latest Reply | This page reads the gadget’s own chat history. Bluetooth voice playback alone does not add an entry. |
+| Firmware updates | Connect USB power and Wi-Fi. Bluetooth voice does not provide a general internet connection to the gadget. |
+
+### Build and verify
+
+After replacing a pairing, check **Auto updates** in the avatar settings. If it shows **USB setup**, the device needs the [animation gateway configured again](../flasher/README.md#optional-automatic-outfit-updates). Enhanced mode can still show a portrait while the gateway is absent.
+
+Build from a clean SDK checkout with the signing setup configured locally. These commands create local files only.
+
+```powershell
+.\Build-Muse.ps1 -Board s3-18 -Experimental -PublicPreview -WakeWord -BluetoothVoice -ReleaseVersion 1.5.0
+python flasher/release.py s3-18 1.5.0 --wake-word --bluetooth-voice
+```
+
+The output is under `sdk/esp32/build-bt18`. The image declares the model and gadget audio (flags 5). The BLE queue and BLE updater are disabled. The 1.4.4 community updater requires model-only flags (4) and rejects this image. Use USB for the trial. A public rollout needs a migration plan before changing the feed. The candidate accepts subsequent signed community updates with the matching board and profile.
+
+The square profile enables the SDK’s compact legacy chat buffers. This saves 617,216 bytes of PSRAM for image decoding without changing the 16 KiB Bluetooth player, the realtime Wi-Fi call buffers or the 1 MiB avatar allocation reserve. Check `>avatar` for a completed refresh and `>avatar.motion` for advancing frame counts on the home screen.
+
+Send `>voice.route` on the USB console to check the displayed route, voice setting, phone link, push-to-talk readiness, conversation setting and busy flag. The command does not simulate a press or open the microphone.
+
+On the square, the signed `1.5.0+gc4c32d99` USB install preserved the existing phone pairing, saved settings and note partition. With Wi-Fi off, the phone reconnected and the gadget reported **BT** with push-to-talk ready. Enabling Wi-Fi switched the idle route to **Wi-Fi**, kept the phone connected and confirmed the slot. The locked-phone speech test was on the earlier experimental firmware. Repeat it on this candidate. Open Voice Notes once before checking `>notes.status` because the storage scan waits for that page.
+
+## Earlier isolated Bluetooth experiments
+
+The [official SDK](https://github.com/meta/muse-gadget-sdk) supports a separate Bluetooth Low Energy (BLE) voice service in the Muse phone app. The square has completed spoken tests with this service. The round profile still needs testing. There is no need for the Amazfit relay or an Android headset connection.
 
 | Action | Expected behaviour in this experiment |
 | --- | --- |
-| Hold the physical talk button | A connected phone that has proved ownership, subscribed and enabled push-to-talk gets the audio, even on working Wi-Fi. Release to finish. The phone can stream a reply to the speaker. |
+| Hold the physical talk button | When the direct voice session is ready, hold to speak over Wi-Fi, release to hear the answer and press again to end the call. Otherwise a connected phone that has proved ownership, subscribed and enabled push-to-talk gets the audio. Release to finish. The phone can stream a reply to the speaker. |
 | Phone still connecting | A ready Wi-Fi path can take the turn. Otherwise the firmware can hold audio briefly for a connecting client. A route decision alone does not confirm delivery. |
 | No ready phone | The hybrid tries the existing Wi-Fi path. With neither connection, do not expect an answer or a saved recording. |
 | Start a Live call | The [separate Live call request](../sdk/esp32/components/muse/muse_call.c) needs a compatible client to answer. Test it separately from push-to-talk. |
 | Move out of Wi-Fi during a call | No supported handover of an active call was found. Start another turn after the phone connects. |
 | Send a long note, update firmware or fetch an outfit | The phone does not provide general internet access in this profile. Use 1.4.4 and Wi-Fi for these tasks. |
 
-The [router](../sdk/esp32/components/muse_gadget_ble/mg_route.c) decides per press. The SDK also offers a [phone-backed device session](../sdk/esp32/components/muse_gadget_ble/README.md#device-session) on BLE-only builds. Those turn off the existing Wi-Fi service, including its updater. A phone-backed session is a separate project if we later need more than voice.
+The [router](../sdk/esp32/components/muse_gadget_ble/mg_route.c) decides per press. Both hybrid profiles select Wi-Fi first. The [voice session](../sdk/esp32/components/muse/muse_chat_session.cpp) can queue a request before its connection is ready. The [talk button](../sdk/esp32/components/muse/muse_voice.c) also checks the connection status so a ready phone can handle a turn during a reconnect. Without a ready phone, Wi-Fi can still reconnect on demand. A lost connection during a turn will not automatically resend your speech. The SDK also offers a [phone-backed device session](../sdk/esp32/components/muse_gadget_ble/README.md#device-session) on BLE-only builds. Those turn off the existing Wi-Fi service, including its updater. A phone-backed session is a separate project if we later need more than voice.
 
 ## Why this stays separate
 
 Compared our SDK at [8d55bb4a](https://github.com/paulobrien/muse-gadget-sdk/tree/8d55bb4a) with [upstream 85de4517](https://github.com/meta/muse-gadget-sdk/tree/85de4517). Both still check for a BLE proof key on boot. The current release pairs without creating that key. Its absence can trigger an owner reset in a hybrid build, clearing saved Wi-Fi, pairing and owner data. [Boot checks](../sdk/esp32/main/app.c) run even on an app-only install. Switching firmware slots does not undo erasure.
+
+The hybrid lab overlay now opts into `MUSE_GADGET_KEEP_WIFI_OWNER`. A completed Wi-Fi setup with credentials, Wi-Fi, a stored node ID and a clean journal can keep using Wi-Fi when its Bluetooth proof key is missing. The setup marker stays in place. An unproven phone cannot use that marker to obtain audio. This does not create a Bluetooth pairing. A missing ID in this migration path withholds credentials. Existing reset recovery, unfinished setups and BLE-only profiles keep the SDK’s reset rules.
+
+**Completing a new phone setup still replaces the owner and can erase notes and settings.** Use a spare gadget or back up before testing. Do not pair to test first boot alone.
 
 The [Wi-Fi Voice Notes store](../sdk/esp32/components/muse/muse_journal_store.c) and the [BLE offline queue](../sdk/esp32/components/muse_gadget_ble/mg_ble.c) both use the 1,900,544-byte `mg_queue` partition. The [experiment](../sdkconfig.hybrid) disables the BLE queue. This prevents normal BLE queue writes but **does not prevent owner reset**. The SDK also [excludes](../sdk/esp32/components/muse/Kconfig) tap-to-interrupt, the custom Wi-Fi conversation mode and long Voice Notes when BLE audio is enabled. These lab images omit wake-word training and community OTA.
 
@@ -36,13 +82,49 @@ Use PowerShell 7 and the [ESP-IDF 6.0.3 toolchain](windows.md#set-up-the-toolcha
 .\Build-Muse.ps1 -Hybrid -Board s3-175c
 ```
 
-Outputs go to `$HOME/esp/b18blelab` and `$HOME/esp/b175cblelab`. Both use the respective Wi-Fi base profile, automatic routing, SBC and LC3. The build rejects public release options, an enabled BLE queue and bench automation. Leave the normal USB installer and OTA channels on the Wi-Fi profile.
+Outputs go to `$HOME/esp/b18blelab` and `$HOME/esp/b175cblelab`. Both use the respective Wi-Fi base profile, Wi-Fi-first routing, SBC and LC3. The build rejects public release options, an enabled BLE queue and bench automation. Leave the normal USB installer and OTA channels on the Wi-Fi profile.
 
 ## Offline results
 
-Both local builds at SDK `8d55bb4a` produced different 3,215,360-byte images, leaving 978,944 bytes in each 4 MiB slot. Each matched its Wi-Fi partition table, board identifier and flash capacity. The linked applications contain the BLE voice router, playback, Live call and Wi-Fi call entry points. Neither linked `mg_queue_mount`. These are build checks only. No board was flashed.
+The initial local builds at SDK `8d55bb4a` produced different 3,215,360-byte images, leaving 978,944 bytes in each 4 MiB slot. Each matched its Wi-Fi partition table, board identifier and flash capacity. The linked applications contain the BLE voice router, playback, Live call and Wi-Fi call entry points. Neither linked `mg_queue_mount`. These are build checks only. No board was flashed.
 
-The Linux test run passed 146 SDK checks covering BLE, push-to-talk, playback, link policy, codecs and UI. The 76 project checks include [all 256 combinations of routing inputs](../tests/ble-route.c), a phone joining and leaving without queue storage, and [filtered monitor output](../tests/test_ble_route.py). Use an LF checkout for the SDK’s vendored byte comparisons.
+The Linux test run passed 146 SDK checks covering BLE, push-to-talk, playback, link policy, codecs and UI. The project checks include [all 256 combinations of routing inputs](../tests/ble-route.c), all 16 combinations of direct-session readiness with a ready phone, a phone joining and leaving without queue storage, and [filtered monitor output](../tests/test_ble_route.py). Use an LF checkout for the SDK’s vendored byte comparisons.
+
+## Square first boot on 31 December 2026
+
+The 16 MiB 1.8 V2 ran the Wi-Fi-first trial built from SDK `8d55bb4a` with local changes. Its lab version string is `1.0.0+g8d55bb4a.dirty`. A verified full backup preceded the install into slot 0. The full flash checksum matched the expected application and boot selection changes before restart. Slot 1 still held 1.4.4.
+
+The square started the Bluetooth audio service, kept the existing Wi-Fi pairing, validated the image and returned online. Speaker, volume, microphone gain, brightness and sleep settings matched. There were no stored notes to test. This first boot did not exercise phone pairing or a Bluetooth voice turn. The 1.75C remains untested on this build.
+
+### Square fallback test
+
+The Muse app warned that setup would replace an existing device. The square paired again and returned online. Volume changed from 96 to 70 and the screen timeout from 30 to 120 seconds. Firmware status cannot identify which account entry the phone replaced.
+
+The initial trial selected Wi-Fi, then Bluetooth with the gadget's Wi-Fi switched off. A three-second Bluetooth turn sent 13,040 bytes with none held at the end. Reply playback lasted 8.5 seconds and logged 16 buffer underruns. The counter alone does not measure the audible duration of gaps.
+
+After Wi-Fi was switched back on, the square acquired an address within about one second and reported online at about 5.5 seconds. A hold selected Wi-Fi and showed a reply, but the user heard silence at 100% volume. A local speech sample was audible. The 5.62 seconds in the log counted samples supplied for caption timing. The [SDK text path](../sdk/esp32/components/muse/muse_chat_session.cpp) explicitly fills these with silence in `pace_silently()`.
+
+The updated trial uses the [live push-to-talk client](../sdk/esp32/components/muse/muse_voice.c) for a Wi-Fi hold. The first six seconds can buffer while connecting. A short press on an awake gadget with Wi-Fi selected still starts a hands-free call. Press again to hang up before changing networks. Each new turn checks that the direct session is reachable and that the voice client is ready.
+
+Three live Wi-Fi holds connected in 4.54, 1.10 and 0.91 seconds. All ended with zero peak, zero muted chunks and zero write errors. The USB monitor also observed 4.51 seconds of Bluetooth playback after the first call. The firmware was still announcing Wi-Fi holds to the phone. This could cause competing calls, though the trace cannot establish what the phone did. The follow-up trial suppresses both phone gestures for direct holds. It distinguishes a server stop, a closed media stream and a local hang-up, and reports the audio counters without call identifiers. Only a listening test confirms sound at the speaker.
+
+With button isolation enabled on the square and the phone paired, the direct session connected in 3.14 seconds. The tester heard the full count to ten. The call reported 172 audio frames, zero dropped, a peak of 11,089, no muted chunks and no speaker write errors. This supports keeping the button events isolated. It does not establish the cause of each earlier disconnect.
+
+The same square then completed a Wi-Fi → Bluetooth → Wi-Fi test with audible replies on both subsequent turns. With Wi-Fi disabled, the phone route captured 2.7 seconds (11,600 bytes, zero pending) and played a 5.15-second reply with two buffer underruns. After reconnection, USB confirmed another direct Wi-Fi push-to-talk turn with 163 frames, zero dropped, no muted chunks and no write errors. These were separate presses with the previous turn finished each time. This test did not cover a network change during speech, a sleeping phone or the round board.
+
+### Bluetooth reply buffering
+
+The Wi-Fi-first trial starts ordinary phone replies with 120 ms of audio, or at least 150 ms while the link is slow. A completed reply with gaps raises the next target by 20–80 ms, up to 240 ms. Each clean reply lasting at least a second reduces it by 10 ms. Reconnecting resets this history. Short clips drain on the sender's finish signal or after 100 ms without more data. Playback resumes immediately after a gap. Live calls and streams with an explicit depth limit use a separate target of at most 40 ms and keep the client's flow control.
+
+In the [playback harness](../sdk/esp32/tests/mg_play_harness.c), two simulated 40 ms delivery delays in six seconds of PCM caused two gaps totalling 80 ms with the previous policy. The new policy waited 80 ms longer at the beginning and played every sample in order without a gap. This measures the player with synthetic input. A phone can still suspend Muse or stop delivering audio altogether.
+
+The first test with the phone locked and Muse in the background used **live pacing**. The square sent 2.3 seconds over Bluetooth (10,320 bytes, zero pending). It began playback with 40 ms already available, with no extra wait. The 8.87-second reply had four underruns totalling 80 ms. The tester heard a small glitch near seven or eight.
+
+After a live underrun the follow-up build waits for at least 70 ms of queued audio before speeding up to recover the last 40 ms of delay. Larger delays still trigger the original catch-up behaviour, and reply boundaries and flushes clear the delay history. The start threshold and live credit limits are unchanged. In nine synthetic 8.8-second PCM runs with two early delays and two later delays of 0–80 ms, total gap time fell from 660 to 510 ms. The number of gaps fell from 24 to 23. This mainly reduced gap length.
+
+On the second locked-phone count to ten, the tester heard a smooth reply throughout. The square sent 2.6 seconds over Bluetooth (11,360 bytes, zero pending). Live playback again started with 40 ms buffered and no extra wait. The 9.05-second reply had 12 underruns totalling 180 ms, four early. The decoder tries to cover these gaps with audio concealment, so the counter cannot measure audible silence. One run per build with different delivery timing is too little to establish whether the change consistently improves playback.
+
+To test background playback, connect Muse on the phone, switch off Wi-Fi on the square and leave Muse running in the background. Lock the phone. Hold the physical talk button, ask a short question and release. Repeat after a few minutes with the screen locked. Check for `Talk route ble`, pending bytes and the final Bluetooth buffer summary in the USB monitor. The summary measures audio held at first playback, time spent waiting after the first packet, total short gaps and early underruns. Restore Wi-Fi afterwards and wait for Ready before testing the direct route.
 
 ## Check the route over USB
 
@@ -57,8 +139,8 @@ The [monitor](../ble_monitor.py) sends no console commands and writes no files. 
 ## Hardware acceptance plan
 
 1. Start with one spare or explicitly disposable gadget. Before changing an existing device, verify a fresh full backup and the restore path, send any notes you want to keep and have the owner’s pairing details ready. Get approval for the reset. Keep the other board on Wi-Fi as a control.
-2. Pair from the Muse app with community devices enabled. Confirm setup on the gadget. Check Wi-Fi alone, touch, sound and display orientation. Record the exact phone OS and Muse version.
-3. Keep Bluetooth and mobile data on. Switch off the phone hotspot and ensure the gadget cannot reach any saved network. Open Muse in the foreground. Hold the talk button, ask for a count to ten and release. Look for `press goes to ble` in a filtered USB trace **and** hear the full answer on the gadget. Save timings and route names only.
+2. First boot the hybrid without accepting any pairing prompt. Check the existing Wi-Fi pairing, saved networks and local data. Stop on any change. Only after accepting the data loss, pair from the Muse app with community devices enabled. Confirm setup on the gadget. Check Wi-Fi alone, touch, sound and display orientation. Record the exact phone OS and Muse version.
+3. Keep the phone connected to the internet with Bluetooth on and Muse in the foreground. Hold the physical talk button, ask for a count to ten and release. Check for `Talk route wifi`. Turn off **Settings → Wi-Fi → Wi-Fi** on the gadget without forgetting the network. Repeat and check for `Talk route ble` and a complete spoken answer. Turn Wi-Fi back on, wait for Muse to reconnect and check that the next press returns to `Talk route wifi` with the phone still connected. Save timings and route names only.
 4. Repeat with the phone locked, then after walking out of Bluetooth range and returning. Check that one press gives one reply, that the speaker stops cleanly and that returning to Wi-Fi works after the phone disconnects. Test Live call separately. Compare idle drain before testing the second board.
 5. Before any public update, preserve Wi-Fi operation for existing owners until they explicitly add Bluetooth, keep note storage separate and test recovery, voice features and battery life on both models.
 
@@ -78,7 +160,7 @@ The [Zepp side service](https://docs.zepp.com/docs/reference/side-service-api/fe
 
 ## Audio and routing measurements
 
-All seven Python reference checks in [test-vectors](../sdk/protocols/test-vectors/README.md) passed. [The route test](../tests/ble-route.c) compiled the SDK C implementation and checked 256 combinations for each of three policies. Automatic selection chose the Wi-Fi path 196 times, BLE 16, queue 16 and held 28. These are exhaustive flags, including artificial combinations, not usage probabilities.
+All seven Python reference checks in [test-vectors](../sdk/protocols/test-vectors/README.md) passed. [The route test](../tests/ble-route.c) compiled the SDK C implementation and checked 256 combinations for each of four policies. Wi-Fi first selects the direct path whenever ready and uses the SDK’s automatic decisions otherwise. Automatic selection chose the Wi-Fi path 196 times, BLE 16, queue 16 and held 28. These are exhaustive flags, including artificial combinations, not usage probabilities.
 
 [The audio check](../tests/ble_opus_probe.py) exercised the Zepp relay encoder at 10 kb/s with two seconds of synthetic PCM. The relay decoded all 100 frames. The 3,553 bytes included 800 bytes of Zepp packet headers. Zero of the 100 raw packets matched the length and TOC for [the SDK capture format](../sdk/protocols/mgcommands.h). This tests relay output, not a recording from the physical watch. The phone must negotiate a compatible codec before any direct transport experiment.
 

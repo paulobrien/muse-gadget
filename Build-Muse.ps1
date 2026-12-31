@@ -8,6 +8,7 @@ param(
     [switch]$RoundTermination25,
     [ValidatePattern('^(0|[1-9][0-9]{0,2})\.(0|[1-9][0-9]{0,2})\.(0|[1-9][0-9]{0,2})$')][string]$ReleaseVersion,
     [switch]$Hybrid,
+    [switch]$BluetoothVoice,
     [switch]$MeasureEcho,
     [ValidateRange(1,10)][int]$AecDelayChunks,
     [ValidateSet('s3-18','s3-175','s3-175c')][string]$Board = 's3-18'
@@ -15,6 +16,9 @@ param(
 $ErrorActionPreference = 'Stop'
 $env:PYTHONUTF8 = '1'
 $Board = $Board.ToLowerInvariant()
+if ($BluetoothVoice -and ($Board -ne 's3-18' -or !$Experimental -or !$PublicPreview -or !$WakeWord -or $Hybrid)) {
+    throw 'Use -BluetoothVoice with -Experimental -PublicPreview -WakeWord and board s3-18 only.'
+}
 if ($RoundTermination25 -and ($Board -ne 's3-175c' -or !$PublicPreview -or !$WakeWord)) {
     throw 'The guarded 25 mA cutoff requires the signed 1.75C wake build.'
 }
@@ -26,7 +30,7 @@ if ($Hybrid) {
     if ($LiveVoice -or $MeasureEcho -or $AecDelayChunks -or $WakeWord -or $PublicPreview -or $ReleaseVersion) {
         throw 'Hybrid is an isolated build-only profile. Use -Hybrid with -Board only.'
     }
-    Write-Warning 'Build only. Booting this image without a BLE proof key can unpair the device and clear saved Wi-Fi. See docs/ble-investigation.md.'
+    Write-Warning 'Build only. Completing phone setup replaces the owner and erases local data, including saved notes. See docs/ble-investigation.md.'
     $Experimental = $true
 }
 if (($MeasureEcho -and $AecDelayChunks) -or ($LiveVoice -and ($MeasureEcho -or $AecDelayChunks))) {
@@ -86,6 +90,10 @@ if ($PublicPreview) {
     $sha = git -C "$PSScriptRoot/sdk" rev-parse --short=8 HEAD
     if ($LASTEXITCODE -ne 0 -or $sha -notmatch '^[0-9a-f]{8}$') { throw 'Invalid SDK revision.' }
     $versionArg = @("-DPROJECT_VER=$ReleaseVersion+g$sha")
+    if ($BluetoothVoice) {
+        $defaults += ';' + (Join-Path $PSScriptRoot 'sdkconfig.hybrid').Replace('\','/')
+        $defaults += ';' + (Join-Path $PSScriptRoot 'sdkconfig.square-fallback').Replace('\','/')
+    }
     $defaults += ';' + (Join-Path $PSScriptRoot 'sdkconfig.community').Replace('\','/')
     if (!$Experimental -or $Board -notin 's3-18','s3-175c' -or $Hybrid -or $MeasureEcho -or $AecDelayChunks -or $LiveVoice) {
         throw 'Use -PublicPreview with -Experimental and board s3-18 or s3-175c.'
@@ -96,12 +104,13 @@ if ($PublicPreview) {
     # IDF remaps __FILE__ under the source root, including generated dependencies.
     # Keep this separate from the local build used for identical-app reinstalls.
     $folder = if ($Board -eq 's3-175c') { 'build-pc' } else { 'build-pub' }
+    if ($BluetoothVoice) { $folder = 'build-bt18' }
     if ($RoundTermination25) {
         $folder = 'build-iterm'
         $defaults += ';' + (Join-Path $PSScriptRoot 'sdkconfig.round-iterm').Replace('\','/')
     }
     $build = "$PSScriptRoot/sdk/esp32/$folder".Replace('\','/')
-    $log = Join-Path $PSScriptRoot 'build-public.log'
+    $log = Join-Path $PSScriptRoot $(if ($BluetoothVoice) { 'build-bt18.log' } else { 'build-public.log' })
 }
 if (Test-Path "$build/sdkconfig") {
     if ((Get-Content "$build/sdkconfig") -notcontains $model) { throw "Build directory belongs to a different board: $build" }
@@ -117,6 +126,14 @@ if (($LiveVoice -or $Experimental) -and (Test-Path "$build/sdkconfig")) {
     $cfgPath = "$build/sdkconfig"
     $cfgText = [IO.File]::ReadAllText($cfgPath)
     $updated = $cfgText
+    if ($Hybrid -or $BluetoothVoice) {
+        # Reusing an earlier lab directory must also update the Kconfig choice.
+        $updated = $updated -replace '(?m)^(?:# )?CONFIG_MUSE_GADGET_BLE_ROUTE_(?:AUTO|BLE_ONLY|WIFI_ONLY|WIFI_FIRST)(?:=| ).*\n?', ''
+        $updated = $updated.TrimEnd() + "`nCONFIG_MUSE_GADGET_BLE_ROUTE_WIFI_FIRST=y`n"
+    }
+    if ($BluetoothVoice) {
+        $updated = $updated.Replace('# CONFIG_MUSE_HATCH_COMPACT_BUFFERS is not set', 'CONFIG_MUSE_HATCH_COMPACT_BUFFERS=y')
+    }
     if ($PublicPreview) {
         # IDF retains explicit choices from the previous build across overlays.
         $updated = $updated -replace '(?m)^(?:# )?CONFIG_(MUSE_WAKEWORD_ENABLE|MUSE_WAKEWORD_STARTS_CALL|MUSE_WAKEWORD_EXECUTORCH|SPIRAM_MALLOC_ALWAYSINTERNAL|ET_OPTIMIZE_SIZE|ET_ENABLE_LOGGING|ESPNN_DELEGATE_CONSTANTS_TO_PSRAM)(?:=| ).*\n?', ''
@@ -179,12 +196,24 @@ try {
     if ($LiveVoice -or $Experimental) {
         if ($Hybrid) {
             # The BLE offline queue occupies the same partition as saved Wi-Fi Voice Notes.
-            if ($cfg -notcontains '# CONFIG_MUSE_GADGET_BLE_QUEUE is not set' -or
+            if ($cfg -notcontains 'CONFIG_MUSE_GADGET_BLE_ROUTE_WIFI_FIRST=y' -or
+                $cfg -notcontains 'CONFIG_MUSE_REALTIME_VOICE=y' -or
+                $cfg -notcontains 'CONFIG_MUSE_GADGET_KEEP_WIFI_OWNER=y' -or
+                $cfg -notcontains '# CONFIG_MUSE_GADGET_BLE_QUEUE is not set' -or
                 $cfg -match '^CONFIG_MUSE_(GADGET_BLE_QUEUE|GADGET_BLE_STANDALONE|GADGET_AUTOMATION|TAP_TO_INTERRUPT|COMMUNITY_OTA|LONG_NOTES)=y$') {
                 throw 'Unexpected hybrid configuration. Do not install this image.'
             }
         }
-        if ($Experimental -and !$Hybrid -and ($cfg -notcontains 'CONFIG_MUSE_S3_CONVERSATION=y' -or $cfg -contains 'CONFIG_MUSE_GADGET_BLE_AUDIO=y')) { throw 'Expected Wi-Fi conversation firmware' }
+        if ($Experimental -and !$Hybrid -and ($cfg -notcontains 'CONFIG_MUSE_S3_CONVERSATION=y' -or
+            ($cfg -contains 'CONFIG_MUSE_GADGET_BLE_AUDIO=y') -ne [bool]$BluetoothVoice)) { throw 'Unexpected conversation or Bluetooth profile' }
+        if ($BluetoothVoice) {
+            $settings += 'CONFIG_MUSE_SQUARE_BT_VOICE=y', 'CONFIG_MUSE_GADGET_BLE_ROUTE_WIFI_FIRST=y',
+                'CONFIG_MUSE_GADGET_KEEP_WIFI_OWNER=y', 'CONFIG_MUSE_GADGET_BLE_LC3=y', 'CONFIG_MUSE_HATCH_COMPACT_BUFFERS=y',
+                '# CONFIG_MUSE_GADGET_BLE_QUEUE is not set', '# CONFIG_MUSE_GADGET_BLE_SMP is not set'
+            if ($cfg -match '^CONFIG_MUSE_(GADGET_BLE_STANDALONE|GADGET_AUTOMATION|GADGET_TEST_BUILD)=y$') {
+                throw 'Unexpected Bluetooth configuration.'
+            }
+        }
         if ($Experimental -and !$Hybrid -and ($cfg -notcontains 'CONFIG_MUSE_SCREEN_ROTATION=y' -or $cfg -notcontains 'CONFIG_MUSE_MOTION_GESTURES=y')) { throw 'Expected rotation and motion controls' }
         if ($Experimental -and !$Hybrid -and $Board -in 's3-18','s3-175c' -and $cfg -notcontains 'CONFIG_MUSE_LATEST_REPLY=y') {
             throw 'Expected the Latest Reply screen in the Wi-Fi build'

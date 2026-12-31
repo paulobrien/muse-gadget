@@ -34,32 +34,34 @@ def board_id(board):
     return "waveshare_" + board.replace("-", "_")
 
 
-def identity(data, board, version):
+def identity(data, board, version, *, bluetooth_voice=False):
     require(re.fullmatch(VERSION, version), "Unexpected version")
+    require(not bluetooth_voice or board == "s3-18", "Bluetooth voice is square-only")
     require(data[48:80] == version.encode().ljust(32, b"\0") and data[80:92] == b"muse-gadget\0",
             "Unexpected firmware version or project")
     name = board_id(board).encode()
     model = f"muse-gadget-waveshare-{board}".encode()
-    desc = struct.pack("<4sBBH16s32s8s", b"MGBD", 1, 4, 9, b"", name, hashlib.sha256(model).digest()[:8])
+    flags = 5 if bluetooth_voice else 4  # Model, optionally gadget audio. Never SMP.
+    desc = struct.pack("<4sBBH16s32s8s", b"MGBD", 1, flags, 9, b"", name, hashlib.sha256(model).digest()[:8])
     require(data[288:352] == desc and model+b"\0" in data, "Incorrect or missing board, profile or model")
     require(data[3] >> 4 == {16: 4, 32: 5}[FLASH_MB[board]], "Wrong capacity")
 
 
-def body(board, version, app):
-    identity(app, board, version)
+def body(board, version, app, *, bluetooth_voice=False):
+    identity(app, board, version, bluetooth_voice=bluetooth_voice)
     require(0 < len(app) <= 0x400000 and len(app) % 4096 == 0, "File size outside slot")
     prefix = f"muse-ota-v1|preview|wifi-conversation|{board_id(board)}|{PARTITION_SHA256}|"
     return prefix.encode() + struct.pack("<32sI32s", version.encode(), len(app), hashlib.sha256(app).digest())
 
 
-def manifest(board, version, app, signer):
-    msg = body(board, version, app)
+def manifest(board, version, app, signer, *, bluetooth_voice=False):
+    msg = body(board, version, app, bluetooth_voice=bluetooth_voice)
     r, s = utils.decode_dss_signature(signer.sign(msg, ec.ECDSA(hashes.SHA256())))
     return msg + r.to_bytes(32, "big") + s.to_bytes(32, "big")
 
 
-def verify_feed(board, version, app, feed, public):
-    require(feed[:-64] == body(board, version, app), "Manifest differs from signed image")
+def verify_feed(board, version, app, feed, public, *, bluetooth_voice=False):
+    require(feed[:-64] == body(board, version, app, bluetooth_voice=bluetooth_voice), "Manifest differs from signed image")
     sig = utils.encode_dss_signature(int.from_bytes(feed[-64:-32], "big"), int.from_bytes(feed[-32:], "big"))
     public.verify(sig, feed[:-64], ec.ECDSA(hashes.SHA256()))
 
@@ -87,15 +89,18 @@ def verify_app(data, board):
     espsecure.verify_signature_v2(False, None, pem, io.BytesIO(data))
 
 
-def validate_release(board, version, data, feed):
-    verify_feed(board, version, data, feed, public_keys()[1])
+def validate_release(board, version, data, feed, *, bluetooth_voice=False):
+    verify_feed(board, version, data, feed, public_keys()[1], bluetooth_voice=bluetooth_voice)
     verify_app(data, board)
 
 
-def sign(board, release, *, wake_word=False, round_termination_25=False):
+def sign(board, release, *, wake_word=False, round_termination_25=False, bluetooth_voice=False):
     if round_termination_25:
         require(board == "s3-175c" and wake_word, "Wrong board or profile for guarded termination")
     build = ROOT / "sdk/esp32" / ("build-iterm" if round_termination_25 else BUILDS[board])
+    if bluetooth_voice:
+        require(board == "s3-18" and wake_word, "Bluetooth voice needs the square wake build")
+        build = ROOT / "sdk/esp32/build-bt18"
     git = ["git", "-C", str(ROOT / "sdk")]
     require(not subprocess.check_output(git+["status", "--porcelain"]), "Dirty SDK")
     revision = subprocess.check_output(git+["rev-parse", "HEAD"], text=True).strip()
@@ -105,7 +110,7 @@ def sign(board, release, *, wake_word=False, round_termination_25=False):
             "Unexpected charge termination configuration")
     if round_termination_25:
         require("CONFIG_MUSE_CHARGE_DARK=y" in config, "Missing early PMU initialization")
-    verify_conversation(config, wake_word=wake_word)
+    verify_conversation(config, wake_word=wake_word, bluetooth_voice=bluetooth_voice)
     verify_layout(build, config, board)
     require({"CONFIG_MUSE_COMMUNITY_OTA=y", "CONFIG_SECURE_SIGNED_ON_UPDATE_NO_SECURE_BOOT=y",
              "CONFIG_SECURE_SIGNED_APPS_RSA_SCHEME=y", "# CONFIG_SECURE_BOOT_BUILD_SIGNED_BINARIES is not set"
@@ -113,7 +118,7 @@ def sign(board, release, *, wake_word=False, round_termination_25=False):
     table = (build/"partition_table/partition-table.bin").read_bytes()
     require(hashlib.sha256(table).hexdigest() == PARTITION_SHA256, "Partition mismatch")
     unsigned = (build/"muse-gadget.bin").read_bytes()
-    identity(unsigned, board, version)
+    identity(unsigned, board, version, bluetooth_voice=bluetooth_voice)
     check_image(unsigned, FLASH_MB[board], False)
     require(len(unsigned) % 4096 == 0 and len(unsigned) < 0x400000, "Unsigned app size")
     require(b"https://muse-gadget-flasher.pages.dev/" + board.encode() + b".ota\0" in unsigned,
@@ -125,7 +130,7 @@ def sign(board, release, *, wake_word=False, round_termination_25=False):
     dest = build/"community.bin"
     feed_file = build/"community.ota"
     if dest.exists() and dest.read_bytes()[:-4096] == unsigned and feed_file.exists():
-        validate_release(board, version, dest.read_bytes(), feed_file.read_bytes())
+        validate_release(board, version, dest.read_bytes(), feed_file.read_bytes(), bluetooth_voice=bluetooth_voice)
         print("Reusing verified signature", board, version)
         return
     private, signer = keys()
@@ -136,8 +141,8 @@ def sign(board, release, *, wake_word=False, round_termination_25=False):
             espsecure.sign_secure_boot_v2([pem], str(path), False, False, None, [], [], src)
         data = path.read_bytes()
         require(data[:-4096] == unsigned, "Build changed while signing")
-        feed = manifest(board, version, data, signer)
-        validate_release(board, version, data, feed)
+        feed = manifest(board, version, data, signer, bluetooth_voice=bluetooth_voice)
+        validate_release(board, version, data, feed, bluetooth_voice=bluetooth_voice)
         path.replace(dest)
         feed_file.write_bytes(feed)
     print("Verified", board, version, hashlib.sha256(data).hexdigest())
@@ -149,5 +154,7 @@ if __name__ == "__main__":
     parser.add_argument("release")
     parser.add_argument('--wake-word', action='store_true', help='Expect the opt-in Hey Muse and long Voice Notes build')
     parser.add_argument('--round-termination-25', action='store_true', help='Sign the guarded 1.75C charge cutoff build')
+    parser.add_argument('--bluetooth-voice', action='store_true', help='Sign the square Wi-Fi-first build')
     args = parser.parse_args()
-    sign(args.board, args.release, wake_word=args.wake_word, round_termination_25=args.round_termination_25)
+    sign(args.board, args.release, wake_word=args.wake_word, round_termination_25=args.round_termination_25,
+         bluetooth_voice=args.bluetooth_voice)

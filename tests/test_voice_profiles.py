@@ -21,6 +21,30 @@ class VoiceProfiles(unittest.TestCase):
                            (flash.PROBE, self.probe), (flash.AEC[2], self.aec)]:
             flash.verify_voice_profile(build, cfg)
 
+    def test_square_fallback_requires_full_features_and_exclusive_note_storage(self):
+        config = set(self.experimental)
+        config.remove('CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL=1024')
+        config.update({'CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL=64', 'CONFIG_GADGET_SDK_TOKEN=""',
+                       'CONFIG_MUSE_AVATAR_ANIMATIONS_PACK=""', 'CONFIG_HOMEHUB_OTA_ENABLED=y',
+                       'CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y', 'CONFIG_MUSE_WAKEWORD_EXECUTORCH="y"',
+                       '# CONFIG_MUSE_GADGET_BLE_SMP is not set', '# CONFIG_MUSE_GADGET_BLE_QUEUE is not set'})
+        flags = {'S3_CONVERSATION', 'LONG_NOTES', 'WAKEWORD_ENABLE', 'COMMUNITY_OTA', 'HATCH_COMPACT_BUFFERS',
+                 'BOARD_WAVESHARE_S3_18', 'SQUARE_BT_VOICE', 'GADGET_BLE_AUDIO',
+                 'GADGET_BLE_ROUTE_WIFI_FIRST', 'GADGET_KEEP_WIFI_OWNER', 'GADGET_BLE_LC3',
+                 'WAKEWORD_STARTS_CALL', 'SCREEN_ROTATION', 'MOTION_GESTURES', 'LATEST_REPLY', 'BOOTGUARD'}
+        config.update('CONFIG_MUSE_' + opt + '=y' for opt in flags)
+        flash.verify_conversation(config, wake_word=True, bluetooth_voice=True)
+        with self.assertRaises(SystemExit):
+            flash.verify_conversation(config, wake_word=True)
+        for flag in flags:
+            with self.subTest(missing=flag), self.assertRaises(SystemExit):
+                flash.verify_conversation(config - {'CONFIG_MUSE_' + flag + '=y'},
+                                          wake_word=True, bluetooth_voice=True)
+        for opt in ('BLE_QUEUE', 'BLE_SMP', 'BLE_STANDALONE', 'AUTOMATION', 'TEST_BUILD'):
+            with self.subTest(forbidden=opt), self.assertRaises(SystemExit):
+                flash.verify_conversation(config | {'CONFIG_MUSE_GADGET_' + opt + '=y'},
+                                          wake_word=True, bluetooth_voice=True)
+
     def test_mismatch_stops_before_flash(self):
         for build, cfg in [(flash.EXPERIMENTAL, self.probe), (flash.LIVE, self.aec),
                            (flash.PROBE, self.experimental), (flash.AEC[2], self.probe),

@@ -77,12 +77,23 @@ REGIONS = {0: ("bootloader/bootloader.bin", 0x10000),
            0x20000: ("muse-gadget.bin", 0x400000)}
 
 
-def verify_conversation(config, *, wake_word=False):
+def verify_conversation(config, *, wake_word=False, bluetooth_voice=False):
     verify_voice_profile(EXPERIMENTAL, config, wake_word=wake_word)
     required = {'CONFIG_MUSE_S3_CONVERSATION=y', 'CONFIG_GADGET_SDK_TOKEN=""',
                 'CONFIG_MUSE_AVATAR_ANIMATIONS_PACK=""', 'CONFIG_HOMEHUB_OTA_ENABLED=y',
                 'CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y'}
     forbidden = {'CONFIG_MUSE_GADGET_BLE_AUDIO=y', 'CONFIG_MUSE_GADGET_BLE_STANDALONE=y'}
+    if bluetooth_voice:
+        if not wake_word:
+            raise SystemExit("Bluetooth voice requires the full square wake profile.")
+        forbidden.remove('CONFIG_MUSE_GADGET_BLE_AUDIO=y')
+        forbidden.update({'CONFIG_MUSE_GADGET_BLE_QUEUE=y', 'CONFIG_MUSE_GADGET_BLE_SMP=y',
+                          'CONFIG_MUSE_GADGET_AUTOMATION=y', 'CONFIG_MUSE_GADGET_TEST_BUILD=y'})
+        required.update('CONFIG_MUSE_' + option + '=y' for option in (
+            'BOARD_WAVESHARE_S3_18', 'SQUARE_BT_VOICE', 'GADGET_BLE_AUDIO', 'GADGET_BLE_ROUTE_WIFI_FIRST',
+            'GADGET_KEEP_WIFI_OWNER', 'GADGET_BLE_LC3', 'WAKEWORD_STARTS_CALL', 'SCREEN_ROTATION',
+            'MOTION_GESTURES', 'LATEST_REPLY', 'BOOTGUARD', 'HATCH_COMPACT_BUFFERS'))
+        required.update({'# CONFIG_MUSE_GADGET_BLE_SMP is not set', '# CONFIG_MUSE_GADGET_BLE_QUEUE is not set'})
     if not required.issubset(config) or forbidden.intersection(config):
         raise SystemExit("Expected Wi-Fi conversation firmware with no personal assets.")
 

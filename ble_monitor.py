@@ -17,6 +17,12 @@ def event(line):
     if source == b"ble" and text.startswith(b"musegadgets BLE ready:"):
         return "Bluetooth audio service started"
     if source == b"voice":
+        if text.startswith(b"direct Wi-Fi hold, no phone gesture"):
+            return "Direct Wi-Fi hold, no phone gesture"
+        if m := re.match(rb"direct end=(stop|closed|local|other) ms=(\d{1,10}) frames=(\d{1,10}) dropped=(\d{1,10})\b", text):
+            return "Wi-Fi end %s, %s ms, %s frames, %s dropped" % tuple(x.decode() for x in m.groups())
+        if m := re.match(rb"wifi reply: peak=(\d{1,5}) muted_chunks=(\d{1,10}) write_errors=(\d{1,10})\b", text):
+            return "Wi-Fi reply peak %s, %s muted chunks, %s write errors" % tuple(x.decode() for x in m.groups())
         if m := re.match(rb"press goes to (wifi|ble|none|held|queue)\b", text):
             return "Talk route " + m[1].decode()
         if text.startswith((b"held live turn: the client is proven and ready: live",
@@ -32,6 +38,9 @@ def event(line):
         if m := re.match(rb"(?:none|asked|connecting|live) -> (none|asked|connecting|live)\b", text):
             return "Live call " + m[1].decode()
     if source == b"play":
+        if m := re.match(rb"buffer (live|reply) held=(\d{1,10}) wait=(\d{1,10}) gaps=(\d{1,10}) early=(\d{1,10})\b", text):
+            return "Bluetooth %s, held %s ms, waited %s ms, gaps %s ms, %s early underruns" % tuple(
+                x.decode() for x in m.groups())
         if m := re.match(rb"av play( end)?: t=(\d{1,10}) span=\d+ underruns=(\d{1,10})\b", text):
             label = "Playback ended" if m[1] else "Playback"
             return f"{label} at {int(m[2])} ms, {int(m[3])} underruns"
