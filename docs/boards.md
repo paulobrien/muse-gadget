@@ -79,7 +79,7 @@ The percentage gauge and charge completion are separate readings.
 
 ### Comparing speech on the 1.75C and 1.8
 
-In local trial 1.3.20, open **Settings → Sound**, turn the speaker on
+In local trial 1.3.21, open **Settings → Sound**, turn the speaker on
 and scroll below **Volume**. Tap **Speech** to cycle through the profiles.
 Both boards start on **Boost** unless you saved another choice, including
 Original, on an earlier build. Changes persist across restarts.
@@ -96,12 +96,15 @@ note recordings keep their existing paths.
 | Clear | Less bass, clearer consonants and moderate compression | −16.6 LUFS |
 | Boost (default) | More even levels when the speaker is farther away | −15.0 LUFS |
 | Smooth | Gentler consonants and more headroom for loud syllables | −17.4 LUFS |
+| Smooth+ | Brings quieter words forward with Smooth’s tone and peak limit | −15.6 LUFS |
 
 These are digital measurements of the same mono 16 kHz sample processed
 by the firmware code on a host. The enclosure and distance affect what
 you hear. Clear and Boost lift frequencies around 3.1 kHz and limit peaks
-to −2 dBFS. Smooth uses a smaller lift at 2.4 kHz, cuts more bass below
-350 Hz and limits peaks to −5 dBFS. All three use 2 ms of look-ahead.
+to −2 dBFS. Smooth and Smooth+ use a smaller lift at 2.4 kHz, cut more
+bass below 350 Hz and limit sample peaks to −5 dBFS. All four use 2 ms
+of look-ahead. Smooth+ uses faster compression and recovery. Its measured
+true peak on this sample was −4.2 dBTP. Live replies can differ.
 
 If Boost sounds rough at full volume, compare **Boost at 95%** with
 **Smooth at 100%**. The default codec volume curve makes the sample
@@ -109,8 +112,16 @@ loudness approximately equal at these settings.
 
 Over USB, send `>speech.status` to read the selected profile. To preview
 without saving, send `>speech.preview=N` while idle, replacing `N` with
-0 for Original, 1 for Clear, 2 for Boost or 3 for Smooth. Wait for
+0 for Original, 1 for Clear, 2 for Boost, 3 for Smooth or 4 for Smooth+. Wait for
 `@speech.end` between clips.
+
+### Questions from Muse
+
+The header shows how many choices are available. Scroll up through the
+message to see them. Tap **Back** or swipe right to close the question
+without choosing an answer. Tap **Options** on the home screen to reopen
+it while it is still pending. The gadget only keeps the latest question
+in memory, so a new question or a restart can replace it.
 
 ### Screen timeout and charging
 
