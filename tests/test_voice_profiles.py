@@ -29,7 +29,7 @@ class VoiceProfiles(unittest.TestCase):
                        'CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y', 'CONFIG_MUSE_WAKEWORD_EXECUTORCH="y"',
                        '# CONFIG_MUSE_GADGET_BLE_SMP is not set', '# CONFIG_MUSE_GADGET_BLE_QUEUE is not set'})
         flags = {'S3_CONVERSATION', 'LONG_NOTES', 'WAKEWORD_ENABLE', 'COMMUNITY_OTA', 'HATCH_COMPACT_BUFFERS',
-                 'BOARD_WAVESHARE_S3_18', 'SQUARE_BT_VOICE', 'GADGET_BLE_AUDIO',
+                 'BOARD_WAVESHARE_S3_18', 'SQUARE_BT_VOICE', 'GADGET_BLE_AUDIO', 'GADGET_BLE_LIVE_CALL',
                  'GADGET_BLE_ROUTE_WIFI_FIRST', 'GADGET_KEEP_WIFI_OWNER', 'GADGET_BLE_LC3',
                  'WAKEWORD_STARTS_CALL', 'SCREEN_ROTATION', 'MOTION_GESTURES', 'LATEST_REPLY', 'BOOTGUARD'}
         config.update('CONFIG_MUSE_' + opt + '=y' for opt in flags)

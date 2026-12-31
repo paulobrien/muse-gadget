@@ -1,5 +1,6 @@
 # Used after sdkconfig.hybrid. Keep firmware updates on signed community OTA.
 # CONFIG_MUSE_GADGET_BLE_SMP is not set
+CONFIG_MUSE_GADGET_BLE_LIVE_CALL=y
 CONFIG_MUSE_SQUARE_BT_VOICE=y
 # Free 617216 bytes of legacy chat buffers for the avatar decoder. The
 # realtime Wi-Fi call client and Bluetooth player have separate buffers.

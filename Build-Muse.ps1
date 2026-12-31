@@ -207,7 +207,7 @@ try {
         if ($Experimental -and !$Hybrid -and ($cfg -notcontains 'CONFIG_MUSE_S3_CONVERSATION=y' -or
             ($cfg -contains 'CONFIG_MUSE_GADGET_BLE_AUDIO=y') -ne [bool]$BluetoothVoice)) { throw 'Unexpected conversation or Bluetooth profile' }
         if ($BluetoothVoice) {
-            $settings += 'CONFIG_MUSE_SQUARE_BT_VOICE=y', 'CONFIG_MUSE_GADGET_BLE_ROUTE_WIFI_FIRST=y',
+            $settings += 'CONFIG_MUSE_SQUARE_BT_VOICE=y', 'CONFIG_MUSE_GADGET_BLE_LIVE_CALL=y', 'CONFIG_MUSE_GADGET_BLE_ROUTE_WIFI_FIRST=y',
                 'CONFIG_MUSE_GADGET_KEEP_WIFI_OWNER=y', 'CONFIG_MUSE_GADGET_BLE_LC3=y', 'CONFIG_MUSE_HATCH_COMPACT_BUFFERS=y',
                 '# CONFIG_MUSE_GADGET_BLE_QUEUE is not set', '# CONFIG_MUSE_GADGET_BLE_SMP is not set'
             if ($cfg -match '^CONFIG_MUSE_(GADGET_BLE_STANDALONE|GADGET_AUTOMATION|GADGET_TEST_BUILD)=y$') {
