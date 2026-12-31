@@ -68,7 +68,7 @@ and check for audio dropouts on hardware.
 | Panel and touch | V2 CO5300 with 16-column offset and CST820 power control. V1 SH8601 uses the vendor display path | CO5300 with 6-column offset, tearing-effect signal and mirrored CST9217 touch |
 | Orientation and controls | Upright or inverted, side keys, BOOT talks | Four angles, rotated key hints, PWR talks |
 | Audio | ES8311 for both paths, left microphone slot | ES8311 output and ES7210 dual microphones with separate gain steps |
-| Lift detection | Poll at 50 ms in standby. Local 1.3.17 trials read batches at 150 ms with polling fallback | GPIO21 motion interrupt during settled standby with polling fallback |
+| Lift detection | The [local 1.3.18 trial](../experiments/motion/README.md#18-local-1318-trial) reads batches every 150 ms in standby and falls back to 50 ms polling on error | GPIO21 motion interrupt during settled standby with polling fallback |
 | Power and boot | Verify V2 peripherals before disabling spare rails. The PMU latches the power key | Direct power key, board-specific low-cell shutdown and charge-dark boot |
 | Storage | 16 MiB | 32 MiB, upper half unused to preserve the current partition map |
 

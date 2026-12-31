@@ -9,6 +9,7 @@ static bool asleep = true, lift = true, scheduled, timeout, legacy, read_fault;
 static uint8_t reg[256] = {[0] = 5, [0x4d] = 0x80, [0x2e] = 1, [0x3a] = 192};
 static uint8_t fifo[60];
 static int resets, bursts;
+static int reset_wait;
 static int enable(bool on) { return muse_qmi8658_enable(NULL, on); }
 static int sample(muse_motion_sample_t *a) {
     int err = muse_qmi8658_read(a);
@@ -45,13 +46,16 @@ int i2c_master_transmit(i2c_master_dev_handle_t d, const uint8_t *p, size_t n, i
             assert(reg[8] == 0x21 && reg[3] == 0x0d && reg[0x14] == 1);
             reg[0x14] |= 0x80;
         }
-        reg[0x2d] = p[1] && !legacy && !timeout ? 128 : 0;
+        reg[0x2d] = p[1] && !legacy && !timeout && !reset_wait ? 128 : 0;
         if (legacy && p[1]) reg[0x2f] = 1;
     }
     return 0;
 }
 int i2c_master_transmit_receive(i2c_master_dev_handle_t d, const uint8_t *p, size_t n,
                                 uint8_t *dst, size_t len, int ms) {
+    if (*p == 0x2d && reg[10] == 4 && reset_wait > 0) {
+        if (--reset_wait == 0) reg[0x2d] = 128;
+    }
     if (*p == 0x35 || *p == 0x2e) assert(!reg[0x14]);
     if (*p == 0x17) {
         assert(reg[0x14] == 129 && len == reg[0x15]*2u && len <= sizeof(fifo));
@@ -70,6 +74,7 @@ int main(int argc, char **argv) {
     #define IS(x) (!strcmp(argv[1], (x)))
     uint32_t now = IS("wrap") ? UINT32_MAX - 1700 : 0;
     timeout = IS("start");
+    reset_wait = IS("delay") ? 17 : 0;
     legacy = IS("legacy");
     for (int i = 0; i < 40 && !reg[0x14]; i++, now += 50) assert(!muse_motion_tick(now));
     assert(muse_motion_active());
@@ -95,6 +100,10 @@ int main(int argc, char **argv) {
         fifo[23] = 192;
         assert(muse_motion_tick(now + 150));
         assert(muse_motion_wake_count() == 1 && !reg[0x14]);
+        return 0;
+    }
+    if (IS("delay")) {
+        assert(!reset_wait && resets == 1 && bursts == 20);
         return 0;
     }
     if (IS("button")) asleep = false;

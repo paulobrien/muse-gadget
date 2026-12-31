@@ -13,11 +13,25 @@ The 32 MiB 1.75C trial uses GPIO21 for wake on motion. The rectangular board nee
 
 [The input task](../../sdk/esp32/components/muse/muse_input.c) replaces the 1 s rest or 10 s Wi-Fi nap timeout with the motion poll interval. With lift enabled, normal standby checks every 50 ms. [The driver](../../sdk/esp32/components/muse/boards/qmi8658_motion.c) reads status and then six bytes for each fresh acceleration sample. The round overnight run showed 39.9 I²C1 lock acquisitions per second, 24.5 light-sleep cycles per second and 87% in light sleep. These are whole-system counters. A lock acquisition is not a transaction count or a measurement of energy.
 
-## 1.8 local 1.3.17 trial
+## 1.8 local 1.3.18 trial
+
+On 31 December 2026 the 1.8 V2 timed out twice during the first FIFO
+reset on 1.3.17. The driver reported `fifo_error=1` and resumed 50 ms
+polling. The signed local build `1.3.18+gaac676bc` allows up to 36 status
+checks instead of six, returning on acknowledgement. Its SHA-256 is
+`0a1295616151bb48cc1cd1079fae80fe3fa8de7a459ab6db1138943e7f52b5d9`.
+
+With the board face up on USB, two sleep cycles collected 505 samples
+in 152 batches. Waking the screen by USB stopped batching. Putting the
+screen back to sleep restarted it with no reported errors. These checks
+establish that the sensor returns data. Compare energy use on battery
+against the [1.3.15 baseline](../../docs/battery.md#31-december-2026-baseline).
+
+### Earlier 1.3.17 trial
 
 The signed local build is `1.3.17+g06b2c4b5`. Its app is 3,084,288 bytes
 and its SHA-256 is `0b3f78e4648c19b7298fc06fcd391329e2c57774d6fed8b890c19f6a4521a5b0`.
-The build is a candidate for testing after the existing overnight run.
+Use 1.3.18 for the unplugged trial.
 Export both [battery histories](../../docs/battery.md#run-an-overnight-comparison)
 before restarting either board.
 

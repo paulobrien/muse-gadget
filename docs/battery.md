@@ -16,6 +16,24 @@ The signed square trial `1.3.9+g45dc1f04` reported DCDC1 and ALDO1 awake, asleep
 
 The square booted online, passed the peripheral check, decoded and rendered the avatar, accepted an injected swipe, opened Battery, returned Home and cycled sleep and wake. The local speaker and microphone loopback returned tone levels above the measured noise floor at all eight gain settings. Volume and microphone gain were restored. A real voice call and an unplugged run are separate checks.
 
+## 31 December 2026 baseline
+
+Both gadgets ran on battery for about 9 h 38 min with no battery restarts.
+They had a 60 s screen timeout, lift on, face-down quiet off, Auto rotation
+and Hey Muse off when checked over USB.
+
+| Board | Firmware | Gauge | Settled voltage | Screen off | Light sleep | I²C1 lock acquisitions/s |
+| --- | --- | --- | --- | --- | --- | --- |
+| Round 1.75C | 1.3.11 | 95 → 92% | 4090 → 4064 mV | 99.5% | 97.6% | 3.98 |
+| Square 1.8 V2 | 1.3.15 | 100 → 53% | 4082 → 3788 mV | 99.4% | 89.4% | 57.88 |
+
+Settled voltages are medians from 10–30 minutes after unplugging and
+10–30 minutes before reconnecting. The square still polled its sensor
+every 50 ms. For the [FIFO trial](../experiments/motion/README.md#18-local-1318-trial)
+compare against the square's 4.88 percentage points per hour at similar
+charge levels. Lock counts cover the shared bus. They cannot establish
+which component drew current.
+
 ## Run an overnight comparison
 
 1. On each gadget, open **Settings → Battery**. Scroll to the two charts. The level comes from the AXP2101 gauge. Voltage is the chip's separate battery measurement. **Full** means the charger has reported completion, even if the gauge reads 95%. **USB idle** means the external supply is present without confirmed completion.
