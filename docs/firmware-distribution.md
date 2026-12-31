@@ -110,6 +110,8 @@ The automatic check expected all six poses. It timed out while the gadgets refre
 
 ### Hosted 1.4.4 preview
 
+Use the [1.4.4 release source](https://github.com/paulobrien/muse-gadget/tree/v1.4.4) and its pinned SDK to reproduce this build. Subsequent host test and help text changes do not affect the published images.
+
 Both USB and OTA use the same signed application for each board. The release
 uses SDK [164e2302](https://github.com/paulobrien/muse-gadget-sdk/commit/164e2302476fc4017a8d11cd68e2ef18ffd65a07).
 Enhanced speech is the default. Original stays available. Both images support
