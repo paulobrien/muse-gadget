@@ -4,9 +4,15 @@
 
 Yes, with a 2.4 GHz phone hotspot. Save it as [another network](boards.md#personal-settings-in-144) before leaving home. With no connection you can still record [Voice Notes](voice-notes.md) and send them manually later. **Bluetooth → Phone setup** on the public 1.4.4 build handles provisioning. It cannot carry voice.
 
-## Local 1.5.4 candidate
+## Local 1.5.5 candidate
 
 The 1.8 V2 and 32 MiB 1.75C now share the Wi-Fi-first phone voice profile. The square has passed spoken fallback and locked-phone tests on earlier builds. On the round board, verify both routes on hardware before relying on it away from home. The public installer remains on 1.4.4. The 16 MiB round model is excluded.
+
+### Avatar checks for 1.5.5
+
+Both targets incorporate the animation memory changes from [SDK #1019](https://github.com/meta/muse-gadget-sdk/pull/1019). The player keeps the full validated pack when it fits. When it can free enough space by retaining only the current clip, it reloads the pack on the next change of pose. If a previous frame prevents that load, the player releases cached frames and retries once. A frame already in use by the display remains valid until its reader finishes.
+
+After the first boot, try a personal avatar with several poses. Switch between idle, talking and working while the phone is connected. Swipe to another page and back, then sleep and wake the gadget. Check that animation resumes without sticking on the previous pose. Repeat once over Bluetooth with Wi-Fi off after confirming the update slot. The model and gateway settings should survive the update.
 
 ### First round installation
 
@@ -39,7 +45,7 @@ The [SDK Live Call implementation](../sdk/esp32/components/muse_gadget_ble/READM
 
 ### What works away from Wi-Fi
 
-| Feature | Expected with BT showing on 1.5.4 |
+| Feature | Expected with BT showing on 1.5.5 |
 | --- | --- |
 | Ask a question | Hold Talk and release to send. Keep the phone nearby, online and running Muse. The answer plays on the gadget. Try locking the phone after connecting. |
 | Live Call | A short Talk press requests a phone session with a compatible client. Hands-free calls and wake-word calls still need Wi-Fi. |
@@ -71,11 +77,11 @@ After replacing a pairing, check **Auto updates** in the avatar settings. If it 
 Build from a clean SDK checkout with the signing setup configured locally. These commands create local files only.
 
 ```powershell
-.\Build-Muse.ps1 -Board s3-18 -Experimental -PublicPreview -WakeWord -BluetoothVoice -ReleaseVersion 1.5.4
-python flasher/release.py s3-18 1.5.4 --wake-word --bluetooth-voice
+.\Build-Muse.ps1 -Board s3-18 -Experimental -PublicPreview -WakeWord -BluetoothVoice -ReleaseVersion 1.5.5
+python flasher/release.py s3-18 1.5.5 --wake-word --bluetooth-voice
 
-.\Build-Muse.ps1 -Board s3-175c -Experimental -PublicPreview -WakeWord -BluetoothVoice -RoundTermination25 -ReleaseVersion 1.5.4
-python flasher/release.py s3-175c 1.5.4 --wake-word --bluetooth-voice --round-termination-25
+.\Build-Muse.ps1 -Board s3-175c -Experimental -PublicPreview -WakeWord -BluetoothVoice -RoundTermination25 -ReleaseVersion 1.5.5
+python flasher/release.py s3-175c 1.5.5 --wake-word --bluetooth-voice --round-termination-25
 ```
 
 The signed app and manifest are `community.bin` and `community.ota` under `sdk/esp32/build-bt18` or `sdk/esp32/build-bt175c`. The round build retains the [guarded termination setting](battery.md). The image declares the model and gadget audio (flags 5). The BLE queue and BLE updater are disabled. The 1.4.4 community updater requires model-only flags (4) and rejects this image. Use USB for the trial. A public rollout needs a migration plan before changing the feed. The candidate accepts subsequent signed community updates with the matching board and profile.
@@ -118,7 +124,7 @@ The [official SDK](https://github.com/meta/muse-gadget-sdk) supports a separate 
 | Move out of Wi-Fi during a call | No supported handover of an active call was found. Start another turn after the phone connects. |
 | Send a long note, update firmware or fetch an outfit | The phone does not provide general internet access in this profile. Use 1.4.4 and Wi-Fi for these tasks. |
 
-The [router](../sdk/esp32/components/muse_gadget_ble/mg_route.c) decides per press. Both hybrid profiles select Wi-Fi first. The [voice session](../sdk/esp32/components/muse/muse_chat_session.cpp) can queue a request before its connection is ready. On both 1.5.4 builds, the [talk button and home screen](../sdk/esp32/components/muse/muse_voice.c) share a readiness check. A clean idle close allows direct voice. A failed connection keeps the phone preferred during retries until direct voice recovers. The earlier experimental profile requires an open direct session to prefer Wi-Fi. Without a ready phone, Wi-Fi can still reconnect on demand. A lost connection during a turn will not automatically resend your speech. The SDK also offers a [phone-backed device session](../sdk/esp32/components/muse_gadget_ble/README.md#device-session) on BLE-only builds. Those turn off the existing Wi-Fi service, including its updater. A phone-backed session is a separate project if we later need more than voice.
+The [router](../sdk/esp32/components/muse_gadget_ble/mg_route.c) decides per press. Both hybrid profiles select Wi-Fi first. The [voice session](../sdk/esp32/components/muse/muse_chat_session.cpp) can queue a request before its connection is ready. On both 1.5.5 builds, the [talk button and home screen](../sdk/esp32/components/muse/muse_voice.c) share a readiness check. A clean idle close allows direct voice. A failed connection keeps the phone preferred during retries until direct voice recovers. The earlier experimental profile requires an open direct session to prefer Wi-Fi. Without a ready phone, Wi-Fi can still reconnect on demand. A lost connection during a turn will not automatically resend your speech. The SDK also offers a [phone-backed device session](../sdk/esp32/components/muse_gadget_ble/README.md#device-session) on BLE-only builds. Those turn off the existing Wi-Fi service, including its updater. A phone-backed session is a separate project if we later need more than voice.
 
 ## Why this stays separate
 

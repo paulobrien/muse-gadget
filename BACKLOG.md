@@ -100,14 +100,16 @@ The two daily Wi-Fi test boards are the Waveshare S3-18 V2 and the round 32 MiB 
 
 - [ ] Follow up on [upstream installer PR #890](https://github.com/meta/muse-gadget-sdk/pull/890) and test the stock installer on a backed-up V2 board. See [firmware distribution](docs/firmware-distribution.md).
 - [x] Upstream merged round rotation, avatar refresh, layering, mic corners and Latest Reply (#984-987 and #989). Fold the newer touch and charger guards from #1029, #1030 and #1037 into the local builds.
-- [ ] When review space opens, recheck CI for [live audio diagnostics #1020](https://github.com/meta/muse-gadget-sdk/pull/1020). Resolve the [round idle position #988](https://github.com/meta/muse-gadget-sdk/pull/988) conflict and check the latest layout before promotion.
+- [x] Adapt [animation memory recovery #1019](https://github.com/meta/muse-gadget-sdk/pull/1019) to the local decoder and Bluetooth frame cache on both boards.
+- [ ] Track [live audio diagnostics #1020](https://github.com/meta/muse-gadget-sdk/pull/1020) and [round idle placement #988](https://github.com/meta/muse-gadget-sdk/pull/988) through review.
+- [ ] Validate the [next upstream candidates](docs/upstream.md) on hardware. Start with the low-memory white background mask and the square V2 touch scan rate.
 - [ ] Review outstanding upstream comments and retest changes against the pinned SDK before refreshing the fork. Keep board-specific settings separate from reusable fixes.
 - [ ] Verify the phone Wi-Fi setup portal, timeout, cancellation and recovery on a second network. Keep network details and screenshots private.
 - [ ] Check that the parent repo pins the tested SDK commit and that a clean checkout reproduces the firmware.
 
 ## Parked
 
-- [x] Demonstrate Wi-Fi → Bluetooth → Wi-Fi on the square, including a locked-phone Bluetooth test. Combine voice fallback with long Voice Notes in the [integrated candidate](docs/ble-investigation.md#local-154-candidate). Keep the BLE offline queue disabled.
+- [x] Demonstrate Wi-Fi → Bluetooth → Wi-Fi on the square, including a locked-phone Bluetooth test. Combine voice fallback with long Voice Notes in the [integrated candidate](docs/ble-investigation.md#local-155-candidate). Keep the BLE offline queue disabled.
 - [ ] Run the [round USB checks](docs/ble-investigation.md#first-round-installation) and test both builds on cellular, after leaving and returning to phone range, and overnight. Verify pairing, voice opt-out, long notes, wake words, Wi-Fi calls and rollback. Plan the 1.4.4 updater transition from model-only flags before publishing. Phone setup that replaces an owner can still erase local data.
 
 Keep test notes free of credentials, personal media and recordings. Move verified work to the relevant guide with the tested revision.
