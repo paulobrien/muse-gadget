@@ -22,7 +22,7 @@ class SquareMemory(unittest.TestCase):
         with TemporaryDirectory() as tmp:
             exe = Path(tmp) / "probe"
             args = ["g++", "-std=c++17", "-x", "c++"] if cpp else ["gcc", "-std=c11", "-x", "c"]
-            subprocess.run([*args, "-O2", "-Wall", "-Werror", "-DCONFIG_MUSE_SQUARE_BT_VOICE=1",
+            subprocess.run([*args, "-O2", "-Wall", "-Werror", "-DCONFIG_MUSE_AMOLED_BT_VOICE=1",
                             "-o", exe, "-"], input=source, text=True, check=True)
             subprocess.run([exe], check=True, timeout=10)
 

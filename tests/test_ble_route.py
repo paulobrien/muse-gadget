@@ -16,7 +16,7 @@ CC = shlex.split(os.environ.get("CC", "cc"))
 
 class BluetoothRoute(unittest.TestCase):
     @unittest.skipUnless(shutil.which(CC[0]), "requires a host C compiler")
-    def test_square_voice_switch_and_transport(self):
+    def test_amoled_voice_switch_and_transport(self):
         def function(file, declaration):
             source = (MG / file).read_text()
             start = source.index(declaration + "\n{")
@@ -159,7 +159,7 @@ int main(void) {
             subprocess.run([str(exe)], check=True)
 
     @unittest.skipUnless(shutil.which(CC[0]), "requires a host C compiler")
-    def test_square_wifi_first_after_idle_and_during_failure_recovery(self):
+    def test_amoled_wifi_first_after_idle_and_during_failure_recovery(self):
         def function(file, name):
             source = (MG.parent / "muse" / file).read_text(encoding="utf8")
             start = source.index(name + "\n{")
@@ -172,7 +172,7 @@ int main(void) {
 #include <string.h>
 #include "mg_route.h"
 #define CONFIG_MUSE_GADGET_BLE_ROUTE_WIFI_FIRST 1
-#define CONFIG_MUSE_SQUARE_BT_VOICE 1
+#define CONFIG_MUSE_AMOLED_BT_VOICE 1
 #define CONFIG_MUSE_HATCH 1
 #define CONFIG_MUSE_REALTIME_VOICE 1
 #define portENTER_CRITICAL(x)
@@ -264,7 +264,7 @@ int main(void) {
 }
 '''
         with tempfile.TemporaryDirectory() as tmp:
-            path = Path(tmp) / "square.c"
+            path = Path(tmp) / "amoled.c"
             path.write_text(code)
             exe = path.with_suffix(".exe" if os.name == "nt" else "")
             subprocess.run([*CC, "-std=c11", "-Wall", "-Werror", "-I", str(MG / "include"),

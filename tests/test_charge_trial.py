@@ -94,7 +94,9 @@ int main(void) {
         int rc=enable_round_termination();
         assert((rc==ESP_OK)==(i==0x11) && !writes);
     }
-    const uint8_t invalid[][2]={{0x62,10},{0x64,3},{0x67,0xa6},{0,0x30},
+    reset(); switch_at=8; next=4048;
+    assert(enable_round_termination()!=ESP_OK && !writes);
+    const uint8_t invalid[][2]={{0,0x18},{0,0x08},{0x62,10},{0x64,3},{0x67,0xa6},{0,0x30},
         {0,0x39},{0,0x3a},{0,0x3c},{1,0x3b},{1,0x36},{1,0x73}};
     for (unsigned i=0;i<sizeof(invalid)/sizeof(*invalid);i++) {
         reset(); regs[invalid[i][0]]=invalid[i][1];

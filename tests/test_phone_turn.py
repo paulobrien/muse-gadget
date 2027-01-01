@@ -30,7 +30,7 @@ class PhoneTurn(unittest.TestCase):
 #include <assert.h>
 #include <stdatomic.h>
 #include <stdbool.h>
-#define CONFIG_MUSE_SQUARE_BT_VOICE 1
+#define CONFIG_MUSE_AMOLED_BT_VOICE 1
 typedef enum { FACE_NONE, FACE_THINKING, FACE_RESPONDING } face_t;
 enum { MG_ROUTE_BLE, MG_ROUTE_WIFI, MUSE_VOICE_VIEW_SPEAKING };
 static face_t s_face;

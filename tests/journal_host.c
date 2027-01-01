@@ -275,7 +275,7 @@ int main(void)
     }
     assert(!v.capacity && !action(J_RECORD).ready);
     assert(action(J_CHECK).count==J_SLOTS);
-#if CONFIG_MUSE_SQUARE_BT_VOICE
+#if CONFIG_MUSE_AMOLED_BT_VOICE
     /* Eight notes with two pages each. A browse hit still has to read and
      * verify both selected pages, even after a full directory scan. */
     flash_reads=0;
@@ -290,7 +290,7 @@ int main(void)
     assert(!muse_journal_select(3));
     muse_journal_run();
     muse_journal_view(&v);
-#if CONFIG_MUSE_SQUARE_BT_VOICE
+#if CONFIG_MUSE_AMOLED_BT_VOICE
     assert(flash_reads==2);
 #endif
     assert(v.frames==165 && v.ordinal==5 && v.choices[4].seconds==4 && posts==10);

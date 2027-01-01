@@ -154,7 +154,7 @@ class Journal(unittest.TestCase):
                 subprocess.run([exe], check=True, timeout=10)
 
     def test_square_note_directory(self):
-        self.run_journal("-DCONFIG_MUSE_SQUARE_BT_VOICE=1")
+        self.run_journal("-DCONFIG_MUSE_AMOLED_BT_VOICE=1")
 
     def test_offline_capture_recovery_and_manual_send(self):
         self.run_journal()

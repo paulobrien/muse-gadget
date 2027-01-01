@@ -144,6 +144,8 @@ The voltage reader now checks the upper byte on both sides of the low byte and r
 
 One round unit running 1.4.0 reported 95% and constant-voltage charging at 4098 mV in all three preflight samples. The test enabled the existing 25 mA stop condition without increasing the voltage or current limits. The first USB sample after the signed local 1.4.1 build booted showed register 0x63 at 0x11, `charge_done=true`, `charging=false`, 4097 mV and a raw gauge of 100%. All 31 follow-up readings over 60.5 seconds stayed at 100% and done, ranging from 4091 to 4098 mV. The 4100 mV target, 200 mA limit and timer register 0xE6 were unchanged. The device reconnected and retained 1.4.0 in the other slot.
 
+The local 1.5.4 build also requires the USB-present bit before enabling termination. If the first high-low-high voltage read changes across the sample, the firmware skips the write for this boot. The display may still retry a reading.
+
 On reconnection the history showed 99% and charging at 4031 mV. It recorded 100% and done at 4090 mV 178 seconds later. A live check confirmed charge completion and the same 0x11 setting.
 
 This verifies completion twice near the top of charge on one unit. We did not measure actual current, independently verify the sealed cell voltage or identify its part number. Confirm the cell specification and investigate the earlier voltage outlier before broader use. The result does not establish discharge accuracy or behaviour over repeated charging cycles.

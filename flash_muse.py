@@ -85,12 +85,15 @@ def verify_conversation(config, *, wake_word=False, bluetooth_voice=False):
     forbidden = {'CONFIG_MUSE_GADGET_BLE_AUDIO=y', 'CONFIG_MUSE_GADGET_BLE_STANDALONE=y'}
     if bluetooth_voice:
         if not wake_word:
-            raise SystemExit("Bluetooth voice requires the full square wake profile.")
+            raise SystemExit("Bluetooth voice requires the full wake profile.")
+        boards = {'CONFIG_MUSE_BOARD_WAVESHARE_S3_18=y', 'CONFIG_MUSE_BOARD_WAVESHARE_S3_175C=y'}
+        if len(boards.intersection(config)) != 1:
+            raise SystemExit("Bluetooth voice requires one supported AMOLED board.")
         forbidden.remove('CONFIG_MUSE_GADGET_BLE_AUDIO=y')
         forbidden.update({'CONFIG_MUSE_GADGET_BLE_QUEUE=y', 'CONFIG_MUSE_GADGET_BLE_SMP=y',
                           'CONFIG_MUSE_GADGET_AUTOMATION=y', 'CONFIG_MUSE_GADGET_TEST_BUILD=y'})
         required.update('CONFIG_MUSE_' + option + '=y' for option in (
-            'BOARD_WAVESHARE_S3_18', 'SQUARE_BT_VOICE', 'GADGET_BLE_AUDIO', 'GADGET_BLE_LIVE_CALL', 'GADGET_BLE_ROUTE_WIFI_FIRST',
+            'AMOLED_BT_VOICE', 'GADGET_BLE_AUDIO', 'GADGET_BLE_LIVE_CALL', 'GADGET_BLE_ROUTE_WIFI_FIRST',
             'GADGET_KEEP_WIFI_OWNER', 'GADGET_BLE_LC3', 'WAKEWORD_STARTS_CALL', 'SCREEN_ROTATION',
             'MOTION_GESTURES', 'LATEST_REPLY', 'BOOTGUARD', 'HATCH_COMPACT_BUFFERS'))
         required.update({'# CONFIG_MUSE_GADGET_BLE_SMP is not set', '# CONFIG_MUSE_GADGET_BLE_QUEUE is not set'})

@@ -13,7 +13,13 @@ typedef void (*lv_indev_read_cb_t)(lv_indev_t *, lv_indev_data_t *);
 #define ESP_OK 0
 #define ESP_LOGW(...) ((void)0)
 #define LV_INDEV_STATE_PRESSED 1
-#define lv_indev_active() NULL
+static lv_indev_t *active;
+#define lv_indev_active() active
+#define LV_INDEV_STATE_RELEASED 0
+static struct {bool gone, unsure;} s_muse_lcd_touch;
+static bool muse_ui_touch_swiped(void) {return false;}
+static void muse_input_touch_unread(void) {}
+static void muse_lcd_touch_lose(void) {s_muse_lcd_touch.gone=true;}
 #define lv_event_get_user_data(e) (e)
 #define lv_indev_get_read_timer(i) (i)
 #define lv_timer_ready(t) (++*(t))
@@ -55,6 +61,12 @@ static lv_indev_read_cb_t installed;
 #define lv_timer_set_period(t, ms) (period = (ms))
 #define lv_display_add_event_cb(d, cb, code, i) assert((d) && (code) == LV_EVENT_FLUSH_START)
 #include "touch.inc"
+static void read_touch(lv_indev_t *input, lv_indev_data_t *out) {
+    active = input;
+    *out = (lv_indev_data_t){0};
+    touch_read(input, out);
+    active = NULL;
+}
 
 int main(void) {
     touch_speed(true);
@@ -86,36 +98,38 @@ int main(void) {
     touch_between_strips(&input);
     device.point.x = 155;
     touch_between_strips(&input);
-    assert(reads == 1 && input == 1);
-    touch_read(&input, &out);
+    assert(reads == 2 && input == 1);
+    read_touch(&input, &out);
     assert(out.state && out.point.x == 70 && out.continue_reading && reg && !s_retry);
-    touch_read(&input, &out);
-    assert(out.state && out.point.x == 155 && !out.continue_reading && s_downs == 1);
+    read_touch(&input, &out);
+    assert(out.state && out.point.x == 155 && out.continue_reading && s_downs == 1);
+    read_touch(&input, &out);
+    assert(out.state && out.point.x == 155 && !out.continue_reading);
     touch_between_strips(&input);
-    assert(reads == 2);
+    assert(reads == 3);
     device.state = 0;
-    touch_read(&input, &out);
+    read_touch(&input, &out);
     assert(!out.state);
     // Short tap that ended during the frame.
     device.state = 1;
     touch_between_strips(&input);
     device.state = 0;
-    touch_read(&input, &out);
+    read_touch(&input, &out);
     assert(out.state && out.continue_reading);
-    touch_read(&input, &out);
+    read_touch(&input, &out);
     assert(!out.state && s_early == 2);
     // A new pairing prompt or a long stall discards old contact.
     device.state = 1;
     touch_between_strips(&input);
     ++seq;
     device.state = 0;
-    touch_read(&input, &out);
+    read_touch(&input, &out);
     assert(!out.state);
     device.state = 1;
     touch_between_strips(&input);
     now += 110000;
     device.state = 0;
-    touch_read(&input, &out);
+    read_touch(&input, &out);
     assert(!out.state && s_early == 2);
     touch_pause(true);
     assert(period == LV_DEF_REFR_PERIOD);

@@ -40,6 +40,36 @@ class Glass(unittest.TestCase):
             subprocess.run([exe], check=True)
 
     @unittest.skipUnless(shutil.which("gcc"), "requires GCC")
+    def test_reply_expansion_keeps_a_readable_prefix(self):
+        with tempfile.TemporaryDirectory() as d:
+            exe = Path(d) / "reply_text"
+            source = r"""
+#include <assert.h>
+#include <string.h>
+#include "muse_text.h"
+int main(void) {
+    char fits[12] = "\xc2\xbd pounds";
+    muse_text_prepare_reply(fits, sizeof fits, false);
+    assert(!strcmp(fits, "1/2 pounds"));
+    char full[12] = "\xc2\xbd teaspoon";
+    muse_text_prepare_reply(full, sizeof full, false);
+    assert(!strcmp(full, "1/2 teas..."));
+    muse_text_keep_latin();
+    char utf8[11] = "\xc2\xbd a\xc3\xa9wxyz";
+    muse_text_prepare_reply(utf8, sizeof utf8, false);
+    assert(!strcmp(utf8, "1/2 a\xc3\xa9..."));
+    char tiny[3] = "\xc2\xbc";
+    muse_text_prepare_reply(tiny, sizeof tiny, false);
+    assert(!tiny[0]);
+}
+"""
+            subprocess.run(["gcc", "-std=c11", "-Wall", "-Wextra", "-Werror", "-I", str(MUSE),
+                            "-include", str(MUSE.parents[1] / "tests" / "host_compat.h"),
+                            str(MUSE / "muse_text.c"), "-x", "c", "-", "-o", str(exe)],
+                           input=source, text=True, check=True)
+            subprocess.run([exe], check=True)
+
+    @unittest.skipUnless(shutil.which("gcc"), "requires GCC")
     def test_reply_layout(self):
         ui = (MUSE / "muse_ui.c").read_text(encoding="utf8")
         start = ui.index("static bool fits_across(")
@@ -61,10 +91,10 @@ class Glass(unittest.TestCase):
                             "-I", str(MUSE), str(MUSE / "muse_glass.c"),
                             str(Path(__file__).with_name("glass.c")), "-lm", "-o", str(exe)], check=True)
             subprocess.run([str(exe)], check=True)
-            for board, dual in (("S3_18", 0), ("S3_18", 1), ("S3_175C", 0)):
+            for board, dual in (("S3_18", 0), ("S3_18", 1), ("S3_175C", 0), ("S3_175C", 1)):
                 subprocess.run(["gcc", "-O2", "-std=c11", "-Wall", "-Wextra", "-Werror",
                                 f"-DCONFIG_MUSE_BOARD_WAVESHARE_{board}=1",
-                                f"-DCONFIG_MUSE_SQUARE_BT_VOICE={dual}",
+                                f"-DCONFIG_MUSE_AMOLED_BT_VOICE={dual}",
                                 "-I", str(MUSE), str(MUSE / "muse_glass.c"),
                                 str(Path(__file__).with_name("glass_edge.c")), "-lm", "-o", str(exe)], check=True)
                 subprocess.run([str(exe)], check=True)

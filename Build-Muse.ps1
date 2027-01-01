@@ -16,8 +16,8 @@ param(
 $ErrorActionPreference = 'Stop'
 $env:PYTHONUTF8 = '1'
 $Board = $Board.ToLowerInvariant()
-if ($BluetoothVoice -and ($Board -ne 's3-18' -or !$Experimental -or !$PublicPreview -or !$WakeWord -or $Hybrid)) {
-    throw 'Use -BluetoothVoice with -Experimental -PublicPreview -WakeWord and board s3-18 only.'
+if ($BluetoothVoice -and ($Board -notin 's3-18','s3-175c' -or !$Experimental -or !$PublicPreview -or !$WakeWord -or $Hybrid)) {
+    throw 'Use -BluetoothVoice with -Experimental -PublicPreview -WakeWord and board s3-18 or s3-175c.'
 }
 if ($RoundTermination25 -and ($Board -ne 's3-175c' -or !$PublicPreview -or !$WakeWord)) {
     throw 'The guarded 25 mA cutoff requires the signed 1.75C wake build.'
@@ -92,7 +92,7 @@ if ($PublicPreview) {
     $versionArg = @("-DPROJECT_VER=$ReleaseVersion+g$sha")
     if ($BluetoothVoice) {
         $defaults += ';' + (Join-Path $PSScriptRoot 'sdkconfig.hybrid').Replace('\','/')
-        $defaults += ';' + (Join-Path $PSScriptRoot 'sdkconfig.square-fallback').Replace('\','/')
+        $defaults += ';' + (Join-Path $PSScriptRoot 'sdkconfig.amoled-fallback').Replace('\','/')
     }
     $defaults += ';' + (Join-Path $PSScriptRoot 'sdkconfig.community').Replace('\','/')
     if (!$Experimental -or $Board -notin 's3-18','s3-175c' -or $Hybrid -or $MeasureEcho -or $AecDelayChunks -or $LiveVoice) {
@@ -104,13 +104,13 @@ if ($PublicPreview) {
     # IDF remaps __FILE__ under the source root, including generated dependencies.
     # Keep this separate from the local build used for identical-app reinstalls.
     $folder = if ($Board -eq 's3-175c') { 'build-pc' } else { 'build-pub' }
-    if ($BluetoothVoice) { $folder = 'build-bt18' }
+    if ($BluetoothVoice) { $folder = if ($Board -eq 's3-175c') { 'build-bt175c' } else { 'build-bt18' } }
     if ($RoundTermination25) {
-        $folder = 'build-iterm'
+        if (!$BluetoothVoice) { $folder = 'build-iterm' }
         $defaults += ';' + (Join-Path $PSScriptRoot 'sdkconfig.round-iterm').Replace('\','/')
     }
     $build = "$PSScriptRoot/sdk/esp32/$folder".Replace('\','/')
-    $log = Join-Path $PSScriptRoot $(if ($BluetoothVoice) { 'build-bt18.log' } else { 'build-public.log' })
+    $log = Join-Path $PSScriptRoot $(if ($BluetoothVoice) { "$folder.log" } else { 'build-public.log' })
 }
 if (Test-Path "$build/sdkconfig") {
     if ((Get-Content "$build/sdkconfig") -notcontains $model) { throw "Build directory belongs to a different board: $build" }
@@ -132,6 +132,7 @@ if (($LiveVoice -or $Experimental) -and (Test-Path "$build/sdkconfig")) {
         $updated = $updated.TrimEnd() + "`nCONFIG_MUSE_GADGET_BLE_ROUTE_WIFI_FIRST=y`n"
     }
     if ($BluetoothVoice) {
+        $updated = $updated.Replace('CONFIG_MUSE_SQUARE_BT_VOICE=', 'CONFIG_MUSE_AMOLED_BT_VOICE=')
         $updated = $updated.Replace('# CONFIG_MUSE_HATCH_COMPACT_BUFFERS is not set', 'CONFIG_MUSE_HATCH_COMPACT_BUFFERS=y')
     }
     if ($PublicPreview) {
@@ -207,7 +208,7 @@ try {
         if ($Experimental -and !$Hybrid -and ($cfg -notcontains 'CONFIG_MUSE_S3_CONVERSATION=y' -or
             ($cfg -contains 'CONFIG_MUSE_GADGET_BLE_AUDIO=y') -ne [bool]$BluetoothVoice)) { throw 'Unexpected conversation or Bluetooth profile' }
         if ($BluetoothVoice) {
-            $settings += 'CONFIG_MUSE_SQUARE_BT_VOICE=y', 'CONFIG_MUSE_GADGET_BLE_LIVE_CALL=y', 'CONFIG_MUSE_GADGET_BLE_ROUTE_WIFI_FIRST=y',
+            $settings += 'CONFIG_MUSE_AMOLED_BT_VOICE=y', 'CONFIG_MUSE_GADGET_BLE_LIVE_CALL=y', 'CONFIG_MUSE_GADGET_BLE_ROUTE_WIFI_FIRST=y',
                 'CONFIG_MUSE_GADGET_KEEP_WIFI_OWNER=y', 'CONFIG_MUSE_GADGET_BLE_LC3=y', 'CONFIG_MUSE_HATCH_COMPACT_BUFFERS=y',
                 '# CONFIG_MUSE_GADGET_BLE_QUEUE is not set', '# CONFIG_MUSE_GADGET_BLE_SMP is not set'
             if ($cfg -match '^CONFIG_MUSE_(GADGET_BLE_STANDALONE|GADGET_AUTOMATION|GADGET_TEST_BUILD)=y$') {

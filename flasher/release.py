@@ -36,7 +36,7 @@ def board_id(board):
 
 def identity(data, board, version, *, bluetooth_voice=False):
     require(re.fullmatch(VERSION, version), "Unexpected version")
-    require(not bluetooth_voice or board == "s3-18", "Bluetooth voice is square-only")
+    require(not bluetooth_voice or board in ("s3-18", "s3-175c"), "Unsupported Bluetooth voice board")
     require(data[48:80] == version.encode().ljust(32, b"\0") and data[80:92] == b"muse-gadget\0",
             "Unexpected firmware version or project")
     name = board_id(board).encode()
@@ -95,12 +95,13 @@ def validate_release(board, version, data, feed, *, bluetooth_voice=False):
 
 
 def sign(board, release, *, wake_word=False, round_termination_25=False, bluetooth_voice=False):
+    require(board in BUILDS, "Unsupported board")
     if round_termination_25:
         require(board == "s3-175c" and wake_word, "Wrong board or profile for guarded termination")
     build = ROOT / "sdk/esp32" / ("build-iterm" if round_termination_25 else BUILDS[board])
     if bluetooth_voice:
-        require(board == "s3-18" and wake_word, "Bluetooth voice needs the square wake build")
-        build = ROOT / "sdk/esp32/build-bt18"
+        require(board in ("s3-18", "s3-175c") and wake_word, "Bluetooth voice needs the AMOLED wake build")
+        build = ROOT / "sdk/esp32" / ("build-bt175c" if board == "s3-175c" else "build-bt18")
     git = ["git", "-C", str(ROOT / "sdk")]
     require(not subprocess.check_output(git+["status", "--porcelain"]), "Dirty SDK")
     revision = subprocess.check_output(git+["rev-parse", "HEAD"], text=True).strip()
@@ -154,7 +155,7 @@ if __name__ == "__main__":
     parser.add_argument("release")
     parser.add_argument('--wake-word', action='store_true', help='Expect the opt-in Hey Muse and long Voice Notes build')
     parser.add_argument('--round-termination-25', action='store_true', help='Sign the guarded 1.75C charge cutoff build')
-    parser.add_argument('--bluetooth-voice', action='store_true', help='Sign the square Wi-Fi-first build')
+    parser.add_argument('--bluetooth-voice', action='store_true', help='Sign the AMOLED Wi-Fi-first build')
     args = parser.parse_args()
     sign(args.board, args.release, wake_word=args.wake_word, round_termination_25=args.round_termination_25,
          bluetooth_voice=args.bluetooth_voice)
