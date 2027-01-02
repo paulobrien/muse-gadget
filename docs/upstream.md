@@ -2,17 +2,21 @@
 
 Compared against [SDK 8b63a27d](https://github.com/meta/muse-gadget-sdk/tree/8b63a27d1fde7e272b6b047c7ad4b6eb77ac4991). Recheck the open queue and the current board drivers before submission. Each change below can stand alone without the community installer, animation gateway or theme.
 
-## First two proposals
+## Submitted changes
 
-1. **Keep white-background removal working under memory pressure.** With the SDK's optional white matte enabled, a 466 by 466 image needs an 868,624-byte flood-fill queue. If that allocation fails, store parent directions in the one-byte-per-pixel alpha mask while walking the background. Keep the normal edge softening and colour correction. Keep the usual retry when the mask or final display copy cannot fit. This covers one cause of a white background on wake. A device trace would be needed to attribute a particular flash to it.
+Each branch starts from [SDK e937f7a1](https://github.com/meta/muse-gadget-sdk/tree/e937f7a1e5d025dd1ae85926de707501215a13fb). All three passed the full 371-module SDK suite locally with no skips. Each built for the default C5 and the relevant Waveshare target. Hardware checks on the upstream builds remain open.
+
+1. [#1067](https://github.com/meta/muse-gadget-sdk/pull/1067) **Keep white-background removal working under memory pressure.** With the SDK's optional white matte enabled, a 466 by 466 image needs an 868,624-byte flood-fill queue. If that allocation fails, store parent directions in the one-byte-per-pixel alpha mask while walking the background. Keep the normal edge softening and colour correction. Keep the usual retry when the mask or final display copy cannot fit. This covers one cause of a white background on wake. A device trace would be needed to attribute a particular flash to it.
 
    A local prototype against the pinned SDK passed the seven matte and conformance tests. In 10,104 synthetic cases the queue and in-place paths agreed on every mask byte, removed and softened pixel counts, and whether the matte applied. The RGB source stayed unchanged. A 466 by 466 synthetic example took about 1.4 ms per mask in place versus 0.9 ms with the queue on the host. Keep the faster path when possible. Measure on the ESP32 before proposing a change to defaults.
 
-2. **Reduce first-touch latency on the square 1.8 V2.** [#1029](https://github.com/meta/muse-gadget-sdk/pull/1029) handles touch while drawing. The controller itself can still be asleep at first contact. The [V2 driver](../sdk/esp32/components/muse/boards/board_waveshare_s3_18.c) disables CST820 auto-sleep while the display is awake, reads the setting back and restores it for standby. Preserve an existing setting and retry a failed first read on a valid touch report. Limit this to the CST820. Check fast swipes after idle, failed reads, sleep current and wake by touch. Leave V1 and round boards alone.
+2. [#1065](https://github.com/meta/muse-gadget-sdk/pull/1065) **Reduce first-touch latency on the square 1.8 V2.** [#1029](https://github.com/meta/muse-gadget-sdk/pull/1029) handles touch while drawing. The controller itself can still be asleep at first contact. The [V2 driver](../sdk/esp32/components/muse/boards/board_waveshare_s3_18.c) disables CST820 auto-sleep while the display is awake, reads the setting back and restores it for standby. Preserve an existing setting and retry a failed first read on a valid touch report. Limit this to the CST820. Check fast swipes after idle, failed reads, sleep current and wake by touch. Leave V1 and round boards alone.
+
+3. [#1066](https://github.com/meta/muse-gadget-sdk/pull/1066) **Fold a question without answering.** A right swipe on the options panel or a choice folds it on release. Options reopens the question. LVGL tests cover dragging over an answer, vertical scrolling and reopening. Pairing and confirmation screens keep their existing controls.
 
 ## Smaller follow-ups and design questions
 
-- **Dismiss a question without answering.** Upstream already lets a tap outside the choices fold the panel. Add Back and a right swipe to the [options view](../sdk/esp32/components/muse/muse_options_ui.c). Verify that releasing over an answer cannot select it after a swipe. Exclude pairing and confirmation screens.
+- Consider a physical Back action for the options panel on boards with a suitable key.
 - **Offer a Wi-Fi-first voice policy.** Discuss with maintainers before changing routing. Keep existing policies available. Pin each press to one transport, including release, so a phone cannot start a second call while the direct session connects. Exercise a locked phone, Wi-Fi loss and reconnection.
 - **Treat motion wake as two board contributions.** The 32 MiB round board uses the sensor interrupt on GPIO21. The square V2 batches readings in its FIFO. Verify routing, standby current, spurious wakes and missed lifts on each revision before making a power claim.
 

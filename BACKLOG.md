@@ -63,6 +63,9 @@ The two daily Wi-Fi test boards are the Waveshare S3-18 V2 and the round 32 MiB 
 
 ## Community installer and releases
 
+- [x] Publish the Paul Design System installer with [Pocket-Dongle-S3 Home Link](flasher/README.md#pocket-dongle-s3-home-link) and preserve both signed Waveshare 1.4.4 releases.
+- [ ] Test the combined installer on a physical Pocket-Dongle-S3, including the private backup, reboot, token entry and phone pairing.
+
 - [x] Build a [loopback installer preview](flasher/README.md) for S3-18 V2 with a verified local backup, firmware checks, boot confirmation and USB token setup. Test the flow with simulated hardware in Chrome.
 - [x] Verify the Chrome backup against an independent full flash read on the S3-18 V2. Both 16 MiB files matched byte for byte.
 - [x] Retest the app-only install on a paired S3-18 V2 in Chrome. The note, settings and full flash checks passed before automatic restart. Muse reconnected with the personal animation running.
@@ -102,7 +105,7 @@ The two daily Wi-Fi test boards are the Waveshare S3-18 V2 and the round 32 MiB 
 - [x] Upstream merged round rotation, avatar refresh, layering, mic corners and Latest Reply (#984-987 and #989). Fold the newer touch and charger guards from #1029, #1030 and #1037 into the local builds.
 - [x] Adapt [animation memory recovery #1019](https://github.com/meta/muse-gadget-sdk/pull/1019) to the local decoder and Bluetooth frame cache on both boards.
 - [ ] Track [live audio diagnostics #1020](https://github.com/meta/muse-gadget-sdk/pull/1020) and [round idle placement #988](https://github.com/meta/muse-gadget-sdk/pull/988) through review.
-- [ ] Validate the [next upstream candidates](docs/upstream.md) on hardware. Start with the low-memory white background mask and the square V2 touch scan rate.
+- [ ] Validate the [submitted SDK changes](docs/upstream.md#submitted-changes) on hardware. Check the low-memory white background mask, the first V2 swipe after idle and folding a question without selecting an answer.
 - [ ] Review outstanding upstream comments and retest changes against the pinned SDK before refreshing the fork. Keep board-specific settings separate from reusable fixes.
 - [ ] Verify the phone Wi-Fi setup portal, timeout, cancellation and recovery on a second network. Keep network details and screenshots private.
 - [ ] Check that the parent repo pins the tested SDK commit and that a clean checkout reproduces the firmware.
