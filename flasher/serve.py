@@ -20,7 +20,7 @@ class Handler(SimpleHTTPRequestHandler):
             self.send_error(404)
             return None
         if (self.headers.get("Host") != f"127.0.0.1:{PORT}" or
-                not re.fullmatch(r"/(?:index\.html|installer\.js|redeem\.js|style\.css|device\.svg|notices\.txt|[0-9a-f]{64}\.bin)?", self.path)):
+                not re.fullmatch(r"/(?:index\.html|installer\.js|redeem\.js|theme\.js|pds\.css|screen-home\.png|style\.css|device\.svg|notices\.txt|[0-9a-f]{64}\.bin)?", self.path)):
             self.send_error(404)
             return None
         if self.path == "/":

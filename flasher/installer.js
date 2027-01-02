@@ -1,11 +1,14 @@
 import { md5 } from '@noble/hashes/legacy.js'
 import { bytesToHex } from '@noble/hashes/utils.js'
 
+import pocket from './pocket.json' with { type: 'json' }
+
 const MiB = 1024 * 1024
 const upperStart = 16 * MiB
 function supported(build) {
   return (build?.board === 's3-18' && build.flash_mb === 16) ||
-    (build?.board === 's3-175c' && build.flash_mb === 32)
+    (build?.board === 's3-175c' && build.flash_mb === 32) ||
+    (build?.board === pocket.board && build.flash_mb === 16)
 }
 
 // esptool-js 0.7.1 detects capacity but does not send SPI_SET_PARAMS.
@@ -54,13 +57,22 @@ function requireThat(ok, message) {
 }
 
 export async function loadImages(manifest, fetchPart) {
-  requireThat(supported(manifest) &&
-    manifest.profile === 'wifi-conversation' && ['local-test','community-preview'].includes(manifest.channel) &&
-    manifest.parts.length === 4 && manifest.parts[1].sha256 === tableHash,
-    'This build does not match a supported board layout.')
+  requireThat(supported(manifest) && Array.isArray(manifest.parts), 'Unsupported board or capacity.')
+  const dongle = manifest.board === pocket.board
+  if (dongle) {
+    requireThat(manifest.profile === pocket.profile && manifest.version === pocket.version &&
+      manifest.channel === pocket.channel && manifest.parts.length === pocket.parts.length &&
+      pocket.parts.every(({ offset, size, sha256 }, i) =>
+        manifest.parts[i]?.offset === offset && manifest.parts[i].size === size && manifest.parts[i].sha256 === sha256),
+      'This Home Link build differs from the verified Pocket-Dongle release.')
+  } else {
+    requireThat(manifest.profile === 'wifi-conversation' && ['local-test','community-preview'].includes(manifest.channel) &&
+      manifest.parts.length === 4 && manifest.parts[1].sha256 === tableHash,
+      'This build does not match a supported board layout.')
+  }
   const images = []
   for (const [i, part] of manifest.parts.entries()) {
-    const [address, limit] = layout[i]
+    const [address, limit] = dongle ? [pocket.parts[i].offset, pocket.parts[i].size] : layout[i]
     requireThat(part.offset === address && part.size > 0 && part.size <= limit &&
       part.size % 4 === 0 && /^[a-f0-9]{64}$/.test(part.sha256) &&
       part.path === part.sha256 + '.bin', 'Unexpected image layout.')
@@ -69,7 +81,7 @@ export async function loadImages(manifest, fetchPart) {
       'A firmware file failed verification. Rebuild and reload the installer.')
     if (i === 1) requireThat(data.length === 0xc00, 'Invalid partition table size.')
     if (i === 2) requireThat(data.length === limit && data.every(b => b === 255), 'Invalid slot selection.')
-    if (i === 0 || i === 3) requireThat(data[0] === 0xe9 && data[12] === 9 &&
+    if (i === 0 || i === manifest.parts.length - 1) requireThat(data[0] === 0xe9 && data[12] === 9 &&
       data[13] === 0 && data[3] >> 4 === (manifest.flash_mb === 32 ? 5 : 4), 'Wrong chip or flash size in image.')
     images.push({ address, data })
   }
@@ -159,6 +171,8 @@ export function session(loader, build, { reinstallOnly = false, readOnly = false
   const size = build.flash_mb * MiB
   const flashName = build.flash_mb + 'MB'
   const selected = build.board
+  const dongle = selected === pocket.board
+  requireThat(!dongle || !(reinstallOnly || readOnly), 'This mode is only for Waveshare voice gadgets.')
   let upperHash, factory = false
   let state = 'new'
   let identity, original
@@ -185,7 +199,13 @@ export function session(loader, build, { reinstallOnly = false, readOnly = false
   }
   async function classify(bytes, hash, filename) {
     // ESP-IDF emits a 0xc00-byte table inside its 4 KiB sector.
-    const matched = await digest(bytes.subarray(0x10000, 0x10c00)) === tableHash
+    const table = await digest(bytes.subarray(0x10000, 0x10c00))
+    // The S3 and 16 MiB flash size alone cannot distinguish these boards.
+    if (dongle ? table === tableHash : table === pocket.parts[1].sha256) {
+      state = 'held'
+      throw new BackupHeld('Verified ' + filename + '. The installed layout belongs to a different board family. Check the model before continuing.')
+    }
+    const matched = table === (dongle ? pocket.parts[1].sha256 : tableHash)
     const audio = bytes.subarray(journal[0], journal[0] + journal[1])
     if (size > upperStart) {
       upperHash = checksum(bytes.subarray(upperStart))
@@ -193,7 +213,7 @@ export function session(loader, build, { reinstallOnly = false, readOnly = false
         'Both flash halves read identically. Cannot verify 32 MiB addressing. No firmware written.')
     }
     const hasNoteHeader = new DataView(audio.buffer, audio.byteOffset).getUint32(0, true) === 0x314e564d
-    if (reinstallOnly || hasNoteHeader || (matched && !blank(audio))) {
+    if (reinstallOnly || hasNoteHeader || (!dongle && matched && !blank(audio))) {
       if (!matched || !hasNoteHeader || !knownJournal(audio) || !await exactReinstall(bytes, build)) {
         state = 'held'
         throw new BackupHeld('Verified ' + filename + '. The audio partition contains data. This build cannot safely reinstall around it. No firmware was written.')

@@ -59,9 +59,13 @@ def finish(site, profiles):
 def check(site, profiles):
     from release import validate_release
     targets = {"s3-18": 16, "s3-175c": 32}
-    if set(profiles) != set(targets):
+    import pocket
+    if set(profiles) != set(targets) | {pocket.BOARD} or profiles.get(pocket.BOARD) != pocket.PROFILE:
         raise SystemExit("Unexpected public board list")
     files = {"index.html", "installer.js", "redeem.js", "device.svg", "style.css", "notices.txt", "404.html", "_headers"}
+    files.update({"pds.css", "theme.js", "screen-home.png"})
+    pocket.check_parts(site)
+    files.update(part["path"] for part in pocket.PROFILE["parts"])
     for board, size in targets.items():
         manifest = profiles[board]
         if (manifest["channel"] != "community-preview" or manifest["board"] != board or

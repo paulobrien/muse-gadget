@@ -46,6 +46,7 @@ const test = (name, fn) => register(manifest.board + ' ' + name, fn)
 const images = await loadImages(manifest, file)
 const capacity = manifest.flash_mb * 1024 * 1024
 const round = manifest.board === 's3-175c'
+const pocket = manifest.board === 'pocket-dongle-s3'
 function fixture() {
   const memory = new Uint8Array(capacity).fill(255)
   if (round) memory[capacity - 1] = 73
@@ -75,7 +76,7 @@ function fixture() {
     writes: 0,
     writeFlash(options) {
       assert.equal(options.eraseAll, false)
-      assert.deepEqual(options.fileArray.map(f => f.address), [0x20000, 0x1d000, 0x10000, 0])
+      assert.deepEqual(options.fileArray.map(f => f.address), pocket ? [0x20000, 0x19000, 0x17000, 0x10000, 0] : [0x20000, 0x1d000, 0x10000, 0])
       for (const [index, {address, data}] of options.fileArray.entries()) {
         assert.equal(options.calculateMD5Hash(data), hash(data))
         options.reportProgress(index, data.length, data.length)
@@ -100,6 +101,52 @@ function fixture() {
   } }
   const backup = () => current.backup(folder, noop, new AbortController().signal)
   return { loader, current, handle, memory, backup }
+}
+
+if (preview && !round) test('rejects the other 16 MiB family after backup', async () => {
+  const f = fixture()
+  const other = profiles[pocket ? 's3-18' : 'pocket-dongle-s3']
+  f.memory.set(await file(other.parts[1].path), 0x10000)
+  await f.current.inspect()
+  await assert.rejects(f.backup(), /different board family/)
+  assert.equal(f.loader.writes, 0)
+})
+if (pocket) {
+  test('requires all five pinned Home Link parts and the correct capacity', async () => {
+    for (const patch of [{ flash_mb: 32 }, { version: 'changed' }, { profile: 'wifi-conversation' },
+      { parts: manifest.parts.slice(0, 4) },
+      { parts: manifest.parts.map((p, i) => i === 3 ? {...p, offset: 0x1d000} : p) }]) {
+      await assert.rejects(loadImages({ ...manifest, ...patch }, file))
+    }
+    const f = fixture()
+    f.loader.detectFlashSize = () => '32MB'
+    await assert.rejects(f.current.inspect(), /size mismatch/)
+  })
+  test('backs up, requires consent and verifies a Home Link install without erasing settings', async () => {
+    const f = fixture()
+    await f.current.inspect()
+    assert.ok((await f.backup()).matched)
+    await assert.rejects(f.current.install(manifest, file, false, noop))
+    assert.equal(f.loader.writes, 0)
+    await f.current.install(manifest, file, true, noop)
+    assert.equal(f.loader.writes, 5)
+    assert.equal(f.current.state, 'verified')
+    assert.equal(f.memory[0x11000], 17)
+    assert.equal(f.memory[0x420000], 21)
+  })
+  test('a damaged Home Link image stops before writing', async () => {
+    const f = fixture()
+    f.memory.fill(255, 0x10000, 0x11000)
+    await f.current.inspect()
+    assert.equal((await f.backup()).matched, false)
+    await assert.rejects(f.current.install(manifest, async path => {
+      const bytes = await file(path)
+      if (path === manifest.parts[4].path) bytes[0] ^= 1
+      return bytes
+    }, true, noop), /verification/)
+    assert.equal(f.loader.writes, 0)
+  })
+  return
 }
 
 test('read-only sessions cannot enter either install path, even on verification failure', async () => {

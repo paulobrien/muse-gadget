@@ -69,6 +69,13 @@ def prepare(public=False, board_only=None, *, wake_word=False, round_termination
             (stage / part["path"]).write_bytes(data)
         profiles[board] = info
         print("Prepared", board, info["version"])
+    build_site(stage, profiles, public)
+
+
+def build_site(stage, profiles, public):
+    if public:
+        from pocket import BOARD, stage_pocket
+        profiles[BOARD] = stage_pocket(stage)
     (stage / "profiles.json").write_text(json.dumps(profiles), encoding="utf-8")
     subprocess.run(["node", "build.mjs"] + (["--public"] if public else []), cwd=HERE, check=True)
     if public:
@@ -84,5 +91,20 @@ if __name__ == "__main__":
     parser.add_argument("--wake-word", action="store_true", help="Expect signed builds with optional wake listening")
     parser.add_argument("--round-termination-25", action="store_true",
                         help="Use the guarded 1.75C charger build for USB and OTA")
+    parser.add_argument("--refresh-site", action="store_true", help="Reuse both staged signed AMOLED releases")
     args = parser.parse_args()
-    prepare(args.public, args.board, wake_word=args.wake_word, round_termination_25=args.round_termination_25)
+    if args.refresh_site:
+        if not args.public or args.board or args.wake_word or args.round_termination_25:
+            parser.error("Use --refresh-site with --public only")
+        from preview import STAGE
+        from release import validate_release
+        previous = json.loads((STAGE / "profiles.json").read_text(encoding="utf-8"))
+        profiles = {}
+        for board in ("s3-18", "s3-175c"):
+            info = previous[board]
+            app = (STAGE / info["parts"][-1]["path"]).read_bytes()
+            validate_release(board, info["version"], app, (STAGE / (board + ".ota")).read_bytes())
+            profiles[board] = info
+        build_site(STAGE, profiles, True)
+    else:
+        prepare(args.public, args.board, wake_word=args.wake_word, round_termination_25=args.round_termination_25)

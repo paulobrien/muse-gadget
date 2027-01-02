@@ -11,8 +11,9 @@ HERE = Path(__file__).resolve().parents[1]
 SITE = HERE / ".stage/preview/site" if PREVIEW else HERE / "dist"
 
 
-def check(round_board=False):
-    start = URL + ("?board=s3-175c" if round_board else "")
+def check(round_board=False, dongle=False):
+    model = "pocket-dongle-s3" if dongle else "s3-175c" if round_board else "s3-18"
+    start = URL + ("?board=" + model if round_board or dongle else "")
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel="chrome", headless=True)
         page = browser.new_page()
@@ -36,20 +37,26 @@ def check(round_board=False):
           }})
           window.showDirectoryPicker = () => { throw Error('unexpected picker') }
         """)
-        page.goto(start + "#wake")
-        page.locator("#examples").wait_for(state="visible", timeout=5000)
-        assert ("1.75C" if round_board else "1.8") in page.locator("#pairedModel").inner_text()
-        assert page.locator("#write").is_hidden() and page.locator("#connect").is_hidden()
-        assert not errors, errors
-        page.goto(start + "#voice-notes")
-        page.reload()
-        page.locator("#noteText").wait_for(state="visible", timeout=5000)
+        if dongle:
+            page.goto(start + "#wake")
+            assert page.locator("#connect").is_disabled()
+            assert page.locator("#avatars").is_hidden()
+            assert page.locator("#error").is_visible()
+        else:
+            page.goto(start + "#wake")
+            page.locator("#examples").wait_for(state="visible", timeout=5000)
+            assert ("1.75C" if round_board else "1.8") in page.locator("#pairedModel").inner_text()
+            assert page.locator("#write").is_hidden() and page.locator("#connect").is_hidden()
+            assert not errors, errors
+            page.goto(start + "#voice-notes")
+            page.reload()
+            page.locator("#noteText").wait_for(state="visible", timeout=5000)
         page.goto(start)
         page.reload()  # Removing a fragment alone leaves the settings panel open.
         page.wait_for_timeout(300)
         if PREVIEW:
             assert page.locator("#preview").is_visible()
-            assert "Public preview" in page.locator("#version").inner_text()
+            assert ("Home Link" if dongle else "Public preview") in page.locator("#version").inner_text()
             if "--round-termination-25" in sys.argv:
                 assert ("25 mA" in page.locator("#preview").inner_text()) == round_board
         if HOSTED:
@@ -59,11 +66,14 @@ def check(round_board=False):
             page.set_viewport_size(dict(width=width, height=height))
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
             if "--screens" in sys.argv:
-                page.screenshot(path=str(HERE / ".stage" / f"preview-{width}-{round_board}.png"), full_page=True)
-        assert page.get_by_text("In testing").filter(visible=True).count() == (1 if PREVIEW else 2)
-        model = "s3-175c" if round_board else "s3-18"
+                page.screenshot(path=str(HERE / ".stage" / f"preview-{width}-{model}.png"), full_page=True)
+        assert page.locator('[data-board="pocket-dongle-s3"]').is_visible() == PREVIEW
+        assert page.locator("html").get_attribute("data-theme") == "fun"
+        page.locator('[data-mode="dark"]').click()
+        assert page.locator("html").evaluate("el=>el.classList.contains('dark')")
+        page.locator('[data-mode="auto"]').click()
         assert page.locator('.model[aria-pressed="true"]').get_attribute('data-board') == model
-        assert ("1.75C" if round_board else "1.8") in page.locator('#marking').inner_text()
+        assert ("Pocket-Dongle" if dongle else "1.75C" if round_board else "1.8") in page.locator('#marking').inner_text()
         if round_board:
             page.locator("#revision").check()
             page.locator('[data-board="s3-18"]').click()
@@ -93,44 +103,45 @@ def check(round_board=False):
                 assert route.fetch().body() == bundle.encode()
             route.fulfill(content_type="text/javascript", body=bundle + "\n" + simulated)
         page.route(URL + "installer.js", simulated_loader)
-        page.goto(start + "#wake")
-        page.reload()
-        # Feed Chrome's real MediaRecorder from Web Audio, never the host microphone.
-        page.evaluate("""() => {
-          const context = new AudioContext()
-          window.testTracks = []
-          navigator.mediaDevices.getUserMedia = async () => {
-            await context.resume()
-            const dst = context.createMediaStreamDestination()
-            const tone = context.createOscillator()
-            tone.connect(dst)
-            const t = context.currentTime + .4
-            tone.frequency.setValueAtTime(300, t)
-            tone.frequency.linearRampToValueAtTime(900, t + .9)
-            tone.start(t)
-            tone.stop(t + .9)
-            window.testTracks.push(...dst.stream.getTracks())
-            return dst.stream
-          }
-        }""")
-        page.locator("#record").click()
-        page.locator("#takeStatus").filter(has_text="Speak now").wait_for(timeout=5000)
-        page.locator("#record").click()
-        assert page.evaluate("testTracks.length === 1 && testTracks[0].readyState === 'ended'")
-        for n in range(1, 5):
+        if not dongle:
+            page.goto(start + "#wake")
+            page.reload()
+            # Feed Chrome's real MediaRecorder from Web Audio, never the host microphone.
+            page.evaluate("""() => {
+              const context = new AudioContext()
+              window.testTracks = []
+              navigator.mediaDevices.getUserMedia = async () => {
+                await context.resume()
+                const dst = context.createMediaStreamDestination()
+                const tone = context.createOscillator()
+                tone.connect(dst)
+                const t = context.currentTime + .4
+                tone.frequency.setValueAtTime(300, t)
+                tone.frequency.linearRampToValueAtTime(900, t + .9)
+                tone.start(t)
+                tone.stop(t + .9)
+                window.testTracks.push(...dst.stream.getTracks())
+                return dst.stream
+              }
+            }""")
             page.locator("#record").click()
-            page.locator("#capture .done").nth(n-1).wait_for(timeout=7500)
-        assert page.evaluate("testTracks.length === 5 && testTracks.every(t => t.readyState === 'ended')")
-        assert page.locator("#phrase").is_enabled()
-        assert all(url.startswith(URL) for url in requests)
-        page.locator("#phrase").click()
-        page.locator("#avatarResult").filter(has_text="enable My phrase").wait_for(timeout=8000)
-        assert page.locator("#phrase").is_disabled() and page.locator("#capture .done").count() == 0
-        assert not errors, errors
-        if "--settings-only" in sys.argv:
-            browser.close()
-            print("Settings links, microphone cancellation, recording and USB phrase setup passed.", model)
-            return
+            page.locator("#takeStatus").filter(has_text="Speak now").wait_for(timeout=5000)
+            page.locator("#record").click()
+            assert page.evaluate("testTracks.length === 1 && testTracks[0].readyState === 'ended'")
+            for n in range(1, 5):
+                page.locator("#record").click()
+                page.locator("#capture .done").nth(n-1).wait_for(timeout=7500)
+            assert page.evaluate("testTracks.length === 5 && testTracks.every(t => t.readyState === 'ended')")
+            assert page.locator("#phrase").is_enabled()
+            assert all(url.startswith(URL) for url in requests)
+            page.locator("#phrase").click()
+            page.locator("#avatarResult").filter(has_text="enable My phrase").wait_for(timeout=8000)
+            assert page.locator("#phrase").is_disabled() and page.locator("#capture .done").count() == 0
+            assert not errors, errors
+            if "--settings-only" in sys.argv:
+                browser.close()
+                print("Settings links, microphone cancellation, recording and USB phrase setup passed.", model)
+                return
         page.goto(start)
         page.reload()
         assert page.evaluate("window.checkSplitFrame()")
@@ -138,7 +149,7 @@ def check(round_board=False):
         page.locator("#connect").click()
         page.locator("#save").click(timeout=5000)
         page.locator("#confirm").wait_for(timeout=25000)
-        assert page.locator("#filename").inner_text().startswith("private-s3-")
+        assert page.locator("#filename").inner_text().startswith("private-" + model + "-")
         assert not page.evaluate("window.writes")
         assert page.evaluate("window.testBackupSize()") == (32 if round_board else 16) * 1024 * 1024
         assert page.locator("#write").is_disabled()
@@ -153,12 +164,19 @@ def check(round_board=False):
         page.evaluate("window.badBoot = false")
         page.locator("#retry").click()
         page.locator("#token").wait_for(timeout=5000)
-        assert page.evaluate("window.writes") == [0x20000, 0x1d000, 0x10000, 0]
+        assert page.evaluate("window.writes") == ([0x20000, 0x19000, 0x17000, 0x10000, 0] if dongle else [0x20000, 0x1d000, 0x10000, 0])
         page.locator("#token").fill("mgst" + "_" + "A" * 43)
         page.locator("#send").click()
         page.get_by_text("Token saved.", exact=False).wait_for(timeout=5000)
         assert page.locator("#token").input_value() == ""
         assert page.evaluate("localStorage.length + sessionStorage.length") == 0
+        if dongle:
+            assert "BOOT" in page.locator("#pair").inner_text()
+            assert page.locator("#afterPair").is_hidden()
+            assert not errors, errors
+            browser.close()
+            print("Pocket-Dongle backup, five writes, boot retry and pairing passed.")
+            return
         page.goto(start + "#reinstall")
         page.reload()
         page.locator("#revision").check()
@@ -280,6 +298,9 @@ def check(round_board=False):
 
 
 if __name__ == "__main__":
-    check()
-    if PREVIEW:
-        check(True)
+    if "--dongle" not in sys.argv:
+        check()
+        if PREVIEW:
+            check(True)
+    if PREVIEW and "--settings-only" not in sys.argv:
+        check(dongle=True)

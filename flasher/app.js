@@ -12,14 +12,17 @@ const requested = new URLSearchParams(location.search).get('board') ?? 's3-18'
 const available = Object.hasOwn(profiles, requested)
 const manifest = profiles[available ? requested : 's3-18']
 const round = manifest.board === 's3-175c'
+const dongle = manifest.board === 'pocket-dongle-s3'
+const specialMode = ['#reinstall', '#verify', '#avatars', '#wake', '#voice-notes'].includes(location.hash)
 const expectedBoard = 'Waveshare ESP32-S3-Touch-AMOLED-' + (round ? '1.75C' : '1.8')
 const models = document.querySelectorAll('.model[data-board]')
 for (const model of models) {
   const id = model.dataset.board
   if (!Object.hasOwn(profiles, id)) continue
+  model.hidden = false
   model.setAttribute('aria-pressed', String(id === requested))
   model.onclick = () => {
-    if (id !== requested) location.assign('?board=' + id + location.hash)
+    if (id !== requested) location.assign('?board=' + id + (id === 'pocket-dongle-s3' || dongle ? '' : location.hash))
   }
 }
 $('revision').checked = false
@@ -38,10 +41,28 @@ if (round) {
     $('preview').append(' On matching 4.10 V / 200 mA boards, this firmware enables the existing 25 mA charge cutoff. It can persist after rollback. Check battery compatibility before installing.')
   }
 }
+if (dongle) {
+  const image = document.querySelector('aside img')
+  image.src = 'screen-home.png'
+  image.alt = 'Example Home Link screen with local network information'
+  document.querySelector('aside').classList.add('dongle')
+  document.querySelector('.spec strong').textContent = 'Pocket-Dongle-S3'
+  document.querySelector('.spec span').textContent = '160 \u00d7 80 LCD \u00b7 16 MiB flash'
+  $('kind').textContent = 'Home Link'
+  $('target').textContent = 'Pocket-Dongle-S3'
+  $('profile').textContent = 'Home Link'
+  $('avatars').hidden = $('afterPair').hidden = true
+  $('marking').textContent = 'My USB stick is the Pocket-Dongle-S3 0.96\u2033 with 16 MiB flash and 8 MiB PSRAM.'
+  $('preview').querySelector('strong').textContent = 'Experimental Home Link'
+  $('preview').querySelector('a').previousSibling.textContent =
+    ' \u00b7 Connects Muse to your home network. For a first install, unplug the dongle, hold BOOT, plug it in and release BOOT. Use desktop Chrome or Edge and your '
+  $('scope').textContent = 'This writes Home Link firmware, the partition table, slot selection, radio data and bootloader. Other data may become inaccessible. Keep your full backup.'
+  $('pair').textContent = 'In Muse, allow community devices and add a gadget. Press BOOT once to confirm pairing on the dongle, then choose Wi-Fi in Muse.'
+}
 const supported = window.isSecureContext && navigator.serial && window.showDirectoryPicker
 const settingsOnly = manifest.channel === 'settings-only'
-const reinstallOnly = !settingsOnly && location.hash === '#reinstall'
-const readOnly = !settingsOnly && location.hash === '#verify'
+const reinstallOnly = !dongle && !settingsOnly && location.hash === '#reinstall'
+const readOnly = !dongle && !settingsOnly && location.hash === '#verify'
 let board, port, loader, controller, busy = false, lost = false
 let appOnly = false, factory = false
 const normal = Object.fromEntries(['installTitle','scope','consent','write'].map(id => [id, $(id).textContent]))
@@ -50,6 +71,7 @@ const preview = manifest.channel === 'community-preview'
 $('version').textContent = (reinstallOnly ? 'App-only test · ' : preview ? 'Public preview · ' : 'Local test build · ') + manifest.version
 $('preview').hidden = !preview
 $('build').textContent = manifest.version
+if (dongle) $('version').textContent = 'Home Link \u00b7 USB preview \u00b7 ' + manifest.version
 if (settingsOnly) {
   $('version').textContent = 'Local USB settings · No firmware installation'
   $('revision').closest('label').hidden = $('connect').hidden = $('connect').nextElementSibling.hidden = true
@@ -85,10 +107,10 @@ function warn(message) {
 }
 function buttons() {
   for (const model of models) model.disabled = busy || !Object.hasOwn(profiles, model.dataset.board)
-  $('avatars').disabled = $('afterPair').disabled = busy || !available || !navigator.serial
+  $('avatars').disabled = $('afterPair').disabled = busy || !available || dongle || !navigator.serial
   for (const id of ['save','reuse','send','done','exit','revision','confirm','clearDemo','token','retry']) $(id).disabled = busy
   $('cancel').disabled = busy && !controller
-  $('connect').disabled = settingsOnly || busy || !available || !supported || !$('revision').checked
+  $('connect').disabled = (dongle && specialMode) || settingsOnly || busy || !available || !supported || !$('revision').checked
   $('write').disabled = busy || !$('confirm').checked || (factory && !$('clearDemo').checked) || board?.state !== 'saved'
 }
 function progress(text, fraction) {
@@ -139,7 +161,7 @@ async function run(task) {
 }
 $('revision').onchange = $('confirm').onchange = $('clearDemo').onchange = buttons
 $('connect').onclick = () => run(async () => {
-  if (settingsOnly) return
+  if (settingsOnly || (dongle && specialMode)) return
   lost = false
   port = await navigator.serial.requestPort()
   progress('Checking chip and flash…')
@@ -243,6 +265,10 @@ $('send').onclick = async () => {
     progress('Waiting for the gadget…')
     try {
       await sendSdkToken(port, token)
+      if (dongle) {
+        $('pair').textContent = 'Token saved. Add a community gadget in Muse and press BOOT once when asked to confirm. Choose Wi-Fi in Muse. Once connected, press BOOT to change screens or twice to rotate.'
+        return
+      }
       $('pair').textContent = 'Token saved. Allow community devices in Muse, add your gadget and follow the Wi-Fi prompts.'
     } catch {
       warn('No confirmation. Check the gadget has started and is still connected to this port, then enter the token again.')
@@ -259,15 +285,22 @@ navigator.serial?.addEventListener('disconnect', event => {
 window.addEventListener('beforeunload', event => {
   if (busy || board) { event.preventDefault(); event.returnValue = true }
 })
-avatarSetup(() => show(4), () => show(0), expectedBoard)
+if (!dongle) avatarSetup(() => show(4), () => show(0), expectedBoard)
 show(0)
 buttons()
-if (location.hash === '#avatars' && navigator.serial) $('avatars').click()
-if (['#wake', '#voice-notes'].includes(location.hash) && available && navigator.serial) {
+if (!dongle && location.hash === '#avatars' && navigator.serial) $('avatars').click()
+if (!dongle && ['#wake', '#voice-notes'].includes(location.hash) && available && navigator.serial) {
   $('avatars').click()
   const section = $(location.hash.slice(1))
   section.open = true
   section.scrollIntoView({ block: 'start' })
 }
 if (!available) warn('This board is unavailable. Select a supported model above.')
+else if (dongle && specialMode) {
+  warn('That shortcut only works with a Waveshare voice gadget. Select a Waveshare model or return to the Home Link installer.')
+  const link = document.createElement('a')
+  link.href = '?board=pocket-dongle-s3'
+  link.textContent = ' Open Home Link'
+  $('error').append(link)
+}
 else if (!supported) warn('Use desktop Chrome or Edge on localhost or HTTPS for Web Serial and local backup access.')

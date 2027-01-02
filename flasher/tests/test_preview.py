@@ -8,6 +8,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from preview import HEADERS, check
+import pocket
 
 
 class PreviewTest(TestCase):
@@ -18,7 +19,7 @@ class PreviewTest(TestCase):
         home = patch.object(Path, "home", return_value=self.site)
         home.start()
         self.addCleanup(home.stop)
-        for name in ("index.html", "installer.js", "redeem.js", "device.svg", "style.css", "notices.txt", "404.html"):
+        for name in ("index.html", "installer.js", "redeem.js", "device.svg", "style.css", "pds.css", "theme.js", "screen-home.png", "notices.txt", "404.html"):
             (self.site / name).write_bytes(b"static")
         (self.site / "_headers").write_text(HEADERS)
         parts = []
@@ -36,8 +37,25 @@ class PreviewTest(TestCase):
         self.manifest = dict(channel="community-preview", board="s3-18", profile="wifi-conversation", version="test",
                              flash_mb=16, parts=parts)
         self.profiles = {"s3-18": self.manifest, "s3-175c": dict(self.manifest, board="s3-175c", flash_mb=32)}
+        app = bytearray(100)
+        app[48:52] = b"test"
+        app.extend(b"muse-gadget-pocket-dongle-s3")
+        name = sha256(app).hexdigest()
+        (self.site / (name + ".bin")).write_bytes(app)
+        pin = patch("pocket.PROFILE", dict(pocket.PROFILE, version="test",
+                    parts=[dict(path=name + ".bin", size=len(app), sha256=name)]))
+        self.profiles[pocket.BOARD] = pin.start()
+        self.addCleanup(pin.stop)
         check(self.site, self.profiles)
         self.assertEqual(self.verifier.call_count, 2)
+
+    def test_dongle_profile_is_required_and_pinned(self):
+        self.profiles[pocket.BOARD] = dict(pocket.PROFILE, version="other")
+        with self.assertRaises(SystemExit):
+            check(self.site, self.profiles)
+        del self.profiles[pocket.BOARD]
+        with self.assertRaises(SystemExit):
+            check(self.site, self.profiles)
 
     def test_charger_notice_must_match_board_and_firmware(self):
         for board in ("s3-18", "s3-175c"):

@@ -8,7 +8,8 @@ const settings = process.argv.includes('--settings')
 if (settings && preview) throw Error('Settings are local only')
 const stage = preview ? '.stage/preview' : '.stage'
 const out = settings ? stage + '/settings' : preview ? stage + '/site' : 'dist'
-const expected = preview || settings ? ['s3-18', 's3-175c'] : ['s3-18']
+const amoled = ['s3-18', 's3-175c']
+const expected = preview ? [...amoled, 'pocket-dongle-s3'] : settings ? amoled : ['s3-18']
 const profilePath = settings ? out + '/profiles.json' : stage + '/profiles.json'
 if (settings) {
   await mkdir(out, { recursive: true })
@@ -24,7 +25,7 @@ for (const name of await readdir(out)) {
   if (/^[a-f0-9]{64}\.bin$/.test(name)) await unlink(out + '/' + name)
 }
 if (preview) {
-  for (const board of expected) await copyFile(stage + '/' + board + '.ota', out + '/' + board + '.ota')
+  for (const board of amoled) await copyFile(stage + '/' + board + '.ota', out + '/' + board + '.ota')
 }
 for (const part of Object.values(profiles).flatMap(profile => profile.parts)) {
   if (!/^[a-f0-9]{64}\.bin$/.test(part.path)) throw Error('Unexpected image name')
@@ -36,8 +37,8 @@ for (const part of Object.values(profiles).flatMap(profile => profile.parts)) {
 await build({ entryPoints: ['app.js'], bundle: true, platform: 'browser', format: 'esm',
   alias: { 'muse-profiles': resolve(profilePath) },
   outfile: out + '/installer.js', target: 'chrome110', legalComments: 'inline' })
-for (const path of ['index.html','style.css','device.svg','redeem.js']) await copyFile(path, out + '/' + path)
-const deps = ['../sdk/LICENSE','node_modules/esptool-js/LICENSE','node_modules/pako/LICENSE',
+for (const path of ['index.html','style.css','device.svg','redeem.js','theme.js','screen-home.png','pds.css']) await copyFile(path, out + '/' + path)
+const deps = ['pds-LICENSE.txt','../sdk/LICENSE','node_modules/esptool-js/LICENSE','node_modules/pako/LICENSE',
   'node_modules/atob-lite/LICENSE.md','node_modules/@noble/hashes/LICENSE',
   '../sdk/web-flasher/vendor/esp-web-tools/LICENSE-GPL-2.0']
 let notices = 'Community test build. Includes Muse SDK and Espressif tooling.\n'

@@ -10,7 +10,9 @@ Turn a Waveshare ESP32-S3 touchscreen into a voice companion for your Muse. Talk
 
 [Get started](#get-started) · [Use](#use) · [Privacy](#privacy-and-data) · [Troubleshooting](#troubleshooting) · [Develop](#develop) · [Deploy](#deploy) · [Known limits](#known-limits) · [Contributing](#contributing) · [Licence](#licence-and-credits)
 
-![The USB installer showing the selected 1.8 V2, the unavailable 1.75 and the 32 MiB 1.75C](docs/images/installer.png)
+![The USB installer showing the selected 1.8 V2, the 32 MiB 1.75C and the Pocket-Dongle-S3](docs/images/installer.png)
+
+Using a **Pocket-Dongle-S3**? Follow the [experimental Home Link instructions](flasher/README.md#pocket-dongle-s3-home-link) for that USB stick. The voice features and setup below apply to the two Waveshare touchscreens.
 
 ## What it does
 

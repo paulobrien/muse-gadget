@@ -1,0 +1,39 @@
+{
+  "board": "pocket-dongle-s3",
+  "profile": "home-link",
+  "channel": "community-preview",
+  "flash_mb": 16,
+  "version": "1.0.0+g8b4eb3cc",
+  "parts": [
+    {
+      "offset": 0,
+      "size": 21312,
+      "path": "43ffaaf9ea5d0e661862dd52b322db49f5adf022f07411a9ba5c39d41e3d94e3.bin",
+      "sha256": "43ffaaf9ea5d0e661862dd52b322db49f5adf022f07411a9ba5c39d41e3d94e3"
+    },
+    {
+      "offset": 65536,
+      "size": 3072,
+      "path": "bb6de32cd892ff0e9930d513e561858b46081c48d1e571bdb3b6077851a1e385.bin",
+      "sha256": "bb6de32cd892ff0e9930d513e561858b46081c48d1e571bdb3b6077851a1e385"
+    },
+    {
+      "offset": 94208,
+      "size": 8192,
+      "path": "7d2c7ac4888bfd75cd5f56e8d61f69595121183afc81556c876732fd3782c62f.bin",
+      "sha256": "7d2c7ac4888bfd75cd5f56e8d61f69595121183afc81556c876732fd3782c62f"
+    },
+    {
+      "offset": 102400,
+      "size": 144,
+      "path": "6ab5d4967e217525a869b23b4a6cb737bed91ca56d793d58474d168464eec1dd.bin",
+      "sha256": "6ab5d4967e217525a869b23b4a6cb737bed91ca56d793d58474d168464eec1dd"
+    },
+    {
+      "offset": 131072,
+      "size": 1576960,
+      "path": "228f2dbfa22b8ee887981c64e5391a5bcda223abc0a05121fa5aae269ba852fa.bin",
+      "sha256": "228f2dbfa22b8ee887981c64e5391a5bcda223abc0a05121fa5aae269ba852fa"
+    }
+  ]
+}

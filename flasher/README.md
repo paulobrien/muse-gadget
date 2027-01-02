@@ -1,8 +1,8 @@
 # Muse community USB installer
 
-This unofficial browser tool backs up a Waveshare gadget, installs the community firmware and helps you pair and personalise it.
+This unofficial browser tool backs up your gadget, installs firmware and helps you pair it with Muse. Choose a Waveshare voice gadget or an experimental Pocket-Dongle-S3 Home Link.
 
-**Status** · Public preview 1.4.4. [Supported boards and first-time instructions](../README.md#get-started).
+**Status** · Waveshare 1.4.4 and [Pocket-Dongle-S3 Home Link 1.0.0](#pocket-dongle-s3-home-link). [Supported boards and first-time instructions](../README.md#get-started).
 
 [Open the community installer](https://muse-gadget-flasher.pages.dev/) in desktop Chrome or Edge with a USB data cable. Close serial monitors, then follow [Install](#install). No local build is required.
 
@@ -16,6 +16,7 @@ Choose the exact model marked on the PCB. Check the vendor photos if in doubt. A
 | --- | --- | --- | --- |
 | [Waveshare 1.8 V2](https://muse-gadget-flasher.pages.dev/?board=s3-18) | Rectangular 368 × 448 | 16 MiB | Local backup and identical-app reinstall tested on hardware |
 | [Waveshare 1.75C](https://muse-gadget-flasher.pages.dev/?board=s3-175c) | Round 466 × 466 | 32 MiB | Firmware tested by direct USB. Browser installation tested in simulation. [Compare board and button layout](https://www.waveshare.com/esp32-s3-touch-amoled-1.75c.htm) |
+| [Pocket-Dongle-S3](https://muse-gadget-flasher.pages.dev/?board=pocket-dongle-s3) | 0.96-inch 160 × 80 LCD | 16 MiB | USB install tested in simulation. Requires 8 MiB PSRAM. |
 
 The 16 MiB round 1.75 has different wiring and stays disabled. Changing model reloads the installer and clears confirmation. The 1.75C uses the common partition map in the lower 16 MiB. The installer backs up all 32 MiB, rejects identical halves because they can indicate repeated reads, and checks the upper half again after installation.
 
@@ -24,6 +25,15 @@ The factory demo on one 32 MiB 1.75C occupied Muse file and voice note storage. 
 The installer also offers **Gadget settings → Set clock only via USB** for paired boards. This copies local time and the current UTC offset without changing the avatar service or redeeming a code. See [quiet hours](../docs/boards.md#everyday-controls-in-the-113-test-build).
 
 The hosted Wi-Fi preview uses a dedicated community release key. After the initial USB installation, see [Wi-Fi updates](../docs/firmware-distribution.md#wi-fi-updates). A fresh install can replace existing data and still needs validation on factory hardware. Keep the backup private. The hosted image is rebuilt separately and cannot replace a different local build in identical-app mode.
+
+## Pocket-Dongle-S3 Home Link
+
+[Open the Home Link installer](https://muse-gadget-flasher.pages.dev/?board=pocket-dongle-s3) in desktop Chrome or Edge. This experimental firmware connects Muse to your local network. Only pair it on a network you trust. The dongle has its own USB release. Waveshare voice features, gadget settings and Wi-Fi updates do not apply.
+
+1. Check the model, display, 16 MiB flash and 8 MiB PSRAM. USB cannot identify the board by itself. Close other serial tools.
+2. Unplug the stick, hold **BOOT**, plug it in, then release **BOOT**. Confirm the hardware in the installer and choose **Connect via USB**.
+3. Save the complete backup in a private folder. Wait for verification, review the installation warning and confirm the write. Keep the backup even after a successful install.
+4. After the restart, enter your [Muse SDK token](https://gadgets.muse.ai/) in the installer. In the Muse phone app, allow community devices under **Settings → Devices → Developer mode** and add the nearby gadget. Press **BOOT** once to confirm pairing, then choose Wi-Fi on your phone.
 
 ## Install
 
@@ -93,6 +103,14 @@ Open [the local installer](http://127.0.0.1:8765/). Stop the foreground server w
 - A full backup, device checksum, saved file SHA-256 and explicit consent are required for each session. The browser checks the flash contents and chip identity again before writing. Each firmware part is validated against its bundled SHA-256. These checks detect corruption. They cannot authenticate a compromised installer.
 - A normal install writes the application at `0x20000`, initial OTA data at `0x1d000`, partition table at `0x10000` and bootloader at `0x0`. Each region is checked through the loader. There is no whole-chip erase. This is a USB reinstall, with no inactive-slot update or rollback guarantee.
 - The token goes directly over USB. The main page can only fetch from its own origin. The separate invitation script can contact the redemption route on workers.dev. The installer uses no analytics, external scripts or persistent browser storage. Local experimental builds still use the SDK development key. The public installer verifies a separate release signature and serves the same application as the OTA feed.
+
+## Installer assets and USB releases
+
+The site uses the Fun theme from the Paul Design System. The stylesheet, theme switcher and sample screen come from the [Pocket-Dongle installer](https://github.com/paulobrien/muse-gadget-sdk-upstream/tree/pocket-dongle-flasher/pocket-dongle-page). The build includes the [MIT notice](pds-LICENSE.txt). The browser saves an explicit light or dark preference locally. Auto follows the operating system.
+
+Public staging downloads the five Home Link parts if missing and checks them against [the pinned manifest](pocket.json) before bundling. The browser checks layout, sizes and SHA-256 again. Only the two Waveshare releases have signed OTA feeds.
+
+For a site-only change with both signed releases already staged, run `python flasher/prepare.py --public --refresh-site` with the project interpreter. Check that the staged Waveshare parts and feeds still match production before publishing. Run the preview and hosted tests below.
 
 ## Publish the Pages preview
 
